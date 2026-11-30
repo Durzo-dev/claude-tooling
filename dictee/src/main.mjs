@@ -59,20 +59,21 @@ function loadMicOffset() {
   if (existsSync(MIC_OFFSET_PATH)) micOffset = validateOffset(JSON.parse(readFileSync(MIC_OFFSET_PATH, 'utf8')));
 }
 
+/** Drag: the page sends moves in logical pixels; Windows moves the button in physical pixels. */
 function moveMic({ dx, dy }) {
+  if (!micPlaced || !claudeWindow) return;
   micDragging = true;
-  const [x, y] = mic.getPosition();
-  // setBounds keeps the size: setPosition alone lets it drift on scaled displays.
-  mic.setBounds({ x: Math.round(x + dx), y: Math.round(y + dy), width: MIC_SIZE, height: MIC_SIZE });
+  micPlaced = {
+    x: Math.round(micPlaced.x + dx * claudeWindow.scale),
+    y: Math.round(micPlaced.y + dy * claudeWindow.scale),
+  };
+  keys.placeWindow(micHandle, micPlaced.x, micPlaced.y);
 }
 
-async function saveMicOffset() {
+function saveMicOffset() {
   micDragging = false;
-  micPlaced = null;
-  if (!claudeWindow) return;
-  const [x, y] = (await keys.windowRect(micHandle)).split(' ').map(Number);
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-  micOffset = offsetFromPosition(claudeWindow.rect, { x, y }, MIC_SIZE, claudeWindow.scale);
+  if (!micPlaced || !claudeWindow) return;
+  micOffset = offsetFromPosition(claudeWindow.rect, micPlaced, MIC_SIZE, claudeWindow.scale);
   mkdirSync(DATA_DIRECTORY, { recursive: true });
   writeFileSync(MIC_OFFSET_PATH, JSON.stringify(micOffset), 'utf8');
 }
