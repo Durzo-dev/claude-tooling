@@ -1,6 +1,6 @@
 // Application flow: hotkey, recording, transcription, rewriting, review, paste.
 
-import { app, BrowserWindow, Menu, Tray, clipboard, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron';
+import { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,7 @@ import { bannerPosition, DEFAULT_OFFSET, engineDecision, micPosition, micVisible
 import { createTranslator, LANGUAGES, pickLanguage } from './core/i18n.mjs';
 import { buildMessages, findKnownMishearings } from './core/prompt.mjs';
 import { addCorrections, addExample, emptyStore, loadStore, saveStore } from './core/store.mjs';
+import { readClipboardPng, restoreClipboard, snapshotClipboard, writeClipboardText } from './engines/clipboard.mjs';
 import { createKeys } from './engines/keys.mjs';
 import { createLanguageModel } from './engines/llm.mjs';
 import { createRecognizer, readWave, SAMPLE_RATE } from './engines/stt.mjs';
@@ -342,11 +343,10 @@ function learn(finalText, keptRaw) {
   })}\n`, 'utf8');
 }
 
-/** What the clipboard held before the dictation used it: text, rich text or an image. */
-function readClipboard() {
+/** What the clipboard held before the dictation used it; null when it could not be read. */
+async function readClipboard() {
   try {
-    // readHTML is absent from some Electron versions: rich text is then not kept.
-    return { text: clipboard.readText(), html: clipboard.readHTML?.() ?? '', image: clipboard.readImage() };
+    return await snapshotClipboard();
   } catch (error) {
     log(`clipboard not read: ${error.message}`);
     return null;
@@ -354,15 +354,9 @@ function readClipboard() {
 }
 
 /** Puts the previous content back; when there was none to keep, the dictated text stays. */
-function restoreClipboard(previous) {
-  if (!previous) return;
-  const data = {};
-  if (previous.text) data.text = previous.text;
-  if (previous.html) data.html = previous.html;
-  if (previous.image && !previous.image.isEmpty()) data.image = previous.image;
-  if (Object.keys(data).length === 0) return;
+async function putClipboardBack(previous) {
   try {
-    clipboard.write(data);
+    await restoreClipboard(previous);
   } catch (error) {
     log(`clipboard not restored: ${error.message}`);
   }
@@ -375,7 +369,7 @@ async function onValidate({ text, keptRaw }) {
   learn(finalText, keptRaw);
   const target = session.targetWindow;
   const attachments = session.attachments;
-  const previousClipboard = readClipboard();
+  const previousClipboard = await readClipboard();
   review.hide();
   setPhase('idle');
   session = null;
@@ -391,12 +385,12 @@ async function onValidate({ text, keptRaw }) {
     }
     await new Promise((resolve) => setTimeout(resolve, uploadDelay(attachments.length)));
   }
-  clipboard.writeText(finalText);
+  await writeClipboardText(finalText);
   const result = await keys.paste(target, config.autoSend);
   log(`paste into window ${target}: ${result}`);
   if (attachments.length && result === 'ok') pill.hide();
   if (result === 'ok') {
-    setTimeout(() => restoreClipboard(previousClipboard), 1000);
+    setTimeout(() => putClipboardBack(previousClipboard), 1000);
   } else {
     showPill('pasteFailed');
     hidePillSoon(4000);
@@ -430,13 +424,18 @@ async function pickAttachments() {
 }
 
 /** A screenshot has no file: the image on the clipboard is saved as one. */
-function attachClipboardImage() {
+async function attachClipboardImage() {
   if (phase !== 'reviewing') return;
-  const image = clipboard.readImage();
-  if (image.isEmpty()) return;
+  let png = null;
+  try {
+    png = await readClipboardPng();
+  } catch (error) {
+    log(`clipboard image not read: ${error.message}`);
+  }
+  if (!png) return;
   mkdirSync(PASTED_IMAGES_DIRECTORY, { recursive: true });
   const path = join(PASTED_IMAGES_DIRECTORY, `image-${new Date().toISOString().replace(/[:.]/g, '-')}.png`);
-  writeFileSync(path, image.toPNG());
+  writeFileSync(path, png);
   addSessionAttachments([path]);
 }
 
