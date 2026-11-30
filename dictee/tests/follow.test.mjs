@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ABSENT_POLLS_BEFORE_UNLOAD, DEFAULT_OFFSET, engineDecision, micPosition, micVisible,
-  offsetFromPosition, parseClaudeState, validateOffset,
+  offsetFromPosition, parseClaudeState, parseRect, validateOffset,
 } from '../src/core/follow.mjs';
 
 const WINDOW = { kind: 'window', handle: '123', rect: { x: 100, y: 50, width: 1200, height: 800 }, foreground: true, scale: 1.5 };
@@ -30,20 +30,27 @@ test('the button shows only with a Claude window in front, or during a dictation
 });
 
 test('the button sits at its offset from the bottom right corner of the window', () => {
-  assert.deepEqual(micPosition(WINDOW.rect, { right: 28, bottom: 28 }, 64, 1), { x: 1208, y: 758 });
-  assert.deepEqual(micPosition(WINDOW.rect, { right: 28, bottom: 28 }, 64, 1.5), { x: 1162, y: 712 });
-  assert.deepEqual(micPosition({ x: 682, y: -1741, width: 3098, height: 1682 }, DEFAULT_OFFSET, 64, 1.5), { x: 3642, y: -197 });
+  const square = { width: 64, height: 64 };
+  assert.deepEqual(micPosition(WINDOW.rect, { right: 28, bottom: 28 }, square, 1), { x: 1208, y: 758 });
+  assert.deepEqual(micPosition(WINDOW.rect, { right: 28, bottom: 28 }, { width: 102, height: 94 }, 1.5), { x: 1156, y: 714 });
+  assert.deepEqual(micPosition({ x: 568, y: -1451, width: 2582, height: 1402 }, DEFAULT_OFFSET, { width: 80, height: 80 }, 1.25), { x: 3035, y: -164 });
 });
 
 test('a drag gives an offset that puts the button back where it was dropped, clamped to the window', () => {
   const dropped = { x: 700, y: 300 };
-  for (const scale of [1, 1.5]) {
-    const offset = offsetFromPosition(WINDOW.rect, dropped, 64, scale);
-    assert.deepEqual(micPosition(WINDOW.rect, offset, 64, scale), dropped);
+  const size = { width: 100, height: 90 };
+  for (const scale of [1, 2]) {
+    const offset = offsetFromPosition(WINDOW.rect, dropped, size, scale);
+    assert.deepEqual(micPosition(WINDOW.rect, offset, size, scale), dropped);
   }
-  assert.deepEqual(offsetFromPosition(WINDOW.rect, { x: 5000, y: 5000 }, 64, 1), { right: 0, bottom: 0 });
-  assert.deepEqual(offsetFromPosition(WINDOW.rect, { x: -5000, y: -5000 }, 64, 1), { right: 1136, bottom: 736 });
-  assert.deepEqual(offsetFromPosition(WINDOW.rect, { x: -5000, y: -5000 }, 64, 1.5), { right: 736, bottom: 469 });
+  assert.deepEqual(offsetFromPosition(WINDOW.rect, { x: 5000, y: 5000 }, size, 1), { right: 0, bottom: 0 });
+  assert.deepEqual(offsetFromPosition(WINDOW.rect, { x: -5000, y: -5000 }, size, 1), { right: 1100, bottom: 710 });
+  assert.deepEqual(offsetFromPosition(WINDOW.rect, { x: -5000, y: -5000 }, size, 2), { right: 550, bottom: 355 });
+});
+
+test('parseRect reads a rectangle and returns null on an error answer', () => {
+  assert.deepEqual(parseRect('10 20 110 80\r'), { x: 10, y: 20, width: 100, height: 60 });
+  assert.equal(parseRect('error window-gone'), null);
 });
 
 test('a malformed saved offset is refused', () => {

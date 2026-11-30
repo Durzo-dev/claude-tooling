@@ -33,14 +33,22 @@ export function micVisible(state, phase) {
   return state.foreground || phase !== 'idle';
 }
 
+/** Parses 'left top right bottom' into a rectangle; null when the helper answered an error. */
+export function parseRect(line) {
+  const numbers = line.trim().split(' ').map(Number);
+  if (numbers.length !== 4 || !numbers.every(Number.isFinite)) return null;
+  return { x: numbers[0], y: numbers[1], width: numbers[2] - numbers[0], height: numbers[3] - numbers[1] };
+}
+
 /**
- * Top left corner of the button in physical pixels. The window rectangle is in physical pixels;
- * the offset to its bottom right corner and the button size are in logical pixels, hence the scale.
+ * Top left corner of the button in physical pixels. The window rectangle and the measured
+ * button size are in physical pixels; the offset to the bottom right corner is in logical
+ * pixels, hence the scale.
  */
 export function micPosition(windowRect, offset, size, scale) {
   return {
-    x: Math.round(windowRect.x + windowRect.width - (offset.right + size) * scale),
-    y: Math.round(windowRect.y + windowRect.height - (offset.bottom + size) * scale),
+    x: Math.round(windowRect.x + windowRect.width - offset.right * scale - size.width),
+    y: Math.round(windowRect.y + windowRect.height - offset.bottom * scale - size.height),
   };
 }
 
@@ -48,8 +56,8 @@ export function micPosition(windowRect, offset, size, scale) {
 export function offsetFromPosition(windowRect, position, size, scale) {
   const clamp = (value, maximum) => Math.max(0, Math.min(Math.round(value), Math.max(0, Math.floor(maximum))));
   return {
-    right: clamp((windowRect.x + windowRect.width - position.x) / scale - size, windowRect.width / scale - size),
-    bottom: clamp((windowRect.y + windowRect.height - position.y) / scale - size, windowRect.height / scale - size),
+    right: clamp((windowRect.x + windowRect.width - position.x - size.width) / scale, (windowRect.width - size.width) / scale),
+    bottom: clamp((windowRect.y + windowRect.height - position.y - size.height) / scale, (windowRect.height - size.height) / scale),
   };
 }
 

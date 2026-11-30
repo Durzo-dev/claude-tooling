@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, loadConfig } from './config.mjs';
 import { extractCorrections } from './core/diff.mjs';
 import { missingCriticalTokens } from './core/guard.mjs';
-import { DEFAULT_OFFSET, engineDecision, micPosition, micVisible, offsetFromPosition, parseClaudeState, validateOffset } from './core/follow.mjs';
+import { DEFAULT_OFFSET, engineDecision, micPosition, micVisible, offsetFromPosition, parseClaudeState, parseRect, validateOffset } from './core/follow.mjs';
 import { createTranslator, LANGUAGES, pickLanguage } from './core/i18n.mjs';
 import { buildMessages, findKnownMishearings } from './core/prompt.mjs';
 import { addCorrections, addExample, emptyStore, loadStore, saveStore } from './core/store.mjs';
@@ -40,7 +40,13 @@ let keys;
 let phase = 'idle';
 let session = null;
 
+/** One dated line in the log: what happened, to diagnose from data/app.log. */
+function log(message) {
+  console.log(`${new Date().toISOString()} ${message}`);
+}
+
 function setPhase(next) {
+  log(`phase ${phase} -> ${next}`);
   phase = next;
   mic?.webContents.send('mic:phase', next);
 }
@@ -49,7 +55,8 @@ function setPhase(next) {
 let micOffset = DEFAULT_OFFSET;
 let claudeWindow = null;
 let micHandle = null;
-let micPlaced = null;
+// Last rectangle Windows reported for the button, in physical pixels.
+let micRect = null;
 let micDragging = false;
 let absentPolls = 0;
 let enginesLoaded = false;
@@ -61,19 +68,20 @@ function loadMicOffset() {
 
 /** Drag: the page sends moves in logical pixels; Windows moves the button in physical pixels. */
 function moveMic({ dx, dy }) {
-  if (!micPlaced || !claudeWindow) return;
+  if (!micRect || !claudeWindow) return;
   micDragging = true;
-  micPlaced = {
-    x: Math.round(micPlaced.x + dx * claudeWindow.scale),
-    y: Math.round(micPlaced.y + dy * claudeWindow.scale),
+  micRect = {
+    ...micRect,
+    x: Math.round(micRect.x + dx * claudeWindow.scale),
+    y: Math.round(micRect.y + dy * claudeWindow.scale),
   };
-  keys.placeWindow(micHandle, micPlaced.x, micPlaced.y);
+  keys.placeWindow(micHandle, micRect.x, micRect.y);
 }
 
 function saveMicOffset() {
   micDragging = false;
-  if (!micPlaced || !claudeWindow) return;
-  micOffset = offsetFromPosition(claudeWindow.rect, micPlaced, MIC_SIZE, claudeWindow.scale);
+  if (!micRect || !claudeWindow) return;
+  micOffset = offsetFromPosition(claudeWindow.rect, micRect, micRect, claudeWindow.scale);
   mkdirSync(DATA_DIRECTORY, { recursive: true });
   writeFileSync(MIC_OFFSET_PATH, JSON.stringify(micOffset), 'utf8');
 }
@@ -107,10 +115,16 @@ async function followClaude() {
     claudeWindow = state;
     if (!micDragging) {
       // Windows places the button, in physical pixels: Electron's own conversion was wrong on the second screen.
-      const position = micPosition(state.rect, micOffset, MIC_SIZE, state.scale);
-      if (micPlaced?.x !== position.x || micPlaced?.y !== position.y) {
-        await keys.placeWindow(micHandle, position.x, position.y);
-        micPlaced = position;
+      // The button is measured each time: Windows resizes it when it changes screen, and its
+      // frame makes it larger than asked.
+      const measured = parseRect(await keys.windowRect(micHandle));
+      if (measured && !micDragging) {
+        micRect = measured;
+        const position = micPosition(state.rect, micOffset, measured, state.scale);
+        if (measured.x !== position.x || measured.y !== position.y) {
+          await keys.placeWindow(micHandle, position.x, position.y);
+          micRect = { ...measured, ...position };
+        }
       }
     }
     if (!mic.isVisible()) mic.showInactive();
@@ -208,6 +222,7 @@ function hidePillSoon(delay = 1500) {
 
 async function startRecording() {
   session = { targetWindow: await keys.foregroundWindow(), startedAt: Date.now() };
+  log(`dictation targets window ${session.targetWindow}`);
   setPhase('recording');
   showPill('recording');
   pill.webContents.send('recorder:start');
@@ -305,6 +320,7 @@ async function onValidate({ text, keptRaw }) {
   setPhase('idle');
   session = null;
   const result = await keys.paste(target, config.autoSend);
+  log(`paste into window ${target}: ${result}`);
   if (result === 'ok') {
     setTimeout(() => clipboard.writeText(previousClipboard), 1000);
   } else {
@@ -331,6 +347,17 @@ async function runSelfTest() {
   app.quit();
 }
 
+/** Diagnosis: presses the button from inside the page, twice, without touching the real mouse. */
+async function clickTest() {
+  for (const step of ['start', 'stop']) {
+    log(`click test: ${step}, button visible=${mic.isVisible()}`);
+    mic.webContents.sendInputEvent({ type: 'mouseDown', x: 32, y: 32, button: 'left', clickCount: 1 });
+    mic.webContents.sendInputEvent({ type: 'mouseUp', x: 32, y: 32, button: 'left', clickCount: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+  }
+  log(`click test: done, phase=${phase}`);
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -348,13 +375,13 @@ if (!app.requestSingleInstanceLock()) {
     if (config.micButton && !selfTestWave) {
       loadMicOffset();
       // Opaque on purpose: a transparent window was not reliably visible on Windows.
-      // No thick frame: it adds invisible borders that make the window larger than asked.
-      mic = createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, focusable: false, hasShadow: false, thickFrame: false });
+      // The default thick frame stays: without it the button no longer received real mouse clicks.
+      mic = createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, focusable: false, hasShadow: false });
       mic.setAlwaysOnTop(true, 'screen-saver');
       micHandle = mic.getNativeWindowHandle().readBigUInt64LE(0).toString();
-      ipcMain.on('mic:click', onHotkey);
+      ipcMain.on('mic:click', () => { log('mic click'); onHotkey(); });
       ipcMain.on('mic:move', (_event, delta) => moveMic(delta));
-      ipcMain.on('mic:moved', saveMicOffset);
+      ipcMain.on('mic:moved', () => { log('mic dragged'); saveMicOffset(); });
     }
     buildTray();
 
@@ -372,6 +399,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     // Engines load when Claude runs and are released when it closes.
     setInterval(followClaude, POLL_MS);
+    if (process.argv.includes('--click-test')) setTimeout(clickTest, 6000);
   });
 
   app.on('window-all-closed', () => {});
