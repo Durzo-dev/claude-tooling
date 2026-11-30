@@ -52,6 +52,30 @@ export function micPosition(windowRect, offset, size, scale) {
   };
 }
 
+export const BANNER_GAP = 12;
+export const BANNER_MARGIN = 28;
+
+/**
+ * Top left corner of the status banner, in physical pixels: just left of the button and centred
+ * on it, or at the bottom centre of the window when there is no button. Kept inside the window.
+ */
+export function bannerPosition(windowRect, buttonRect, size, scale) {
+  const position = buttonRect
+    ? {
+      x: buttonRect.x - BANNER_GAP * scale - size.width,
+      y: buttonRect.y + (buttonRect.height - size.height) / 2,
+    }
+    : {
+      x: windowRect.x + (windowRect.width - size.width) / 2,
+      y: windowRect.y + windowRect.height - BANNER_MARGIN * scale - size.height,
+    };
+  const clamp = (value, minimum, maximum) => Math.round(Math.max(minimum, Math.min(value, Math.max(minimum, maximum))));
+  return {
+    x: clamp(position.x, windowRect.x, windowRect.x + windowRect.width - size.width),
+    y: clamp(position.y, windowRect.y, windowRect.y + windowRect.height - size.height),
+  };
+}
+
 /** Offset to keep after the user dragged the button, clamped inside the window. */
 export function offsetFromPosition(windowRect, position, size, scale) {
   const clamp = (value, maximum) => Math.max(0, Math.min(Math.round(value), Math.max(0, Math.floor(maximum))));

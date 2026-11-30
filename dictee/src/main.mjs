@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, loadConfig } from './config.mjs';
 import { extractCorrections } from './core/diff.mjs';
 import { missingCriticalTokens } from './core/guard.mjs';
-import { DEFAULT_OFFSET, engineDecision, micPosition, micVisible, offsetFromPosition, parseClaudeState, parseRect, validateOffset } from './core/follow.mjs';
+import { bannerPosition, DEFAULT_OFFSET, engineDecision, micPosition, micVisible, offsetFromPosition, parseClaudeState, parseRect, validateOffset } from './core/follow.mjs';
 import { createTranslator, LANGUAGES, pickLanguage } from './core/i18n.mjs';
 import { buildMessages, findKnownMishearings } from './core/prompt.mjs';
 import { addCorrections, addExample, emptyStore, loadStore, saveStore } from './core/store.mjs';
@@ -55,6 +55,7 @@ function setPhase(next) {
 let micOffset = DEFAULT_OFFSET;
 let claudeWindow = null;
 let micHandle = null;
+let pillHandle = null;
 // Last rectangle Windows reported for the button, in physical pixels.
 let micRect = null;
 let micDragging = false;
@@ -107,12 +108,12 @@ async function followClaude() {
     absentPolls = decision.absentPolls;
     if (decision.action === 'load') loadEngines();
     else if (decision.action === 'unload' && phase === 'idle') unloadEngines();
+    claudeWindow = state.kind === 'window' ? state : null;
     if (!mic) return;
     if (!micVisible(state, phase)) {
       if (mic.isVisible()) mic.hide();
       return;
     }
-    claudeWindow = state;
     if (!micDragging) {
       // Windows places the button, in physical pixels: Electron's own conversion was wrong on the second screen.
       // The button is measured each time: Windows resizes it when it changes screen, and its
@@ -208,11 +209,28 @@ function createWindow(file, options) {
   return window;
 }
 
+/** Puts the banner on the Claude window, next to the button. Twice: Windows resizes it when it changes screen. */
+async function placePillOnClaude() {
+  for (let pass = 0; pass < 2; pass++) {
+    const measured = parseRect(await keys.windowRect(pillHandle));
+    if (!measured || !claudeWindow) return;
+    const button = mic?.isVisible() ? micRect : null;
+    const position = bannerPosition(claudeWindow.rect, button, measured, claudeWindow.scale);
+    if (measured.x === position.x && measured.y === position.y) return;
+    await keys.placeWindow(pillHandle, position.x, position.y);
+  }
+}
+
 function showPill(state) {
+  pill.webContents.send('pill:state', state);
+  if (claudeWindow) {
+    // On the Claude window when there is one, so the status shows where the user looks.
+    placePillOnClaude().then(() => pill.showInactive());
+    return;
+  }
   const area = screen.getPrimaryDisplay().workArea;
   const [width, height] = pill.getSize();
   pill.setPosition(Math.round(area.x + (area.width - width) / 2), area.y + area.height - height - 24);
-  pill.webContents.send('pill:state', state);
   pill.showInactive();
 }
 
@@ -308,13 +326,38 @@ function learn(finalText, keptRaw) {
   })}\n`, 'utf8');
 }
 
+/** What the clipboard held before the dictation used it: text, rich text or an image. */
+function readClipboard() {
+  try {
+    return { text: clipboard.readText(), html: clipboard.readHTML(), image: clipboard.readImage() };
+  } catch (error) {
+    log(`clipboard not read: ${error.message}`);
+    return null;
+  }
+}
+
+/** Puts the previous content back; when there was none to keep, the dictated text stays. */
+function restoreClipboard(previous) {
+  if (!previous) return;
+  const data = {};
+  if (previous.text) data.text = previous.text;
+  if (previous.html) data.html = previous.html;
+  if (previous.image && !previous.image.isEmpty()) data.image = previous.image;
+  if (Object.keys(data).length === 0) return;
+  try {
+    clipboard.write(data);
+  } catch (error) {
+    log(`clipboard not restored: ${error.message}`);
+  }
+}
+
 async function onValidate({ text, keptRaw }) {
   if (phase !== 'reviewing') return;
   const finalText = (keptRaw ? session.raw : text).trim();
   if (!finalText) return onCancel();
   learn(finalText, keptRaw);
   const target = session.targetWindow;
-  const previousClipboard = clipboard.readText();
+  const previousClipboard = readClipboard();
   clipboard.writeText(finalText);
   review.hide();
   setPhase('idle');
@@ -322,7 +365,7 @@ async function onValidate({ text, keptRaw }) {
   const result = await keys.paste(target, config.autoSend);
   log(`paste into window ${target}: ${result}`);
   if (result === 'ok') {
-    setTimeout(() => clipboard.writeText(previousClipboard), 1000);
+    setTimeout(() => restoreClipboard(previousClipboard), 1000);
   } else {
     showPill('pasteFailed');
     hidePillSoon(4000);
@@ -354,6 +397,7 @@ async function clickTest() {
     mic.webContents.sendInputEvent({ type: 'mouseDown', x: 32, y: 32, button: 'left', clickCount: 1 });
     mic.webContents.sendInputEvent({ type: 'mouseUp', x: 32, y: 32, button: 'left', clickCount: 1 });
     await new Promise((resolve) => setTimeout(resolve, 2500));
+    log(`click test: banner at ${await keys.windowRect(pillHandle)}, visible=${pill.isVisible()}, button at ${await keys.windowRect(micHandle)}, Claude ${JSON.stringify(claudeWindow?.rect)}`);
   }
   log(`click test: done, phase=${phase}`);
 }
@@ -371,6 +415,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on('review:retry', () => { if (phase === 'reviewing') rewrite(); });
 
     pill = createWindow('pill.html', { width: 380, height: 48, focusable: false });
+    pillHandle = pill.getNativeWindowHandle().readBigUInt64LE(0).toString();
     review = createWindow('review.html', { width: 860, height: 460 });
     if (config.micButton && !selfTestWave) {
       loadMicOffset();

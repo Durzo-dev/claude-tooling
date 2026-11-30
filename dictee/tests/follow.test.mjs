@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ABSENT_POLLS_BEFORE_UNLOAD, DEFAULT_OFFSET, engineDecision, micPosition, micVisible,
+  ABSENT_POLLS_BEFORE_UNLOAD, bannerPosition, DEFAULT_OFFSET, engineDecision, micPosition, micVisible,
   offsetFromPosition, parseClaudeState, parseRect, validateOffset,
 } from '../src/core/follow.mjs';
 
@@ -51,6 +51,15 @@ test('a drag gives an offset that puts the button back where it was dropped, cla
 test('parseRect reads a rectangle and returns null on an error answer', () => {
   assert.deepEqual(parseRect('10 20 110 80\r'), { x: 10, y: 20, width: 100, height: 60 });
   assert.equal(parseRect('error window-gone'), null);
+});
+
+test('the banner sits left of the button, or bottom centre without one, always inside the window', () => {
+  const size = { width: 400, height: 50 };
+  const button = { x: 1100, y: 700, width: 100, height: 90 };
+  assert.deepEqual(bannerPosition(WINDOW.rect, button, size, 1), { x: 688, y: 720 });
+  assert.deepEqual(bannerPosition(WINDOW.rect, button, size, 2), { x: 676, y: 720 });
+  assert.deepEqual(bannerPosition(WINDOW.rect, null, size, 1), { x: 500, y: 772 });
+  assert.deepEqual(bannerPosition(WINDOW.rect, { x: 150, y: 20, width: 100, height: 90 }, size, 1), { x: 100, y: 50 });
 });
 
 test('a malformed saved offset is refused', () => {
