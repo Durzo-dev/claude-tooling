@@ -24,7 +24,7 @@ test('every text key used by the interface exists', () => {
   const used = new Set();
   for (const source of sources) {
     const content = readFileSync(new URL(source, import.meta.url), 'utf8');
-    for (const match of content.matchAll(/['"]((?:pill|review|tray|paste)\.\w+)['"]/g)) {
+    for (const match of content.matchAll(/['"]((?:pill|review|tray|paste|mic)\.\w+)['"]/g)) {
       // File names such as 'pill.html' are not text keys.
       if (!/.(html|css|js)$/.test(match[1])) used.add(match[1]);
     }

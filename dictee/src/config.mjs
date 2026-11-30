@@ -15,6 +15,8 @@ const DEFAULTS = {
   hotkey: 'Control+Alt+D',
   // After validation: paste only, or paste then press Enter.
   autoSend: true,
+  // Floating microphone button, always on screen.
+  micButton: true,
   // Interface language: 'en', 'fr', or null to follow the system.
   language: null,
   stt: {

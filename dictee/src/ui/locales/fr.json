@@ -22,5 +22,8 @@
   "tray.learning": "Ouvrir le fichier d'apprentissage",
   "tray.language": "Langue",
   "tray.quit": "Quitter",
+  "mic.start": "Dicter ({hotkey})",
+  "mic.stop": "Terminer la dictée",
+  "mic.busy": "Dictée en cours",
   "paste.failed": "Le texte n'a pas pu être collé ; il est dans le presse-papiers."
 }

@@ -2,8 +2,8 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const INCOMING = ['texts', 'pill:state', 'recorder:start', 'recorder:stop', 'review:open', 'review:rewritten', 'review:failed'];
-const OUTGOING = ['recorder:samples', 'recorder:error', 'review:validate', 'review:cancel', 'review:retry'];
+const INCOMING = ['texts', 'pill:state', 'mic:phase', 'recorder:start', 'recorder:stop', 'review:open', 'review:rewritten', 'review:failed'];
+const OUTGOING = ['recorder:samples', 'recorder:error', 'review:validate', 'review:cancel', 'review:retry', 'mic:click', 'mic:move', 'mic:moved'];
 
 contextBridge.exposeInMainWorld('dictee', {
   settings: () => ipcRenderer.invoke('settings'),

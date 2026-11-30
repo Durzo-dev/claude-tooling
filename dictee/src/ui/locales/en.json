@@ -22,5 +22,8 @@
   "tray.learning": "Open the learning file",
   "tray.language": "Language",
   "tray.quit": "Quit",
+  "mic.start": "Start dictating ({hotkey})",
+  "mic.stop": "Finish the dictation",
+  "mic.busy": "Dictation in progress",
   "paste.failed": "The text could not be pasted; it is in the clipboard."
 }

@@ -25,6 +25,8 @@
   --radius: 8px;
   --border-width: 1px;
   --dot-size: 10px;
+  --icon-size: 22px;
+  --icon-stroke: 1.8;
 }
 
 @media (prefers-color-scheme: dark) {

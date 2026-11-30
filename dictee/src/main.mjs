@@ -18,6 +18,9 @@ import { createRecognizer, readWave, SAMPLE_RATE } from './engines/stt.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const UI = join(HERE, 'ui');
 const LANGUAGE_PATH = join(DATA_DIRECTORY, 'language.txt');
+const MIC_POSITION_PATH = join(DATA_DIRECTORY, 'mic-position.json');
+const MIC_SIZE = 52;
+const MIC_MARGIN = 32;
 const selfTestWave = process.argv.find((argument) => argument.startsWith('--selftest='))?.slice('--selftest='.length);
 
 const config = loadConfig();
@@ -26,6 +29,7 @@ let language;
 let texts;
 let tray;
 let pill;
+let mic;
 let review;
 let recognizer;
 let languageModel;
@@ -34,6 +38,36 @@ let keys;
 // idle -> recording -> transcribing -> reviewing -> idle
 let phase = 'idle';
 let session = null;
+
+function setPhase(next) {
+  phase = next;
+  mic?.webContents.send('mic:phase', next);
+}
+
+/** Saved position when it is still on a screen, else the bottom right corner. */
+function micPosition() {
+  if (existsSync(MIC_POSITION_PATH)) {
+    const saved = JSON.parse(readFileSync(MIC_POSITION_PATH, 'utf8'));
+    const area = screen.getDisplayMatching({ x: saved.x, y: saved.y, width: MIC_SIZE, height: MIC_SIZE }).workArea;
+    const visible = saved.x >= area.x && saved.y >= area.y
+      && saved.x + MIC_SIZE <= area.x + area.width && saved.y + MIC_SIZE <= area.y + area.height;
+    if (visible) return saved;
+  }
+  const area = screen.getPrimaryDisplay().workArea;
+  return { x: area.x + area.width - MIC_SIZE - MIC_MARGIN, y: area.y + area.height - MIC_SIZE - MIC_MARGIN };
+}
+
+function moveMic({ dx, dy }) {
+  const [x, y] = mic.getPosition();
+  // setBounds keeps the size: setPosition alone lets it drift on scaled displays.
+  mic.setBounds({ x: Math.round(x + dx), y: Math.round(y + dy), width: MIC_SIZE, height: MIC_SIZE });
+}
+
+function saveMicPosition() {
+  const [x, y] = mic.getPosition();
+  mkdirSync(DATA_DIRECTORY, { recursive: true });
+  writeFileSync(MIC_POSITION_PATH, JSON.stringify({ x, y }), 'utf8');
+}
 
 function loadLanguage() {
   const saved = existsSync(LANGUAGE_PATH) ? readFileSync(LANGUAGE_PATH, 'utf8').trim() : config.language;
@@ -82,7 +116,7 @@ function setLanguage(code) {
   writeFileSync(LANGUAGE_PATH, code, 'utf8');
   loadLanguage();
   buildTray();
-  for (const window of [pill, review]) window?.webContents.send('texts', uiSettings());
+  for (const window of [pill, review, mic]) window?.webContents.send('texts', uiSettings());
 }
 
 function openLearningFile() {
@@ -122,13 +156,13 @@ function hidePillSoon(delay = 1500) {
 
 async function startRecording() {
   session = { targetWindow: await keys.foregroundWindow(), startedAt: Date.now() };
-  phase = 'recording';
+  setPhase('recording');
   showPill('recording');
   pill.webContents.send('recorder:start');
 }
 
 function stopRecording() {
-  phase = 'transcribing';
+  setPhase('transcribing');
   showPill('transcribing');
   pill.webContents.send('recorder:stop');
 }
@@ -139,7 +173,7 @@ function onHotkey() {
 }
 
 function backToIdle(pillState) {
-  phase = 'idle';
+  setPhase('idle');
   session = null;
   if (pillState) {
     showPill(pillState);
@@ -159,7 +193,7 @@ async function onSamples(samples) {
 
   session.raw = raw;
   session.store = loadStore(LEARNING_PATH);
-  phase = 'reviewing';
+  setPhase('reviewing');
   pill.hide();
   review.webContents.send('review:open', {
     raw,
@@ -215,7 +249,7 @@ async function onValidate({ text, keptRaw }) {
   const previousClipboard = clipboard.readText();
   clipboard.writeText(finalText);
   review.hide();
-  phase = 'idle';
+  setPhase('idle');
   session = null;
   const result = await keys.paste(target, config.autoSend);
   if (result === 'ok') {
@@ -235,7 +269,7 @@ function onCancel() {
 async function runSelfTest() {
   const wave = readWave(selfTestWave);
   session = { targetWindow: '0', startedAt: Date.now() };
-  phase = 'transcribing';
+  setPhase('transcribing');
   await onSamples(wave.samples);
   await new Promise((resolve) => setTimeout(resolve, 600));
   const image = await review.webContents.capturePage();
@@ -258,6 +292,13 @@ if (!app.requestSingleInstanceLock()) {
 
     pill = createWindow('pill.html', { width: 380, height: 48, focusable: false });
     review = createWindow('review.html', { width: 860, height: 460 });
+    if (config.micButton && !selfTestWave) {
+      mic = createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, ...micPosition(), focusable: false, transparent: true, hasShadow: false });
+      mic.once('ready-to-show', () => mic.showInactive());
+      ipcMain.on('mic:click', onHotkey);
+      ipcMain.on('mic:move', (_event, delta) => moveMic(delta));
+      ipcMain.on('mic:moved', saveMicPosition);
+    }
     buildTray();
 
     keys = createKeys();
