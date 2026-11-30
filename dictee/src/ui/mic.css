@@ -1,29 +1,21 @@
-html, body { background: transparent; }
+html, body { background: var(--color-accent); }
 
 #mic {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  color: var(--color-text-secondary);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   cursor: pointer;
 }
 
-#mic:hover { color: var(--color-text); }
-
-#mic[data-phase="recording"] {
-  background: var(--color-recording);
-  border-color: var(--color-recording);
-  color: var(--color-on-primary);
-}
+#mic[data-phase="recording"] { background: var(--color-recording); }
 
 #mic[data-phase="transcribing"],
 #mic[data-phase="reviewing"] {
-  color: var(--color-text-muted);
+  background: var(--color-text-muted);
   cursor: default;
 }
 

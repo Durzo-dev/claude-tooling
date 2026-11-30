@@ -19,7 +19,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const UI = join(HERE, 'ui');
 const LANGUAGE_PATH = join(DATA_DIRECTORY, 'language.txt');
 const MIC_POSITION_PATH = join(DATA_DIRECTORY, 'mic-position.json');
-const MIC_SIZE = 52;
+const MIC_SIZE = 64;
 const MIC_MARGIN = 32;
 const selfTestWave = process.argv.find((argument) => argument.startsWith('--selftest='))?.slice('--selftest='.length);
 
@@ -293,7 +293,9 @@ if (!app.requestSingleInstanceLock()) {
     pill = createWindow('pill.html', { width: 380, height: 48, focusable: false });
     review = createWindow('review.html', { width: 860, height: 460 });
     if (config.micButton && !selfTestWave) {
-      mic = createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, ...micPosition(), focusable: false, transparent: true, hasShadow: false });
+      mic = createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, ...micPosition(), focusable: false, hasShadow: false });
+      // Opaque on purpose: a transparent window was not reliably visible on Windows.
+      mic.setAlwaysOnTop(true, 'screen-saver');
       mic.once('ready-to-show', () => mic.showInactive());
       ipcMain.on('mic:click', onHotkey);
       ipcMain.on('mic:move', (_event, delta) => moveMic(delta));

@@ -12,6 +12,8 @@
   --color-on-highlight: #633806;
   --color-danger: #a32d2d;
   --color-recording: #d85a30;
+  --color-accent: #4a5ad9;
+  --color-on-accent: #ffffff;
 
   --font-family: "Segoe UI", system-ui, sans-serif;
   --font-size-small: 12px;
@@ -25,7 +27,7 @@
   --radius: 8px;
   --border-width: 1px;
   --dot-size: 10px;
-  --icon-size: 22px;
+  --icon-size: 30px;
   --icon-stroke: 1.8;
 }
 
