@@ -47,7 +47,9 @@ function setPhase(next) {
 
 // The microphone button follows the Claude window; the engines follow the Claude process.
 let micOffset = DEFAULT_OFFSET;
-let claudeRect = null;
+let claudeWindow = null;
+let micHandle = null;
+let micPlaced = null;
 let micDragging = false;
 let absentPolls = 0;
 let enginesLoaded = false;
@@ -64,11 +66,13 @@ function moveMic({ dx, dy }) {
   mic.setBounds({ x: Math.round(x + dx), y: Math.round(y + dy), width: MIC_SIZE, height: MIC_SIZE });
 }
 
-function saveMicOffset() {
+async function saveMicOffset() {
   micDragging = false;
-  if (!claudeRect) return;
-  const [x, y] = mic.getPosition();
-  micOffset = offsetFromPosition(claudeRect, { x, y }, MIC_SIZE);
+  micPlaced = null;
+  if (!claudeWindow) return;
+  const [x, y] = (await keys.windowRect(micHandle)).split(' ').map(Number);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  micOffset = offsetFromPosition(claudeWindow.rect, { x, y }, MIC_SIZE, claudeWindow.scale);
   mkdirSync(DATA_DIRECTORY, { recursive: true });
   writeFileSync(MIC_OFFSET_PATH, JSON.stringify(micOffset), 'utf8');
 }
@@ -99,11 +103,14 @@ async function followClaude() {
       if (mic.isVisible()) mic.hide();
       return;
     }
-    claudeRect = screen.screenToDipRect(null, state.rect);
+    claudeWindow = state;
     if (!micDragging) {
-      const position = micPosition(claudeRect, micOffset, MIC_SIZE);
-      const [x, y] = mic.getPosition();
-      if (x !== position.x || y !== position.y) mic.setBounds({ ...position, width: MIC_SIZE, height: MIC_SIZE });
+      // Windows places the button, in physical pixels: Electron's own conversion was wrong on the second screen.
+      const position = micPosition(state.rect, micOffset, MIC_SIZE, state.scale);
+      if (micPlaced?.x !== position.x || micPlaced?.y !== position.y) {
+        await keys.placeWindow(micHandle, position.x, position.y);
+        micPlaced = position;
+      }
     }
     if (!mic.isVisible()) mic.showInactive();
   } catch (error) {
@@ -343,6 +350,7 @@ if (!app.requestSingleInstanceLock()) {
       // No thick frame: it adds invisible borders that make the window larger than asked.
       mic = createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, focusable: false, hasShadow: false, thickFrame: false });
       mic.setAlwaysOnTop(true, 'screen-saver');
+      micHandle = mic.getNativeWindowHandle().readBigUInt64LE(0).toString();
       ipcMain.on('mic:click', onHotkey);
       ipcMain.on('mic:move', (_event, delta) => moveMic(delta));
       ipcMain.on('mic:moved', saveMicOffset);

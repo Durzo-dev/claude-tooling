@@ -2,20 +2,22 @@
 
 export const DEFAULT_OFFSET = { right: 28, bottom: 28 };
 export const ABSENT_POLLS_BEFORE_UNLOAD = 5;
+const BASE_DPI = 96;
 
 /** Parses the helper's answer about the Claude window. Throws on an unknown answer. */
 export function parseClaudeState(line) {
   const parts = line.trim().split(' ');
   if (['none', 'hidden', 'minimized'].includes(parts[0]) && parts.length === 1) return { kind: parts[0] };
-  if (parts[0] === 'window' && parts.length === 7) {
-    const [handle, left, top, right, bottom, foreground] = parts.slice(1);
-    const numbers = [left, top, right, bottom].map(Number);
-    if (numbers.every(Number.isFinite)) {
+  if (parts[0] === 'window' && parts.length === 8) {
+    const [handle, left, top, right, bottom, foreground, dpi] = parts.slice(1);
+    const numbers = [left, top, right, bottom, dpi].map(Number);
+    if (numbers.every(Number.isFinite) && numbers[4] > 0) {
       return {
         kind: 'window',
         handle,
         rect: { x: numbers[0], y: numbers[1], width: numbers[2] - numbers[0], height: numbers[3] - numbers[1] },
         foreground: foreground === '1',
+        scale: numbers[4] / BASE_DPI,
       };
     }
   }
@@ -31,20 +33,23 @@ export function micVisible(state, phase) {
   return state.foreground || phase !== 'idle';
 }
 
-/** Top left corner of the button, from the window rectangle and the offset to its bottom right corner. */
-export function micPosition(windowRect, offset, size) {
+/**
+ * Top left corner of the button in physical pixels. The window rectangle is in physical pixels;
+ * the offset to its bottom right corner and the button size are in logical pixels, hence the scale.
+ */
+export function micPosition(windowRect, offset, size, scale) {
   return {
-    x: Math.round(windowRect.x + windowRect.width - offset.right - size),
-    y: Math.round(windowRect.y + windowRect.height - offset.bottom - size),
+    x: Math.round(windowRect.x + windowRect.width - (offset.right + size) * scale),
+    y: Math.round(windowRect.y + windowRect.height - (offset.bottom + size) * scale),
   };
 }
 
 /** Offset to keep after the user dragged the button, clamped inside the window. */
-export function offsetFromPosition(windowRect, position, size) {
-  const clamp = (value, maximum) => Math.max(0, Math.min(Math.round(value), Math.max(0, maximum)));
+export function offsetFromPosition(windowRect, position, size, scale) {
+  const clamp = (value, maximum) => Math.max(0, Math.min(Math.round(value), Math.max(0, Math.floor(maximum))));
   return {
-    right: clamp(windowRect.x + windowRect.width - position.x - size, windowRect.width - size),
-    bottom: clamp(windowRect.y + windowRect.height - position.y - size, windowRect.height - size),
+    right: clamp((windowRect.x + windowRect.width - position.x) / scale - size, windowRect.width / scale - size),
+    bottom: clamp((windowRect.y + windowRect.height - position.y) / scale - size, windowRect.height / scale - size),
   };
 }
 
