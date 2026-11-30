@@ -4,6 +4,8 @@
   "pill.nothing": "Rien entendu",
   "pill.micError": "Micro indisponible",
   "pill.sending": "Envoi des pièces jointes…",
+  "status.recording": "J'écoute…",
+  "status.reviewing": "Relecture en cours",
   "pill.loading": "Démarrage des moteurs…",
   "review.title": "Relecture de la dictée",
   "review.raw": "Dictée brute",

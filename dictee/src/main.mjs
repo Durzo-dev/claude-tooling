@@ -1,7 +1,7 @@
 // Application flow: hotkey, recording, transcription, rewriting, review, paste.
 
 import { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,6 +12,7 @@ import { missingCriticalTokens } from './core/guard.mjs';
 import { bannerPosition, DEFAULT_OFFSET, engineDecision, micPosition, micVisible, offsetFromPosition, parseClaudeState, parseRect, validateOffset } from './core/follow.mjs';
 import { createTranslator, LANGUAGES, pickLanguage } from './core/i18n.mjs';
 import { buildMessages, findKnownMishearings } from './core/prompt.mjs';
+import { buildState, isNotice, levelFromRms, messageKey } from './core/status.mjs';
 import { addCorrections, addExample, emptyStore, loadStore, saveStore } from './core/store.mjs';
 import { readClipboardPng, restoreClipboard, snapshotClipboard, writeClipboardText } from './engines/clipboard.mjs';
 import { createKeys } from './engines/keys.mjs';
@@ -49,19 +50,46 @@ function log(message) {
   console.log(`${new Date().toISOString()} ${message}`);
 }
 
-function writeState(value) {
+// Microphone level (0 to 8) and passing notice; with the phase they make the published state.
+let level = 0;
+let notice = null;
+let noticeToken = 0;
+let lastState = '';
+
+/** Publishes the state for other programs; 'stopped' is written when the tool quits. */
+function writeState(stopped = false) {
+  const key = stopped ? null : messageKey(phase, notice);
+  const content = JSON.stringify(buildState(stopped ? 'stopped' : phase, level, key && translate ? translate(key) : ''));
+  if (content === lastState) return;
+  lastState = content;
   try {
     mkdirSync(DATA_DIRECTORY, { recursive: true });
-    writeFileSync(STATE_PATH, JSON.stringify({ phase: value }), 'utf8');
-  } catch (error) {
-    log(`state not written: ${error.message}`);
+    // Written aside then renamed, so a reader never sees half a file.
+    writeFileSync(`${STATE_PATH}.tmp`, content, 'utf8');
+    renameSync(`${STATE_PATH}.tmp`, STATE_PATH);
+  } catch {
+    // A reader had the file open: the next change is written anyway.
+    lastState = '';
   }
+}
+
+function setNotice(name) {
+  notice = name;
+  noticeToken += 1;
+  writeState();
+}
+
+/** Ends the passing notice and hides the status window. */
+function clearNotice() {
+  setNotice(null);
+  pill.hide();
 }
 
 function setPhase(next) {
   log(`phase ${phase} -> ${next}`);
   phase = next;
-  writeState(next);
+  if (next !== 'recording') level = 0;
+  writeState();
   mic?.webContents.send('mic:phase', next);
 }
 
@@ -236,6 +264,9 @@ async function placePillOnClaude() {
 }
 
 function showPill(state) {
+  setNotice(isNotice(state) ? state : null);
+  // The status is published for the button inside Claude; the window is an option.
+  if (!config.statusWindow) return;
   pill.webContents.send('pill:state', state);
   if (claudeWindow) {
     // On the Claude window when there is one, so the status shows where the user looks.
@@ -249,7 +280,12 @@ function showPill(state) {
 }
 
 function hidePillSoon(delay = 1500) {
-  setTimeout(() => { if (phase === 'idle') pill.hide(); }, delay);
+  const token = noticeToken;
+  setTimeout(() => {
+    // A newer notice keeps its own time.
+    if (token === noticeToken) setNotice(null);
+    if (phase === 'idle') pill.hide();
+  }, delay);
 }
 
 async function startRecording() {
@@ -278,12 +314,13 @@ function backToIdle(pillState) {
     showPill(pillState);
     hidePillSoon();
   } else {
-    pill.hide();
+    clearNotice();
   }
 }
 
 async function onSamples(samples) {
   if (phase !== 'transcribing') return;
+  log(`recorded ${(samples.length / SAMPLE_RATE).toFixed(1)} s, ${session.levelReports ?? 0} level reports, peak ${(session.peakRms ?? 0).toFixed(4)}`);
   const started = performance.now();
   recognizer ??= createRecognizer(config.stt);
   const raw = recognizer.transcribe(samples);
@@ -295,7 +332,7 @@ async function onSamples(samples) {
   session.attachments = [];
   session.store = loadStore(LEARNING_PATH);
   setPhase('reviewing');
-  pill.hide();
+  clearNotice();
   review.webContents.send('review:attachments', []);
   review.webContents.send('review:open', {
     raw,
@@ -373,22 +410,30 @@ async function onValidate({ text, keptRaw }) {
   review.hide();
   setPhase('idle');
   session = null;
-  if (attachments.length) {
-    // The target can take several seconds to accept a file: say that the send is under way.
-    showPill('sending');
-    // Files first, then a pause so the application takes them before the text is sent.
-    const filesResult = await keys.pasteFiles(target, encodePaths(attachments));
-    log(`paste ${attachments.length} file(s) into window ${target}: ${filesResult}`);
-    if (filesResult !== 'ok') {
-      showPill('filesFailed');
-      hidePillSoon(4000);
-    }
-    await new Promise((resolve) => setTimeout(resolve, uploadDelay(attachments.length)));
-  }
   await writeClipboardText(finalText);
-  const result = await keys.paste(target, config.autoSend);
-  log(`paste into window ${target}: ${result}`);
-  if (attachments.length && result === 'ok') pill.hide();
+  let result;
+  if (attachments.length) {
+    // The text first, so it shows at once; then the files; Enter only when the target has
+    // had time to take them. The notice says that the send is under way meanwhile.
+    showPill('sending');
+    result = await keys.paste(target, false);
+    log(`paste into window ${target}: ${result}`);
+    if (result === 'ok') {
+      const filesResult = await keys.pasteFiles(target, encodePaths(attachments));
+      log(`paste ${attachments.length} file(s) into window ${target}: ${filesResult}`);
+      if (filesResult !== 'ok') {
+        showPill('filesFailed');
+        hidePillSoon(4000);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, uploadDelay(attachments.length)));
+        if (config.autoSend) log(`enter in window ${target}: ${await keys.pressEnter(target)}`);
+        clearNotice();
+      }
+    }
+  } else {
+    result = await keys.paste(target, config.autoSend);
+    log(`paste into window ${target}: ${result}`);
+  }
   if (result === 'ok') {
     setTimeout(() => putClipboardBack(previousClipboard), 1000);
   } else {
@@ -452,14 +497,21 @@ async function runSelfTest() {
   app.quit();
 }
 
-/** Diagnosis: presses the button from inside the page, twice, without touching the real mouse. */
+/**
+ * Diagnosis: starts then stops a dictation without touching the real mouse, through the
+ * floating tile when it is on, else as the hotkey would, and logs the published state.
+ */
 async function clickTest() {
   for (const step of ['start', 'stop']) {
-    log(`click test: ${step}, button visible=${mic.isVisible()}`);
-    mic.webContents.sendInputEvent({ type: 'mouseDown', x: 32, y: 32, button: 'left', clickCount: 1 });
-    mic.webContents.sendInputEvent({ type: 'mouseUp', x: 32, y: 32, button: 'left', clickCount: 1 });
+    log(`click test: ${step}`);
+    if (mic) {
+      mic.webContents.sendInputEvent({ type: 'mouseDown', x: 32, y: 32, button: 'left', clickCount: 1 });
+      mic.webContents.sendInputEvent({ type: 'mouseUp', x: 32, y: 32, button: 'left', clickCount: 1 });
+    } else {
+      onHotkey();
+    }
     await new Promise((resolve) => setTimeout(resolve, 2500));
-    log(`click test: banner at ${await keys.windowRect(pillHandle)}, visible=${pill.isVisible()}, button at ${await keys.windowRect(micHandle)}, Claude ${JSON.stringify(claudeWindow?.rect)}`);
+    log(`click test: state ${lastState}`);
   }
   log(`click test: done, phase=${phase}`);
 }
@@ -469,12 +521,21 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.whenReady().then(async () => {
     loadLanguage();
-    writeState('idle');
+    writeState();
     ipcMain.handle('settings', () => uiSettings());
     // Pages report what they receive: a click that does nothing is then visible in the log.
     ipcMain.on('trace', (_event, message) => log(`page: ${String(message).slice(0, 200)}`));
     ipcMain.on('recorder:samples', (_event, samples) => onSamples(samples));
     ipcMain.on('recorder:error', () => backToIdle('micError'));
+    ipcMain.on('recorder:level', (_event, rms) => {
+      if (phase !== 'recording') return;
+      level = levelFromRms(rms);
+      if (session) {
+        session.levelReports = (session.levelReports ?? 0) + 1;
+        session.peakRms = Math.max(session.peakRms ?? 0, rms);
+      }
+      writeState();
+    });
     ipcMain.on('review:validate', (_event, payload) => onValidate(payload));
     ipcMain.on('review:cancel', onCancel);
     ipcMain.on('review:pickFiles', pickAttachments);
@@ -533,7 +594,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {});
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
-    writeState('stopped');
+    writeState(true);
     languageModel?.stop();
     keys?.stop();
   });

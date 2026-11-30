@@ -43,13 +43,13 @@ The tool learns from your edits: a word you correct in the review window is reme
 
 ## Following Claude
 
-The status banner shows in the bottom right corner of the Claude window. With `"micButton": true` in `data/config.json`, a floating microphone tile is added to the Claude desktop window: it sits at a fixed offset from the bottom right corner of that window, on whatever screen it is, and shows only while that window is in front (or while a dictation is under way). Minimize or close Claude and the button disappears. Drag the button to change the offset.
+The tool publishes its state in `data/state.json`: phase, microphone level (0 to 8) and a short message in the interface language. The button inside Claude reads it and shows, to its right, a level meter while you speak and the message (listening, transcription, attachments being sent, errors). No window is opened for that; `"statusWindow": true` in `data/config.json` brings back a small status window, in the bottom right corner of the Claude window. With `"micButton": true` in `data/config.json`, a floating microphone tile is added to the Claude desktop window: it sits at a fixed offset from the bottom right corner of that window, on whatever screen it is, and shows only while that window is in front (or while a dictation is under way). Minimize or close Claude and the button disappears. Drag the button to change the offset.
 
 `npm run autostart` adds a Windows startup shortcut (`npm run autostart -- --remove` removes it). The tool then starts at logon and waits, idle: the speech model and the language model load when Claude starts, and the language model is released when Claude is closed.
 
 ## Pitfalls
 
-- Attachments are pasted first, then the tool waits (1.5 s plus 0.7 s per file) before it pastes the text and presses Enter: an application that takes longer to accept a file may not send.
+- With attachments, the text is pasted first, then the files, then the tool waits (1.5 s plus 0.7 s per file) before it presses Enter: an application that takes longer to accept a file may not send.
 
 - The language model stays loaded while Claude runs, even in the notification area, and holds about 7 GB of video memory.
 - The paste step targets the window that had the focus when the recording started.

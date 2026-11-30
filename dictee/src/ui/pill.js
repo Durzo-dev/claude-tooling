@@ -1,6 +1,7 @@
 // Status pill. It also owns the microphone: recording happens in this window.
 
 const SAMPLE_RATE = 16000;
+const LEVEL_MS = 120;
 const STATE_TEXT = {
   recording: 'pill.recording',
   transcribing: 'pill.transcribing',
@@ -33,7 +34,19 @@ async function startRecording() {
     const source = context.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(context, 'recorder');
     const chunks = [];
-    node.port.onmessage = (event) => chunks.push(event.data);
+    // The level is the loudness of the last LEVEL_MS of sound, sent a few times per second.
+    let squares = 0;
+    let count = 0;
+    node.port.onmessage = (event) => {
+      chunks.push(event.data);
+      for (const sample of event.data) squares += sample * sample;
+      count += event.data.length;
+      if (count >= (SAMPLE_RATE * LEVEL_MS) / 1000) {
+        window.dictee.send('recorder:level', Math.sqrt(squares / count));
+        squares = 0;
+        count = 0;
+      }
+    };
     source.connect(node);
     recording = { stream, context, chunks };
   } catch {

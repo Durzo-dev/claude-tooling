@@ -4,6 +4,8 @@
   "pill.nothing": "Nothing heard",
   "pill.micError": "Microphone unavailable",
   "pill.sending": "Sending the attachments…",
+  "status.recording": "Listening…",
+  "status.reviewing": "Review in progress",
   "pill.loading": "Engines starting…",
   "review.title": "Dictation review",
   "review.raw": "Raw dictation",

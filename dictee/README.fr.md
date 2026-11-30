@@ -43,13 +43,13 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 
 ## Suivre Claude
 
-Le bandeau d'état s'affiche dans le coin bas droit de la fenêtre Claude. Avec `"micButton": true` dans `data/config.json`, une tuile micro flottante s'ajoute à la fenêtre de l'application Claude : elle se place à un décalage fixe du coin bas droit de cette fenêtre, sur l'écran où elle se trouve, et ne s'affiche que lorsqu'elle est au premier plan (ou pendant une dictée). Réduisez ou fermez Claude et le bouton disparaît. Faites glisser le bouton pour changer le décalage.
+L'outil publie son état dans `data/state.json` : phase, niveau du micro (0 à 8) et un court message dans la langue de l'interface. Le bouton dans Claude le lit et affiche, à sa droite, un indicateur de niveau pendant que vous parlez et le message (écoute, transcription, envoi des pièces jointes, erreurs). Aucune fenêtre ne s'ouvre pour cela ; `"statusWindow": true` dans `data/config.json` ramène une petite fenêtre d'état, dans le coin bas droit de la fenêtre Claude. Avec `"micButton": true` dans `data/config.json`, une tuile micro flottante s'ajoute à la fenêtre de l'application Claude : elle se place à un décalage fixe du coin bas droit de cette fenêtre, sur l'écran où elle se trouve, et ne s'affiche que lorsqu'elle est au premier plan (ou pendant une dictée). Réduisez ou fermez Claude et le bouton disparaît. Faites glisser le bouton pour changer le décalage.
 
 `npm run autostart` ajoute un raccourci de démarrage de Windows (`npm run autostart -- --remove` le retire). L'outil démarre alors à l'ouverture de session et attend, au repos : le modèle vocal et le modèle de langage se chargent au lancement de Claude, et le modèle de langage est libéré à sa fermeture.
 
 ## Pièges
 
-- Les pièces jointes sont collées d'abord, puis l'outil attend (1,5 s plus 0,7 s par fichier) avant de coller le texte et d'appuyer sur Entrée : une application plus lente à accepter un fichier peut ne pas envoyer.
+- Avec des pièces jointes, le texte est collé d'abord, puis les fichiers, puis l'outil attend (1,5 s plus 0,7 s par fichier) avant d'appuyer sur Entrée : une application plus lente à accepter un fichier peut ne pas envoyer.
 
 - Le modèle de langage reste chargé tant que Claude tourne, même dans la zone de notification, et occupe environ 7 Go de mémoire vidéo.
 - Le collage vise la fenêtre qui avait le focus au début de l'enregistrement.
