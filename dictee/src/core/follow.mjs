@@ -57,7 +57,7 @@ export const BANNER_MARGIN = 28;
 
 /**
  * Top left corner of the status banner, in physical pixels: just left of the button and centred
- * on it, or at the bottom centre of the window when there is no button. Kept inside the window.
+ * on it, or in the bottom right corner of the window when there is no button. Kept inside the window.
  */
 export function bannerPosition(windowRect, buttonRect, size, scale) {
   const position = buttonRect
@@ -66,7 +66,7 @@ export function bannerPosition(windowRect, buttonRect, size, scale) {
       y: buttonRect.y + (buttonRect.height - size.height) / 2,
     }
     : {
-      x: windowRect.x + (windowRect.width - size.width) / 2,
+      x: windowRect.x + windowRect.width - BANNER_MARGIN * scale - size.width,
       y: windowRect.y + windowRect.height - BANNER_MARGIN * scale - size.height,
     };
   const clamp = (value, minimum, maximum) => Math.round(Math.max(minimum, Math.min(value, Math.max(minimum, maximum))));

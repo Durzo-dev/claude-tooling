@@ -53,12 +53,13 @@ test('parseRect reads a rectangle and returns null on an error answer', () => {
   assert.equal(parseRect('error window-gone'), null);
 });
 
-test('the banner sits left of the button, or bottom centre without one, always inside the window', () => {
+test('the banner sits left of the button, or bottom right without one, always inside the window', () => {
   const size = { width: 400, height: 50 };
   const button = { x: 1100, y: 700, width: 100, height: 90 };
   assert.deepEqual(bannerPosition(WINDOW.rect, button, size, 1), { x: 688, y: 720 });
   assert.deepEqual(bannerPosition(WINDOW.rect, button, size, 2), { x: 676, y: 720 });
-  assert.deepEqual(bannerPosition(WINDOW.rect, null, size, 1), { x: 500, y: 772 });
+  assert.deepEqual(bannerPosition(WINDOW.rect, null, size, 1), { x: 872, y: 772 });
+  assert.deepEqual(bannerPosition(WINDOW.rect, null, size, 2), { x: 844, y: 744 });
   assert.deepEqual(bannerPosition(WINDOW.rect, { x: 150, y: 20, width: 100, height: 90 }, size, 1), { x: 100, y: 50 });
 });
 

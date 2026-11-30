@@ -4,7 +4,7 @@
 
 Local voice dictation for Windows with an automatic rewriting pass. Nothing leaves the computer.
 
-1. Click the microphone button shown on the Claude window, or press the hotkey (`Ctrl+Alt+D`), and speak; click or press again to finish.
+1. Click the "Dictée" button above the prompt in Claude, or press the hotkey (`Ctrl+Alt+D`), and speak; click or press again to finish.
 2. The recording is transcribed, then rewritten: hesitations and repetitions removed, text made shorter and clearer.
 3. A review window shows the raw dictation next to the rewritten text, which you can edit.
 4. Optionally attach files: pick them, drop them on the window, or paste a screenshot.
@@ -22,6 +22,7 @@ The tool learns from your edits: a word you correct in the review window is reme
 | `src/main.mjs` | Application flow |
 | `tools/bench.mjs` | Runs sample dictations through the engines with timings |
 | `tools/autostart.mjs` | Adds or removes the Windows startup shortcut |
+| `claude-mod/dictee-button/` | Claude Code mod: the button above the prompt |
 | `data/` | Your settings, learning file and history (not versioned) |
 
 ## Setup
@@ -36,9 +37,13 @@ The tool learns from your edits: a word you correct in the review window is reme
 
 `npm start` runs the tool in the notification area. `npm test` runs the tests. Settings go in `data/config.json` (`hotkey`, `autoSend`, `language`, `stt`, `llm`); the defaults are in `src/config.mjs`.
 
+## The button inside Claude
+
+`claude-mod/dictee-button/` is a Claude Code mod: it draws a "Dictée" button above the prompt of every session of the Code tab. A click starts the tool again with `--toggle`; that second start only hands the request to the running instance and exits. Claude loads the mod because its folder is named in `CLAUDE_CODE_PLUGIN_DIRS`, in the `env` block of `~/.claude/settings.json`. The mod holds the path of this repository: change it there if the repository moves.
+
 ## Following Claude
 
-The microphone button belongs to the Claude desktop window: it sits at a fixed offset from the bottom right corner of that window, on whatever screen it is, and shows only while that window is in front (or while a dictation is under way). Minimize or close Claude and the button disappears. Drag the button to change the offset.
+The status banner shows in the bottom right corner of the Claude window. With `"micButton": true` in `data/config.json`, a floating microphone tile is added to the Claude desktop window: it sits at a fixed offset from the bottom right corner of that window, on whatever screen it is, and shows only while that window is in front (or while a dictation is under way). Minimize or close Claude and the button disappears. Drag the button to change the offset.
 
 `npm run autostart` adds a Windows startup shortcut (`npm run autostart -- --remove` removes it). The tool then starts at logon and waits, idle: the speech model and the language model load when Claude starts, and the language model is released when Claude is closed.
 

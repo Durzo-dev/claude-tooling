@@ -15,8 +15,8 @@ const DEFAULTS = {
   hotkey: 'Control+Alt+D',
   // After validation: paste only, or paste then press Enter.
   autoSend: true,
-  // Floating microphone button, always on screen.
-  micButton: true,
+  // Floating microphone tile on the Claude window. Off: the button inside Claude replaces it.
+  micButton: false,
   // Interface language: 'en', 'fr', or null to follow the system.
   language: null,
   stt: {

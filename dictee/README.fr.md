@@ -4,7 +4,7 @@
 
 Dictée vocale locale pour Windows, avec une passe de reformulation automatique. Rien ne quitte l'ordinateur.
 
-1. Cliquez sur le bouton micro affiché sur la fenêtre Claude, ou appuyez sur le raccourci (`Ctrl+Alt+D`), et parlez ; cliquez ou appuyez de nouveau pour terminer.
+1. Cliquez sur le bouton « Dictée » au-dessus de la zone de saisie de Claude, ou appuyez sur le raccourci (`Ctrl+Alt+D`), et parlez ; cliquez ou appuyez de nouveau pour terminer.
 2. L'enregistrement est transcrit, puis reformulé : hésitations et redites retirées, texte plus court et plus clair.
 3. Une fenêtre de relecture montre la dictée brute à côté du texte reformulé, que vous pouvez modifier.
 4. Joignez des fichiers si besoin : choisissez-les, déposez-les sur la fenêtre, ou collez une capture d'écran.
@@ -22,6 +22,7 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 | `src/main.mjs` | Déroulé de l'application |
 | `tools/bench.mjs` | Passe des dictées d'exemple dans les moteurs, avec les temps |
 | `tools/autostart.mjs` | Ajoute ou retire le raccourci de démarrage de Windows |
+| `claude-mod/dictee-button/` | Mod Claude Code : le bouton au-dessus de la zone de saisie |
 | `data/` | Vos réglages, le fichier d'apprentissage et l'historique (non versionnés) |
 
 ## Installation
@@ -36,9 +37,13 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 
 `npm start` lance l'outil dans la zone de notification. `npm test` lance les tests. Les réglages vont dans `data/config.json` (`hotkey`, `autoSend`, `language`, `stt`, `llm`) ; les valeurs par défaut sont dans `src/config.mjs`.
 
+## Le bouton dans Claude
+
+`claude-mod/dictee-button/` est un mod Claude Code : il dessine un bouton « Dictée » au-dessus de la zone de saisie de chaque session de l'onglet Code. Un clic relance l'outil avec `--toggle` ; ce second lancement ne fait que passer la demande à l'instance en cours, puis s'arrête. Claude charge le mod parce que son dossier est nommé dans `CLAUDE_CODE_PLUGIN_DIRS`, dans le bloc `env` de `~/.claude/settings.json`. Le mod contient le chemin de ce dépôt : à changer là si le dépôt déménage.
+
 ## Suivre Claude
 
-Le bouton micro appartient à la fenêtre de l'application Claude : il se place à un décalage fixe du coin bas droit de cette fenêtre, sur l'écran où elle se trouve, et ne s'affiche que lorsqu'elle est au premier plan (ou pendant une dictée). Réduisez ou fermez Claude et le bouton disparaît. Faites glisser le bouton pour changer le décalage.
+Le bandeau d'état s'affiche dans le coin bas droit de la fenêtre Claude. Avec `"micButton": true` dans `data/config.json`, une tuile micro flottante s'ajoute à la fenêtre de l'application Claude : elle se place à un décalage fixe du coin bas droit de cette fenêtre, sur l'écran où elle se trouve, et ne s'affiche que lorsqu'elle est au premier plan (ou pendant une dictée). Réduisez ou fermez Claude et le bouton disparaît. Faites glisser le bouton pour changer le décalage.
 
 `npm run autostart` ajoute un raccourci de démarrage de Windows (`npm run autostart -- --remove` le retire). L'outil démarre alors à l'ouverture de session et attend, au repos : le modèle vocal et le modèle de langage se chargent au lancement de Claude, et le modèle de langage est libéré à sa fermeture.
 

@@ -1,0 +1,5 @@
+{
+  "name": "dictee-button",
+  "version": "0.1.0",
+  "description": "A button above the prompt that starts or stops a dictation in the local Dictée tool"
+}
