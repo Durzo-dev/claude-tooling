@@ -457,6 +457,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     loadLanguage();
     ipcMain.handle('settings', () => uiSettings());
+    // Pages report what they receive: a click that does nothing is then visible in the log.
+    ipcMain.on('trace', (_event, message) => log(`page: ${String(message).slice(0, 200)}`));
     ipcMain.on('recorder:samples', (_event, samples) => onSamples(samples));
     ipcMain.on('recorder:error', () => backToIdle('micError'));
     ipcMain.on('review:validate', (_event, payload) => onValidate(payload));
