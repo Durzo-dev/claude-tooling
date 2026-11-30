@@ -7,7 +7,8 @@ Local voice dictation for Windows with an automatic rewriting pass. Nothing leav
 1. Click the microphone button shown on the Claude window, or press the hotkey (`Ctrl+Alt+D`), and speak; click or press again to finish.
 2. The recording is transcribed, then rewritten: hesitations and repetitions removed, text made shorter and clearer.
 3. A review window shows the raw dictation next to the rewritten text, which you can edit.
-4. Enter pastes the text where you were typing and sends it. Esc cancels.
+4. Optionally attach files: pick them, drop them on the window, or paste a screenshot.
+5. Enter pastes the attachments and the text where you were typing and sends them. Esc cancels.
 
 The tool learns from your edits: a word you correct in the review window is remembered and fixed in later dictations, and your validated texts serve as style examples. Everything learned is in `data/learning.json`, which you can edit.
 
@@ -15,7 +16,7 @@ The tool learns from your edits: a word you correct in the review window is reme
 
 | Path | Role |
 |---|---|
-| `src/core/` | Pure logic: word diff, learning store, prompt, guard for numbers and file names, audio splitting, following the Claude window |
+| `src/core/` | Pure logic: word diff, learning store, prompt, guard for numbers and file names, audio splitting, following the Claude window, attachments |
 | `src/engines/` | Speech recognition (sherpa-onnx, Parakeet), language model (llama.cpp), paste helper (PowerShell) |
 | `src/ui/` | Status pill, review window, design tokens, texts (`locales/`) |
 | `src/main.mjs` | Application flow |
@@ -42,6 +43,8 @@ The microphone button belongs to the Claude desktop window: it sits at a fixed o
 `npm run autostart` adds a Windows startup shortcut (`npm run autostart -- --remove` removes it). The tool then starts at logon and waits, idle: the speech model and the language model load when Claude starts, and the language model is released when Claude is closed.
 
 ## Pitfalls
+
+- Attachments are pasted first, then the tool waits (1.5 s plus 0.7 s per file) before it pastes the text and presses Enter: an application that takes longer to accept a file may not send.
 
 - The language model stays loaded while Claude runs, even in the notification area, and holds about 7 GB of video memory.
 - The paste step targets the window that had the focus when the recording started.

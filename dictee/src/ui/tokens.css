@@ -29,6 +29,7 @@
   --dot-size: 10px;
   --icon-size: 30px;
   --icon-stroke: 1.8;
+  --chip-max-width: 220px;
 }
 
 @media (prefers-color-scheme: dark) {

@@ -7,7 +7,8 @@ Dictée vocale locale pour Windows, avec une passe de reformulation automatique.
 1. Cliquez sur le bouton micro affiché sur la fenêtre Claude, ou appuyez sur le raccourci (`Ctrl+Alt+D`), et parlez ; cliquez ou appuyez de nouveau pour terminer.
 2. L'enregistrement est transcrit, puis reformulé : hésitations et redites retirées, texte plus court et plus clair.
 3. Une fenêtre de relecture montre la dictée brute à côté du texte reformulé, que vous pouvez modifier.
-4. Entrée colle le texte là où vous écriviez et l'envoie. Échap annule.
+4. Joignez des fichiers si besoin : choisissez-les, déposez-les sur la fenêtre, ou collez une capture d'écran.
+5. Entrée colle les pièces jointes et le texte là où vous écriviez et les envoie. Échap annule.
 
 L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relecture est retenu et corrigé dans les dictées suivantes, et vos textes validés servent d'exemples de style. Tout ce qui est appris est dans `data/learning.json`, que vous pouvez modifier.
 
@@ -15,7 +16,7 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 
 | Chemin | Rôle |
 |---|---|
-| `src/core/` | Logique pure : comparaison de mots, apprentissage, consigne, garde des chiffres et noms de fichiers, découpe audio, suivi de la fenêtre Claude |
+| `src/core/` | Logique pure : comparaison de mots, apprentissage, consigne, garde des chiffres et noms de fichiers, découpe audio, suivi de la fenêtre Claude, pièces jointes |
 | `src/engines/` | Reconnaissance vocale (sherpa-onnx, Parakeet), modèle de langage (llama.cpp), collage (PowerShell) |
 | `src/ui/` | Pastille d'état, fenêtre de relecture, jetons de design, textes (`locales/`) |
 | `src/main.mjs` | Déroulé de l'application |
@@ -42,6 +43,8 @@ Le bouton micro appartient à la fenêtre de l'application Claude : il se place 
 `npm run autostart` ajoute un raccourci de démarrage de Windows (`npm run autostart -- --remove` le retire). L'outil démarre alors à l'ouverture de session et attend, au repos : le modèle vocal et le modèle de langage se chargent au lancement de Claude, et le modèle de langage est libéré à sa fermeture.
 
 ## Pièges
+
+- Les pièces jointes sont collées d'abord, puis l'outil attend (1,5 s plus 0,7 s par fichier) avant de coller le texte et d'appuyer sur Entrée : une application plus lente à accepter un fichier peut ne pas envoyer.
 
 - Le modèle de langage reste chargé tant que Claude tourne, même dans la zone de notification, et occupe environ 7 Go de mémoire vidéo.
 - Le collage vise la fenêtre qui avait le focus au début de l'enregistrement.

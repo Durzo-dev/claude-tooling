@@ -7,6 +7,7 @@ const STATE_TEXT = {
   nothing: 'pill.nothing',
   micError: 'pill.micError',
   pasteFailed: 'paste.failed',
+  filesFailed: 'paste.filesFailed',
 };
 
 const pill = document.getElementById('pill');

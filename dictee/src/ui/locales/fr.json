@@ -17,6 +17,9 @@
   "review.retry": "Reformuler",
   "review.send": "Valider et envoyer",
   "review.paste": "Valider et coller",
+  "review.attach": "Joindre des fichiers",
+  "review.attachHint": "ou collez-les, déposez-les ici",
+  "review.remove": "Retirer {name}",
   "review.hint": "Entrée valide · Maj+Entrée ajoute une ligne · Échap annule",
   "tray.tooltip": "Dictée — {hotkey} pour dicter",
   "tray.learning": "Ouvrir le fichier d'apprentissage",
@@ -25,5 +28,6 @@
   "mic.start": "Dicter ({hotkey})",
   "mic.stop": "Terminer la dictée",
   "mic.busy": "Dictée en cours",
+  "paste.filesFailed": "Les pièces jointes n'ont pas pu être collées.",
   "paste.failed": "Le texte n'a pas pu être collé ; il est dans le presse-papiers."
 }

@@ -17,6 +17,9 @@
   "review.retry": "Rewrite again",
   "review.send": "Validate and send",
   "review.paste": "Validate and paste",
+  "review.attach": "Attach files",
+  "review.attachHint": "or paste or drop them here",
+  "review.remove": "Remove {name}",
   "review.hint": "Enter validates · Shift+Enter adds a line · Esc cancels",
   "tray.tooltip": "Dictée — {hotkey} to dictate",
   "tray.learning": "Open the learning file",
@@ -25,5 +28,6 @@
   "mic.start": "Start dictating ({hotkey})",
   "mic.stop": "Finish the dictation",
   "mic.busy": "Dictation in progress",
+  "paste.filesFailed": "The attachments could not be pasted.",
   "paste.failed": "The text could not be pasted; it is in the clipboard."
 }

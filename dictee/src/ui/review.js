@@ -1,7 +1,7 @@
 // Review window: raw dictation on the left, editable rewritten text on the right.
 
 const elements = Object.fromEntries(
-  ['timing', 'raw', 'rewritten', 'known', 'warning', 'cancel', 'keep-raw', 'retry', 'validate']
+  ['timing', 'raw', 'rewritten', 'known', 'warning', 'cancel', 'keep-raw', 'retry', 'validate', 'attachments', 'attach', 'attach-hint']
     .map((id) => [id, document.getElementById(id)]),
 );
 
@@ -11,6 +11,8 @@ let dictation = null;
 let status = 'rewriting';
 let rewriteResult = null;
 let failure = null;
+let attachments = [];
+const chips = new Map();
 
 function text(key, values = {}) {
   return settings.texts[key].replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
@@ -59,6 +61,48 @@ function render() {
   else if (missing.length) elements.warning.textContent = text('review.missing', { tokens: missing.join(', ') });
 }
 
+/** One chip per attachment, built once per path; the list only adds and removes chips. */
+function renderAttachments() {
+  const paths = new Set(attachments.map((attachment) => attachment.path));
+  for (const [path, chip] of chips) {
+    if (!paths.has(path)) {
+      chip.remove();
+      chips.delete(path);
+    }
+  }
+  for (const attachment of attachments) {
+    if (chips.has(attachment.path)) continue;
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.title = attachment.path;
+    const name = document.createElement('span');
+    name.textContent = attachment.name;
+    const remove = document.createElement('button');
+    remove.textContent = '×';
+    remove.addEventListener('click', () => {
+      const index = attachments.findIndex((entry) => entry.path === attachment.path);
+      if (index >= 0) window.dictee.send('review:removeAttachment', index);
+    });
+    chip.append(name, remove);
+    chips.set(attachment.path, chip);
+    elements.attachments.insertBefore(chip, elements['attach-hint']);
+  }
+  if (settings) {
+    for (const [path, chip] of chips) {
+      const attachment = attachments.find((entry) => entry.path === path);
+      chip.lastChild.title = text('review.remove', { name: attachment.name });
+    }
+  }
+  elements['attach-hint'].hidden = attachments.length > 0;
+}
+
+/** Files with a path go as paths; an image without one (a screenshot) is read from the clipboard. */
+function addFiles(files) {
+  const paths = [...files].map((file) => window.dictee.filePath(file)).filter(Boolean);
+  if (paths.length) window.dictee.send('review:addFiles', paths);
+  return paths.length;
+}
+
 function validate(keptRaw) {
   window.dictee.send('review:validate', { text: elements.rewritten.value, keptRaw });
 }
@@ -89,7 +133,28 @@ window.dictee.on('review:failed', (payload) => {
   render();
 });
 
-window.dictee.on('texts', (next) => { settings = next; render(); });
+window.dictee.on('review:attachments', (list) => { attachments = list; renderAttachments(); });
+window.dictee.on('texts', (next) => { settings = next; render(); renderAttachments(); });
+
+elements.attach.addEventListener('click', () => window.dictee.send('review:pickFiles'));
+
+window.addEventListener('paste', (event) => {
+  const data = event.clipboardData;
+  if (!data) return;
+  if (data.files.length) {
+    event.preventDefault();
+    if (addFiles(data.files) === 0) window.dictee.send('review:pasteImage');
+  }
+});
+
+const main = document.querySelector('main');
+window.addEventListener('dragover', (event) => { event.preventDefault(); main.classList.add('dropping'); });
+window.addEventListener('dragleave', () => main.classList.remove('dropping'));
+window.addEventListener('drop', (event) => {
+  event.preventDefault();
+  main.classList.remove('dropping');
+  if (event.dataTransfer?.files.length) addFiles(event.dataTransfer.files);
+});
 
 elements.cancel.addEventListener('click', () => window.dictee.send('review:cancel'));
 elements['keep-raw'].addEventListener('click', () => validate(true));
@@ -111,4 +176,4 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-window.dictee.settings().then((loaded) => { settings = loaded; render(); });
+window.dictee.settings().then((loaded) => { settings = loaded; render(); renderAttachments(); });

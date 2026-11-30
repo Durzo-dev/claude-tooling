@@ -1,11 +1,12 @@
 // Application flow: hotkey, recording, transcription, rewriting, review, paste.
 
-import { app, BrowserWindow, Menu, Tray, clipboard, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { app, BrowserWindow, Menu, Tray, clipboard, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, loadConfig } from './config.mjs';
+import { addAttachments, describeAttachments, encodePaths, fileName, removeAttachment, uploadDelay } from './core/attachments.mjs';
 import { extractCorrections } from './core/diff.mjs';
 import { missingCriticalTokens } from './core/guard.mjs';
 import { bannerPosition, DEFAULT_OFFSET, engineDecision, micPosition, micVisible, offsetFromPosition, parseClaudeState, parseRect, validateOffset } from './core/follow.mjs';
@@ -20,8 +21,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const UI = join(HERE, 'ui');
 const LANGUAGE_PATH = join(DATA_DIRECTORY, 'language.txt');
 const MIC_OFFSET_PATH = join(DATA_DIRECTORY, 'mic-offset.json');
+const PASTED_IMAGES_DIRECTORY = join(DATA_DIRECTORY, 'pasted-images');
 const MIC_SIZE = 64;
 const POLL_MS = 400;
+const ROOT_FOR_TEST = join(HERE, '..');
 const selfTestWave = process.argv.find((argument) => argument.startsWith('--selftest='))?.slice('--selftest='.length);
 
 const config = loadConfig();
@@ -278,9 +281,11 @@ async function onSamples(samples) {
   if (!raw) return backToIdle('nothing');
 
   session.raw = raw;
+  session.attachments = [];
   session.store = loadStore(LEARNING_PATH);
   setPhase('reviewing');
   pill.hide();
+  review.webContents.send('review:attachments', []);
   review.webContents.send('review:open', {
     raw,
     known: findKnownMishearings(raw, session.store),
@@ -323,6 +328,7 @@ function learn(finalText, keptRaw) {
   mkdirSync(DATA_DIRECTORY, { recursive: true });
   appendFileSync(HISTORY_PATH, `${JSON.stringify({
     date: new Date().toISOString(), raw: session.raw, rewritten: session.rewritten ?? null, final: finalText, keptRaw,
+    attachments: session.attachments.map(fileName),
   })}\n`, 'utf8');
 }
 
@@ -357,11 +363,22 @@ async function onValidate({ text, keptRaw }) {
   if (!finalText) return onCancel();
   learn(finalText, keptRaw);
   const target = session.targetWindow;
+  const attachments = session.attachments;
   const previousClipboard = readClipboard();
-  clipboard.writeText(finalText);
   review.hide();
   setPhase('idle');
   session = null;
+  if (attachments.length) {
+    // Files first, then a pause so the application takes them before the text is sent.
+    const filesResult = await keys.pasteFiles(target, encodePaths(attachments));
+    log(`paste ${attachments.length} file(s) into window ${target}: ${filesResult}`);
+    if (filesResult !== 'ok') {
+      showPill('filesFailed');
+      hidePillSoon(4000);
+    }
+    await new Promise((resolve) => setTimeout(resolve, uploadDelay(attachments.length)));
+  }
+  clipboard.writeText(finalText);
   const result = await keys.paste(target, config.autoSend);
   log(`paste into window ${target}: ${result}`);
   if (result === 'ok') {
@@ -372,10 +389,41 @@ async function onValidate({ text, keptRaw }) {
   }
 }
 
-function onCancel() {
+async function onCancel() {
   if (phase !== 'reviewing') return;
+  const target = session.targetWindow;
   review.hide();
   backToIdle();
+  // Hand the keyboard back to the window the user came from: otherwise no window is in front,
+  // and the button, which shows only with Claude in front, stops answering.
+  log(`focus back to window ${target}: ${await keys.focus(target)}`);
+}
+
+function sendAttachments() {
+  review.webContents.send('review:attachments', describeAttachments(session.attachments));
+}
+
+function addSessionAttachments(paths) {
+  if (phase !== 'reviewing') return;
+  session.attachments = addAttachments(session.attachments, paths);
+  sendAttachments();
+}
+
+async function pickAttachments() {
+  if (phase !== 'reviewing') return;
+  const picked = await dialog.showOpenDialog(review, { properties: ['openFile', 'multiSelections'] });
+  if (!picked.canceled) addSessionAttachments(picked.filePaths);
+}
+
+/** A screenshot has no file: the image on the clipboard is saved as one. */
+function attachClipboardImage() {
+  if (phase !== 'reviewing') return;
+  const image = clipboard.readImage();
+  if (image.isEmpty()) return;
+  mkdirSync(PASTED_IMAGES_DIRECTORY, { recursive: true });
+  const path = join(PASTED_IMAGES_DIRECTORY, `image-${new Date().toISOString().replace(/[:.]/g, '-')}.png`);
+  writeFileSync(path, image.toPNG());
+  addSessionAttachments([path]);
 }
 
 async function runSelfTest() {
@@ -383,6 +431,7 @@ async function runSelfTest() {
   session = { targetWindow: '0', startedAt: Date.now() };
   setPhase('transcribing');
   await onSamples(wave.samples);
+  addSessionAttachments([selfTestWave, join(ROOT_FOR_TEST, 'package.json')]);
   await new Promise((resolve) => setTimeout(resolve, 600));
   const image = await review.webContents.capturePage();
   writeFileSync(join(DATA_DIRECTORY, 'selftest.png'), image.toPNG());
@@ -412,6 +461,16 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on('recorder:error', () => backToIdle('micError'));
     ipcMain.on('review:validate', (_event, payload) => onValidate(payload));
     ipcMain.on('review:cancel', onCancel);
+    ipcMain.on('review:pickFiles', pickAttachments);
+    ipcMain.on('review:addFiles', (_event, paths) => addSessionAttachments(paths));
+    ipcMain.on('review:pasteImage', attachClipboardImage);
+    ipcMain.on('review:removeAttachment', (_event, index) => {
+      if (phase !== 'reviewing') return;
+      session.attachments = removeAttachment(session.attachments, index);
+      sendAttachments();
+    });
+    // Images pasted in earlier sessions were copies made for sending: none is kept.
+    rmSync(PASTED_IMAGES_DIRECTORY, { recursive: true, force: true });
     ipcMain.on('review:retry', () => { if (phase === 'reviewing') rewrite(); });
 
     pill = createWindow('pill.html', { width: 380, height: 48, focusable: false });
