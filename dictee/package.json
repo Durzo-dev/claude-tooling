@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "bench": "node tools/bench.mjs"
+    "bench": "node tools/bench.mjs",
+    "autostart": "node tools/autostart.mjs"
   },
   "dependencies": {
     "sherpa-onnx-node": "2.0.3"

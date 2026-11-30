@@ -4,7 +4,7 @@
 
 Local voice dictation for Windows with an automatic rewriting pass. Nothing leaves the computer.
 
-1. Press the hotkey (`Ctrl+Alt+D`) and speak; press it again to finish.
+1. Click the microphone button shown on the Claude window, or press the hotkey (`Ctrl+Alt+D`), and speak; click or press again to finish.
 2. The recording is transcribed, then rewritten: hesitations and repetitions removed, text made shorter and clearer.
 3. A review window shows the raw dictation next to the rewritten text, which you can edit.
 4. Enter pastes the text where you were typing and sends it. Esc cancels.
@@ -15,11 +15,12 @@ The tool learns from your edits: a word you correct in the review window is reme
 
 | Path | Role |
 |---|---|
-| `src/core/` | Pure logic: word diff, learning store, prompt, guard for numbers and file names, audio splitting |
+| `src/core/` | Pure logic: word diff, learning store, prompt, guard for numbers and file names, audio splitting, following the Claude window |
 | `src/engines/` | Speech recognition (sherpa-onnx, Parakeet), language model (llama.cpp), paste helper (PowerShell) |
 | `src/ui/` | Status pill, review window, design tokens, texts (`locales/`) |
 | `src/main.mjs` | Application flow |
 | `tools/bench.mjs` | Runs sample dictations through the engines with timings |
+| `tools/autostart.mjs` | Adds or removes the Windows startup shortcut |
 | `data/` | Your settings, learning file and history (not versioned) |
 
 ## Setup
@@ -34,7 +35,13 @@ The tool learns from your edits: a word you correct in the review window is reme
 
 `npm start` runs the tool in the notification area. `npm test` runs the tests. Settings go in `data/config.json` (`hotkey`, `autoSend`, `language`, `stt`, `llm`); the defaults are in `src/config.mjs`.
 
+## Following Claude
+
+The microphone button belongs to the Claude desktop window: it sits at a fixed offset from the bottom right corner of that window, on whatever screen it is, and shows only while that window is in front (or while a dictation is under way). Minimize or close Claude and the button disappears. Drag the button to change the offset.
+
+`npm run autostart` adds a Windows startup shortcut (`npm run autostart -- --remove` removes it). The tool then starts at logon and waits, idle: the speech model and the language model load when Claude starts, and the language model is released when Claude is closed.
+
 ## Pitfalls
 
-- The language model stays loaded while the tool runs and holds about 7 GB of video memory.
+- The language model stays loaded while Claude runs, even in the notification area, and holds about 7 GB of video memory.
 - The paste step targets the window that had the focus when the recording started.

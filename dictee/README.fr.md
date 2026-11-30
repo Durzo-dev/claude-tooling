@@ -4,7 +4,7 @@
 
 Dictée vocale locale pour Windows, avec une passe de reformulation automatique. Rien ne quitte l'ordinateur.
 
-1. Appuyez sur le raccourci (`Ctrl+Alt+D`) et parlez ; appuyez de nouveau pour terminer.
+1. Cliquez sur le bouton micro affiché sur la fenêtre Claude, ou appuyez sur le raccourci (`Ctrl+Alt+D`), et parlez ; cliquez ou appuyez de nouveau pour terminer.
 2. L'enregistrement est transcrit, puis reformulé : hésitations et redites retirées, texte plus court et plus clair.
 3. Une fenêtre de relecture montre la dictée brute à côté du texte reformulé, que vous pouvez modifier.
 4. Entrée colle le texte là où vous écriviez et l'envoie. Échap annule.
@@ -15,11 +15,12 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 
 | Chemin | Rôle |
 |---|---|
-| `src/core/` | Logique pure : comparaison de mots, apprentissage, consigne, garde des chiffres et noms de fichiers, découpe audio |
+| `src/core/` | Logique pure : comparaison de mots, apprentissage, consigne, garde des chiffres et noms de fichiers, découpe audio, suivi de la fenêtre Claude |
 | `src/engines/` | Reconnaissance vocale (sherpa-onnx, Parakeet), modèle de langage (llama.cpp), collage (PowerShell) |
 | `src/ui/` | Pastille d'état, fenêtre de relecture, jetons de design, textes (`locales/`) |
 | `src/main.mjs` | Déroulé de l'application |
 | `tools/bench.mjs` | Passe des dictées d'exemple dans les moteurs, avec les temps |
+| `tools/autostart.mjs` | Ajoute ou retire le raccourci de démarrage de Windows |
 | `data/` | Vos réglages, le fichier d'apprentissage et l'historique (non versionnés) |
 
 ## Installation
@@ -34,7 +35,13 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 
 `npm start` lance l'outil dans la zone de notification. `npm test` lance les tests. Les réglages vont dans `data/config.json` (`hotkey`, `autoSend`, `language`, `stt`, `llm`) ; les valeurs par défaut sont dans `src/config.mjs`.
 
+## Suivre Claude
+
+Le bouton micro appartient à la fenêtre de l'application Claude : il se place à un décalage fixe du coin bas droit de cette fenêtre, sur l'écran où elle se trouve, et ne s'affiche que lorsqu'elle est au premier plan (ou pendant une dictée). Réduisez ou fermez Claude et le bouton disparaît. Faites glisser le bouton pour changer le décalage.
+
+`npm run autostart` ajoute un raccourci de démarrage de Windows (`npm run autostart -- --remove` le retire). L'outil démarre alors à l'ouverture de session et attend, au repos : le modèle vocal et le modèle de langage se chargent au lancement de Claude, et le modèle de langage est libéré à sa fermeture.
+
 ## Pièges
 
-- Le modèle de langage reste chargé tant que l'outil tourne et occupe environ 7 Go de mémoire vidéo.
+- Le modèle de langage reste chargé tant que Claude tourne, même dans la zone de notification, et occupe environ 7 Go de mémoire vidéo.
 - Le collage vise la fenêtre qui avait le focus au début de l'enregistrement.

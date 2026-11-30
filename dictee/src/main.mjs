@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, loadConfig } from './config.mjs';
 import { extractCorrections } from './core/diff.mjs';
 import { missingCriticalTokens } from './core/guard.mjs';
+import { DEFAULT_OFFSET, engineDecision, micPosition, micVisible, offsetFromPosition, parseClaudeState, validateOffset } from './core/follow.mjs';
 import { createTranslator, LANGUAGES, pickLanguage } from './core/i18n.mjs';
 import { buildMessages, findKnownMishearings } from './core/prompt.mjs';
 import { addCorrections, addExample, emptyStore, loadStore, saveStore } from './core/store.mjs';
@@ -18,9 +19,9 @@ import { createRecognizer, readWave, SAMPLE_RATE } from './engines/stt.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const UI = join(HERE, 'ui');
 const LANGUAGE_PATH = join(DATA_DIRECTORY, 'language.txt');
-const MIC_POSITION_PATH = join(DATA_DIRECTORY, 'mic-position.json');
+const MIC_OFFSET_PATH = join(DATA_DIRECTORY, 'mic-offset.json');
 const MIC_SIZE = 64;
-const MIC_MARGIN = 32;
+const POLL_MS = 400;
 const selfTestWave = process.argv.find((argument) => argument.startsWith('--selftest='))?.slice('--selftest='.length);
 
 const config = loadConfig();
@@ -44,29 +45,72 @@ function setPhase(next) {
   mic?.webContents.send('mic:phase', next);
 }
 
-/** Saved position when it is still on a screen, else the bottom right corner. */
-function micPosition() {
-  if (existsSync(MIC_POSITION_PATH)) {
-    const saved = JSON.parse(readFileSync(MIC_POSITION_PATH, 'utf8'));
-    const area = screen.getDisplayMatching({ x: saved.x, y: saved.y, width: MIC_SIZE, height: MIC_SIZE }).workArea;
-    const visible = saved.x >= area.x && saved.y >= area.y
-      && saved.x + MIC_SIZE <= area.x + area.width && saved.y + MIC_SIZE <= area.y + area.height;
-    if (visible) return saved;
-  }
-  const area = screen.getPrimaryDisplay().workArea;
-  return { x: area.x + area.width - MIC_SIZE - MIC_MARGIN, y: area.y + area.height - MIC_SIZE - MIC_MARGIN };
+// The microphone button follows the Claude window; the engines follow the Claude process.
+let micOffset = DEFAULT_OFFSET;
+let claudeRect = null;
+let micDragging = false;
+let absentPolls = 0;
+let enginesLoaded = false;
+let polling = false;
+
+function loadMicOffset() {
+  if (existsSync(MIC_OFFSET_PATH)) micOffset = validateOffset(JSON.parse(readFileSync(MIC_OFFSET_PATH, 'utf8')));
 }
 
 function moveMic({ dx, dy }) {
+  micDragging = true;
   const [x, y] = mic.getPosition();
   // setBounds keeps the size: setPosition alone lets it drift on scaled displays.
   mic.setBounds({ x: Math.round(x + dx), y: Math.round(y + dy), width: MIC_SIZE, height: MIC_SIZE });
 }
 
-function saveMicPosition() {
+function saveMicOffset() {
+  micDragging = false;
+  if (!claudeRect) return;
   const [x, y] = mic.getPosition();
+  micOffset = offsetFromPosition(claudeRect, { x, y }, MIC_SIZE);
   mkdirSync(DATA_DIRECTORY, { recursive: true });
-  writeFileSync(MIC_POSITION_PATH, JSON.stringify({ x, y }), 'utf8');
+  writeFileSync(MIC_OFFSET_PATH, JSON.stringify(micOffset), 'utf8');
+}
+
+function loadEngines() {
+  enginesLoaded = true;
+  languageModel.start().catch((error) => console.error(error.message));
+  recognizer ??= createRecognizer(config.stt);
+}
+
+function unloadEngines() {
+  enginesLoaded = false;
+  languageModel.stop();
+}
+
+/** One poll: load or release the engines, then show, move or hide the button. */
+async function followClaude() {
+  if (polling) return;
+  polling = true;
+  try {
+    const state = parseClaudeState(await keys.claudeWindow());
+    const decision = engineDecision(state, absentPolls, enginesLoaded);
+    absentPolls = decision.absentPolls;
+    if (decision.action === 'load') loadEngines();
+    else if (decision.action === 'unload' && phase === 'idle') unloadEngines();
+    if (!mic) return;
+    if (!micVisible(state, phase)) {
+      if (mic.isVisible()) mic.hide();
+      return;
+    }
+    claudeRect = screen.screenToDipRect(null, state.rect);
+    if (!micDragging) {
+      const position = micPosition(claudeRect, micOffset, MIC_SIZE);
+      const [x, y] = mic.getPosition();
+      if (x !== position.x || y !== position.y) mic.setBounds({ ...position, width: MIC_SIZE, height: MIC_SIZE });
+    }
+    if (!mic.isVisible()) mic.showInactive();
+  } catch (error) {
+    console.error(error.message);
+  } finally {
+    polling = false;
+  }
 }
 
 function loadLanguage() {
@@ -186,6 +230,7 @@ function backToIdle(pillState) {
 async function onSamples(samples) {
   if (phase !== 'transcribing') return;
   const started = performance.now();
+  recognizer ??= createRecognizer(config.stt);
   const raw = recognizer.transcribe(samples);
   session.audioSeconds = samples.length / SAMPLE_RATE;
   session.sttSeconds = (performance.now() - started) / 1000;
@@ -293,24 +338,22 @@ if (!app.requestSingleInstanceLock()) {
     pill = createWindow('pill.html', { width: 380, height: 48, focusable: false });
     review = createWindow('review.html', { width: 860, height: 460 });
     if (config.micButton && !selfTestWave) {
-      mic = createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, ...micPosition(), focusable: false, hasShadow: false });
+      loadMicOffset();
       // Opaque on purpose: a transparent window was not reliably visible on Windows.
+      // No thick frame: it adds invisible borders that make the window larger than asked.
+      mic = createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, focusable: false, hasShadow: false, thickFrame: false });
       mic.setAlwaysOnTop(true, 'screen-saver');
-      mic.once('ready-to-show', () => mic.showInactive());
       ipcMain.on('mic:click', onHotkey);
       ipcMain.on('mic:move', (_event, delta) => moveMic(delta));
-      ipcMain.on('mic:moved', saveMicPosition);
+      ipcMain.on('mic:moved', saveMicOffset);
     }
     buildTray();
 
     keys = createKeys();
     languageModel = createLanguageModel(config.llm);
-    const modelReady = languageModel.start();
-    modelReady.catch((error) => console.error(error.message));
-    recognizer = createRecognizer(config.stt);
 
     if (selfTestWave) {
-      await modelReady;
+      await languageModel.start();
       await runSelfTest();
       return;
     }
@@ -318,6 +361,8 @@ if (!app.requestSingleInstanceLock()) {
       console.error(`The hotkey ${config.hotkey} is already used by another application`);
       app.quit();
     }
+    // Engines load when Claude runs and are released when it closes.
+    setInterval(followClaude, POLL_MS);
   });
 
   app.on('window-all-closed', () => {});
