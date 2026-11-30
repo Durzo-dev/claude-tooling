@@ -6,6 +6,7 @@ const STATE_TEXT = {
   transcribing: 'pill.transcribing',
   nothing: 'pill.nothing',
   micError: 'pill.micError',
+  sending: 'pill.sending',
   pasteFailed: 'paste.failed',
   filesFailed: 'paste.filesFailed',
 };

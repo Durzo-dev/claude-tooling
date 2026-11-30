@@ -5,7 +5,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, loadConfig } from './config.mjs';
+import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, STATE_PATH, loadConfig } from './config.mjs';
 import { addAttachments, describeAttachments, encodePaths, fileName, removeAttachment, uploadDelay } from './core/attachments.mjs';
 import { extractCorrections } from './core/diff.mjs';
 import { missingCriticalTokens } from './core/guard.mjs';
@@ -48,9 +48,19 @@ function log(message) {
   console.log(`${new Date().toISOString()} ${message}`);
 }
 
+function writeState(value) {
+  try {
+    mkdirSync(DATA_DIRECTORY, { recursive: true });
+    writeFileSync(STATE_PATH, JSON.stringify({ phase: value }), 'utf8');
+  } catch (error) {
+    log(`state not written: ${error.message}`);
+  }
+}
+
 function setPhase(next) {
   log(`phase ${phase} -> ${next}`);
   phase = next;
+  writeState(next);
   mic?.webContents.send('mic:phase', next);
 }
 
@@ -335,7 +345,8 @@ function learn(finalText, keptRaw) {
 /** What the clipboard held before the dictation used it: text, rich text or an image. */
 function readClipboard() {
   try {
-    return { text: clipboard.readText(), html: clipboard.readHTML(), image: clipboard.readImage() };
+    // readHTML is absent from some Electron versions: rich text is then not kept.
+    return { text: clipboard.readText(), html: clipboard.readHTML?.() ?? '', image: clipboard.readImage() };
   } catch (error) {
     log(`clipboard not read: ${error.message}`);
     return null;
@@ -369,6 +380,8 @@ async function onValidate({ text, keptRaw }) {
   setPhase('idle');
   session = null;
   if (attachments.length) {
+    // The target can take several seconds to accept a file: say that the send is under way.
+    showPill('sending');
     // Files first, then a pause so the application takes them before the text is sent.
     const filesResult = await keys.pasteFiles(target, encodePaths(attachments));
     log(`paste ${attachments.length} file(s) into window ${target}: ${filesResult}`);
@@ -381,6 +394,7 @@ async function onValidate({ text, keptRaw }) {
   clipboard.writeText(finalText);
   const result = await keys.paste(target, config.autoSend);
   log(`paste into window ${target}: ${result}`);
+  if (attachments.length && result === 'ok') pill.hide();
   if (result === 'ok') {
     setTimeout(() => restoreClipboard(previousClipboard), 1000);
   } else {
@@ -456,6 +470,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.whenReady().then(async () => {
     loadLanguage();
+    writeState('idle');
     ipcMain.handle('settings', () => uiSettings());
     // Pages report what they receive: a click that does nothing is then visible in the log.
     ipcMain.on('trace', (_event, message) => log(`page: ${String(message).slice(0, 200)}`));
@@ -519,6 +534,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {});
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
+    writeState('stopped');
     languageModel?.stop();
     keys?.stop();
   });
