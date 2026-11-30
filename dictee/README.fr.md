@@ -4,7 +4,7 @@
 
 Dictée vocale locale pour Windows, avec une passe de reformulation automatique. Rien ne quitte l'ordinateur.
 
-1. Appuyez sur le raccourci (`Ctrl+Alt+Espace`) et parlez ; appuyez de nouveau pour terminer.
+1. Appuyez sur le raccourci (`Ctrl+Alt+D`) et parlez ; appuyez de nouveau pour terminer.
 2. L'enregistrement est transcrit, puis reformulé : hésitations et redites retirées, texte plus court et plus clair.
 3. Une fenêtre de relecture montre la dictée brute à côté du texte reformulé, que vous pouvez modifier.
 4. Entrée colle le texte là où vous écriviez et l'envoie. Échap annule.

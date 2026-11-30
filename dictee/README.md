@@ -4,7 +4,7 @@
 
 Local voice dictation for Windows with an automatic rewriting pass. Nothing leaves the computer.
 
-1. Press the hotkey (`Ctrl+Alt+Space`) and speak; press it again to finish.
+1. Press the hotkey (`Ctrl+Alt+D`) and speak; press it again to finish.
 2. The recording is transcribed, then rewritten: hesitations and repetitions removed, text made shorter and clearer.
 3. A review window shows the raw dictation next to the rewritten text, which you can edit.
 4. Enter pastes the text where you were typing and sends it. Esc cancels.

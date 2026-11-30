@@ -12,7 +12,7 @@ export const HISTORY_PATH = join(DATA_DIRECTORY, 'history.jsonl');
 const CONFIG_PATH = join(DATA_DIRECTORY, 'config.json');
 
 const DEFAULTS = {
-  hotkey: 'Control+Alt+Space',
+  hotkey: 'Control+Alt+D',
   // After validation: paste only, or paste then press Enter.
   autoSend: true,
   // Interface language: 'en', 'fr', or null to follow the system.
