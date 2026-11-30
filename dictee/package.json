@@ -1,0 +1,19 @@
+{
+  "name": "dictee",
+  "version": "0.1.0",
+  "description": "Local voice dictation with an automatic rewriting pass and a review window",
+  "private": true,
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "bench": "node tools/bench.mjs"
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.3"
+  },
+  "devDependencies": {
+    "electron": "45.5.0"
+  }
+}
