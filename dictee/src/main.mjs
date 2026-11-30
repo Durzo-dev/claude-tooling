@@ -508,6 +508,14 @@ if (!app.requestSingleInstanceLock()) {
     if (process.argv.includes('--click-test')) setTimeout(clickTest, 6000);
   });
 
+  // Another program asks for a dictation by starting the tool again with --toggle: that
+  // second start hands its arguments to this instance and exits.
+  app.on('second-instance', (_event, argv) => {
+    if (!argv.includes('--toggle')) return;
+    log('toggle asked by another program');
+    onHotkey();
+  });
+
   app.on('window-all-closed', () => {});
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
