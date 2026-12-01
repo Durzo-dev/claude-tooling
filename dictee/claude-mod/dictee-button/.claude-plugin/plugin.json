@@ -1,6 +1,6 @@
 {
   "name": "dictee-button",
-  "version": "0.3.0",
-  "description": "A button above the prompt that starts or stops a dictation in the local Dictée tool and shows its status and the microphone level",
+  "version": "0.4.0",
+  "description": "A button above the prompt that starts or stops a dictation in the local Dictée tool and shows, in the session that asked for it, its status and a sound wave",
   "types": "./types/index.d.ts"
 }

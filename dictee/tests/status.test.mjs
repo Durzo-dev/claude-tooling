@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildState, isNotice, levelFromRms, MAX_LEVEL, messageKey } from '../src/core/status.mjs';
+import { buildState, isNotice, levelFromRms, MAX_LEVEL, messageKey, ownerFromArguments, pushLevel, WAVE_LENGTH } from '../src/core/status.mjs';
 
 test('levelFromRms goes from silence to loud speech and never leaves its range', () => {
   assert.equal(levelFromRms(0), 0);
@@ -34,7 +34,24 @@ test('every message key exists in the texts', () => {
   }
 });
 
-test('the level is published only while recording', () => {
-  assert.deepEqual(buildState('recording', 5, 'x'), { phase: 'recording', level: 5, message: 'x' });
-  assert.deepEqual(buildState('reviewing', 5, 'x'), { phase: 'reviewing', level: 0, message: 'x' });
+test('the levels are published only while recording, with the owner', () => {
+  assert.deepEqual(buildState('recording', [1, 5], 'x', 'abc'), { phase: 'recording', level: 5, levels: [1, 5], message: 'x', owner: 'abc' });
+  assert.deepEqual(buildState('reviewing', [1, 5], 'x', null), { phase: 'reviewing', level: 0, levels: [], message: 'x', owner: null });
+  assert.equal(buildState('recording', [], '', null).level, 0);
+});
+
+test('pushLevel keeps the most recent levels only', () => {
+  let levels = [];
+  for (let index = 0; index < WAVE_LENGTH + 3; index++) levels = pushLevel(levels, index);
+  assert.equal(levels.length, WAVE_LENGTH);
+  assert.equal(levels[0], 3);
+  assert.equal(levels.at(-1), WAVE_LENGTH + 2);
+});
+
+test('ownerFromArguments reads a plain identifier and refuses anything else', () => {
+  assert.equal(ownerFromArguments(['electron.exe', '.', '--toggle', '--owner=fee59728-f33a-4b7a']), 'fee59728-f33a-4b7a');
+  assert.equal(ownerFromArguments(['--toggle']), null);
+  assert.equal(ownerFromArguments(['--owner=']), null);
+  assert.equal(ownerFromArguments(['--owner=a b"c']), null);
+  assert.equal(ownerFromArguments([`--owner=${'x'.repeat(101)}`]), null);
 });

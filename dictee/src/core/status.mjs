@@ -2,6 +2,8 @@
 // short message. The button inside Claude shows them.
 
 export const MAX_LEVEL = 8;
+// Recent levels kept for the sound wave: about three seconds.
+export const WAVE_LENGTH = 24;
 const SILENCE_DB = -50;
 const LOUD_DB = -12;
 
@@ -41,7 +43,29 @@ export function messageKey(phase, notice) {
   return PHASE_KEYS[phase] ?? null;
 }
 
-/** The state file's content. The level only means something while recording. */
-export function buildState(phase, level, message) {
-  return { phase, level: phase === 'recording' ? level : 0, message };
+/** Returns the recent levels with one more, the oldest dropped past WAVE_LENGTH. */
+export function pushLevel(levels, level) {
+  return [...levels, level].slice(-WAVE_LENGTH);
+}
+
+/** The owner of a request made with --owner=<id>, or null (the hotkey has none). */
+export function ownerFromArguments(argv) {
+  const argument = argv.find((value) => value.startsWith('--owner='));
+  const owner = argument?.slice('--owner='.length) ?? '';
+  return /^[\w.:-]{1,100}$/.test(owner) ? owner : null;
+}
+
+/**
+ * The state file's content. The levels only mean something while recording. The owner is the
+ * program instance that asked for the dictation: only that one should show it.
+ */
+export function buildState(phase, levels, message, owner) {
+  const recording = phase === 'recording';
+  return {
+    phase,
+    level: recording ? (levels.at(-1) ?? 0) : 0,
+    levels: recording ? levels : [],
+    message,
+    owner,
+  };
 }

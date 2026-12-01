@@ -12,7 +12,7 @@ import { missingCriticalTokens } from './core/guard.mjs';
 import { bannerPosition, DEFAULT_OFFSET, engineDecision, micPosition, micVisible, offsetFromPosition, parseClaudeState, parseRect, validateOffset } from './core/follow.mjs';
 import { createTranslator, LANGUAGES, pickLanguage } from './core/i18n.mjs';
 import { buildMessages, findKnownMishearings } from './core/prompt.mjs';
-import { buildState, isNotice, levelFromRms, messageKey } from './core/status.mjs';
+import { buildState, isNotice, levelFromRms, messageKey, ownerFromArguments, pushLevel } from './core/status.mjs';
 import { addCorrections, addExample, emptyStore, loadStore, saveStore } from './core/store.mjs';
 import { readClipboardPng, restoreClipboard, snapshotClipboard, writeClipboardText } from './engines/clipboard.mjs';
 import { createKeys } from './engines/keys.mjs';
@@ -67,8 +67,10 @@ function rotateLog() {
   }
 }
 
-// Microphone level (0 to 8) and passing notice; with the phase they make the published state.
-let level = 0;
+// Recent microphone levels (0 to 8), passing notice and who asked for the dictation; with the
+// phase they make the published state.
+let levels = [];
+let owner = null;
 let notice = null;
 let noticeToken = 0;
 let lastState = '';
@@ -76,7 +78,7 @@ let lastState = '';
 /** Publishes the state for other programs; 'stopped' is written when the tool quits. */
 function writeState(stopped = false) {
   const key = stopped ? null : messageKey(phase, notice);
-  const content = JSON.stringify(buildState(stopped ? 'stopped' : phase, level, key && translate ? translate(key) : ''));
+  const content = JSON.stringify(buildState(stopped ? 'stopped' : phase, levels, key && translate ? translate(key) : '', owner));
   if (content === lastState) return;
   lastState = content;
   try {
@@ -105,7 +107,7 @@ function clearNotice() {
 function setPhase(next) {
   log(`phase ${phase} -> ${next}`);
   phase = next;
-  if (next !== 'recording') level = 0;
+  if (next !== 'recording') levels = [];
   writeState();
   mic?.webContents.send('mic:phase', next);
 }
@@ -305,7 +307,8 @@ function hidePillSoon(delay = 1500) {
   }, delay);
 }
 
-async function startRecording() {
+async function startRecording(asker) {
+  owner = asker;
   session = { targetWindow: await keys.foregroundWindow(), startedAt: Date.now() };
   log(`dictation targets window ${session.targetWindow}`);
   setPhase('recording');
@@ -319,8 +322,9 @@ function stopRecording() {
   pill.webContents.send('recorder:stop');
 }
 
-function onHotkey() {
-  if (phase === 'idle') startRecording();
+/** Starts or stops a dictation. The asker is the program instance that should show it, if any. */
+function onHotkey(asker = null) {
+  if (phase === 'idle') startRecording(asker);
   else if (phase === 'recording') stopRecording();
 }
 
@@ -552,7 +556,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on('recorder:error', () => backToIdle('micError'));
     ipcMain.on('recorder:level', (_event, rms) => {
       if (phase !== 'recording') return;
-      level = levelFromRms(rms);
+      levels = pushLevel(levels, levelFromRms(rms));
       if (session) {
         session.levelReports = (session.levelReports ?? 0) + 1;
         session.peakRms = Math.max(session.peakRms ?? 0, rms);
@@ -597,7 +601,7 @@ if (!app.requestSingleInstanceLock()) {
       await runSelfTest();
       return;
     }
-    if (!globalShortcut.register(config.hotkey, onHotkey)) {
+    if (!globalShortcut.register(config.hotkey, () => onHotkey())) {
       log(`the hotkey ${config.hotkey} is already used by another application`);
       app.quit();
     }
@@ -610,8 +614,9 @@ if (!app.requestSingleInstanceLock()) {
   // second start hands its arguments to this instance and exits.
   app.on('second-instance', (_event, argv) => {
     if (!argv.includes('--toggle')) return;
-    log('toggle asked by another program');
-    onHotkey();
+    const asker = ownerFromArguments(argv);
+    log(`toggle asked by another program (owner ${asker ?? 'none'})`);
+    onHotkey(asker);
   });
 
   app.on('window-all-closed', () => {});
