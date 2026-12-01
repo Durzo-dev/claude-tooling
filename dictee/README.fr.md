@@ -39,7 +39,7 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 
 ## Le bouton dans Claude
 
-`claude-mod/dictee-button/` est un mod Claude Code : il dessine un bouton « Dictée » au-dessus de la zone de saisie de chaque session de l'onglet Code. Un clic relance l'outil avec `--toggle` ; ce second lancement ne fait que passer la demande à l'instance en cours, puis s'arrête. Claude charge le mod parce que son dossier est nommé dans `CLAUDE_CODE_PLUGIN_DIRS`, dans le bloc `env` de `~/.claude/settings.json`. Le mod contient le chemin de ce dépôt : à changer là si le dépôt déménage.
+`claude-mod/dictee-button/` est un mod Claude Code : il dessine un bouton « Dictée » au-dessus de la zone de saisie de chaque session de l'onglet Code. Un clic relance l'outil avec `--toggle` ; ce second lancement ne fait que passer la demande à l'instance en cours, puis s'arrête. Claude charge le mod parce que son dossier est nommé dans `CLAUDE_CODE_PLUGIN_DIRS`, dans le bloc `env` de `~/.claude/settings.json`. `CLAUDE_CODE_PLUGIN_DIR_WATCH=1`, dans le même bloc, fait recharger le mod par les sessions ouvertes quand ses fichiers changent ; sans lui, une session garde la version avec laquelle elle a démarré. Le mod contient le chemin de ce dépôt : à changer là si le dépôt déménage.
 
 ## Suivre Claude
 

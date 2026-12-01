@@ -39,7 +39,7 @@ The tool learns from your edits: a word you correct in the review window is reme
 
 ## The button inside Claude
 
-`claude-mod/dictee-button/` is a Claude Code mod: it draws a "Dictée" button above the prompt of every session of the Code tab. A click starts the tool again with `--toggle`; that second start only hands the request to the running instance and exits. Claude loads the mod because its folder is named in `CLAUDE_CODE_PLUGIN_DIRS`, in the `env` block of `~/.claude/settings.json`. The mod holds the path of this repository: change it there if the repository moves.
+`claude-mod/dictee-button/` is a Claude Code mod: it draws a "Dictée" button above the prompt of every session of the Code tab. A click starts the tool again with `--toggle`; that second start only hands the request to the running instance and exits. Claude loads the mod because its folder is named in `CLAUDE_CODE_PLUGIN_DIRS`, in the `env` block of `~/.claude/settings.json`. `CLAUDE_CODE_PLUGIN_DIR_WATCH=1`, in the same block, makes open sessions reload the mod when its files change; without it a session keeps the version it started with. The mod holds the path of this repository: change it there if the repository moves.
 
 ## Following Claude
 
