@@ -9,6 +9,7 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA_DIRECTORY = join(ROOT, 'data');
 export const LEARNING_PATH = join(DATA_DIRECTORY, 'learning.json');
 export const HISTORY_PATH = join(DATA_DIRECTORY, 'history.jsonl');
+export const LOG_PATH = join(DATA_DIRECTORY, 'app.log');
 // Current phase, for other programs that show it (the button inside Claude).
 export const STATE_PATH = join(DATA_DIRECTORY, 'state.json');
 const CONFIG_PATH = join(DATA_DIRECTORY, 'config.json');

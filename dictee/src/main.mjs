@@ -1,11 +1,11 @@
 // Application flow: hotkey, recording, transcription, rewriting, review, paste.
 
 import { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } from 'electron';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, STATE_PATH, loadConfig } from './config.mjs';
+import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, LOG_PATH, STATE_PATH, loadConfig } from './config.mjs';
 import { addAttachments, describeAttachments, encodePaths, fileName, removeAttachment, uploadDelay } from './core/attachments.mjs';
 import { extractCorrections } from './core/diff.mjs';
 import { missingCriticalTokens } from './core/guard.mjs';
@@ -46,8 +46,25 @@ let phase = 'idle';
 let session = null;
 
 /** One dated line in the log: what happened, to diagnose from data/app.log. */
+const MAX_LOG_BYTES = 1_000_000;
+
+// Written by the tool itself: started from the Windows startup shortcut, it has no console.
 function log(message) {
-  console.log(`${new Date().toISOString()} ${message}`);
+  try {
+    mkdirSync(DATA_DIRECTORY, { recursive: true });
+    appendFileSync(LOG_PATH, `${new Date().toISOString()} ${message}\n`, 'utf8');
+  } catch {
+    // A log that cannot be written must not stop a dictation.
+  }
+}
+
+/** Keeps the log small: past the limit, the previous one is kept aside and a new one starts. */
+function rotateLog() {
+  try {
+    if (existsSync(LOG_PATH) && statSync(LOG_PATH).size > MAX_LOG_BYTES) renameSync(LOG_PATH, `${LOG_PATH}.old`);
+  } catch {
+    // Kept as it is.
+  }
 }
 
 // Microphone level (0 to 8) and passing notice; with the phase they make the published state.
@@ -131,7 +148,7 @@ function saveMicOffset() {
 
 function loadEngines() {
   enginesLoaded = true;
-  languageModel.start().catch((error) => console.error(error.message));
+  languageModel.start().catch((error) => log(`language model not started: ${error.message}`));
   recognizer ??= createRecognizer(config.stt);
 }
 
@@ -172,7 +189,7 @@ async function followClaude() {
     }
     if (!mic.isVisible()) mic.showInactive();
   } catch (error) {
-    console.error(error.message);
+    log(`following Claude failed: ${error.message}`);
   } finally {
     polling = false;
   }
@@ -516,10 +533,16 @@ async function clickTest() {
   log(`click test: done, phase=${phase}`);
 }
 
+// A background tool reports its failures in the log, not in an error window.
+process.on('uncaughtException', (error) => log(`uncaught error: ${error.stack ?? error}`));
+process.on('unhandledRejection', (reason) => log(`unhandled rejection: ${reason?.stack ?? reason}`));
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(async () => {
+    rotateLog();
+    log(`started, version ${app.getVersion()}`);
     loadLanguage();
     writeState();
     ipcMain.handle('settings', () => uiSettings());
@@ -575,7 +598,7 @@ if (!app.requestSingleInstanceLock()) {
       return;
     }
     if (!globalShortcut.register(config.hotkey, onHotkey)) {
-      console.error(`The hotkey ${config.hotkey} is already used by another application`);
+      log(`the hotkey ${config.hotkey} is already used by another application`);
       app.quit();
     }
     // Engines load when Claude runs and are released when it closes.
