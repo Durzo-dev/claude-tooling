@@ -36,6 +36,9 @@ test('with the regie mod, the row shows Dictée and the meter', async ($, on) =>
   expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
   expect((await ui.find({ type: 'Button', key: 'regie-down' }))?.props.label).toBe('−')
   expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.label).toBe('+')
+  // Filled, to stand out from the row: the only raised style a button has.
+  expect((await ui.find({ type: 'Button', key: 'regie-down' }))?.props.variant).toBe('primary')
+  expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.variant).toBe('primary')
   expect((await ui.find({ type: 'Text', text: /P7/ }))?.text).toBe(' P7 ')
   expect((await ui.find({ type: 'Text', text: /70 % max/ }))?.text).toBe(' · 70 % max')
   await ui.unmount()
@@ -83,6 +86,8 @@ test('the dial is filled with the share of the machine in use', () => {
   expect(dialSvg(75, GREEN, false)).toContain('A 6.5 6.5 0 1 1 1.50 8.00 Z')
   expect(dialSvg(140, GREEN, false)).toBe(dialSvg(100, GREEN, false))
   expect([0, 20, 50, 70, 100].map(dialGlyph).join('')).toBe('○◔◑◕●')
+  // Drawn four times larger than shown, on the same 16-unit grid: smooth edges.
+  expect(dialSvg(50, GREEN, false)).toContain('width="64" height="64" viewBox="0 0 16 16"')
 })
 
 test('without the regie mod, the row shows Dictée alone', async ($, on) => {

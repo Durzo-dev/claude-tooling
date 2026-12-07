@@ -41,6 +41,9 @@ const blink = atom({ plugin: 'dictee-button', key: 'blink' } as const, false)
 const BLINK_EVERY_POLLS = 4
 
 const DIAL_SIZE = 16
+// The desktop draws the SVG as an image at its own pixel size: drawn four times larger and
+// shown at DIAL_SIZE, its edges stay smooth instead of jagged.
+const DIAL_RESOLUTION = 4
 const DIAL_COLORS: Record<NonNullable<Meter>['state'], string> = {
   applied: '#3fb950',
   pending: '#e8a33d',
@@ -69,8 +72,8 @@ export function dialSvg(used: number, color: string, isDimmed: boolean): string 
           `A ${radius} ${radius} 0 ${share > 0.5 ? 1 : 0} 1 ${fixed(endX)} ${fixed(endY)} Z" fill="${color}"/>`
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${DIAL_SIZE}" height="${DIAL_SIZE}" ` +
-    `viewBox="0 0 ${DIAL_SIZE} ${DIAL_SIZE}" opacity="${isDimmed ? 0.3 : 1}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${DIAL_SIZE * DIAL_RESOLUTION}" height="${DIAL_SIZE * DIAL_RESOLUTION}" ` +
+    `viewBox="0 0 ${DIAL_SIZE} ${DIAL_SIZE}" shape-rendering="geometricPrecision" opacity="${isDimmed ? 0.3 : 1}">` +
     `<circle cx="${middle}" cy="${middle}" r="${radius}" fill="none" stroke="${color}" stroke-width="1.5"/>${fill}</svg>`
   )
 }
@@ -282,7 +285,7 @@ export const register: Register = on => {
           <Button
             key="regie-down"
             label="−"
-            variant="secondary"
+            variant="primary"
             onPress={async () => {
               await $.regie.step(-1)
               await refreshMeter()
@@ -294,7 +297,7 @@ export const register: Register = on => {
           <Button
             key="regie-up"
             label="+"
-            variant="secondary"
+            variant="primary"
             onPress={async () => {
               await $.regie.step(1)
               await refreshMeter()
