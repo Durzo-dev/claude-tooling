@@ -16,7 +16,8 @@ const MAX_LEVEL = 8
 const WAVE_POINTS = 24
 const WAVE_WIDTH = 96
 const WAVE_HEIGHT = 22
-const WAVE_COLOR = '#7b8cf2'
+// The green of the Régie dial when all is well.
+const WAVE_COLOR = '#3fb950'
 
 const PHASES: readonly Phase[] = ['idle', 'recording', 'transcribing', 'reviewing', 'stopped']
 const STOPPED: Status = { phase: 'stopped', levels: [], message: '', owner: null }
