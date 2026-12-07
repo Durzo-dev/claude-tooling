@@ -51,6 +51,12 @@ const DIAL_COLORS: Record<NonNullable<Meter>['state'], string> = {
 }
 const DIAL_GLYPHS = ['○', '◔', '◑', '◕', '●'] as const
 
+// The − and + buttons sit on a dark, bordered pad: the desktop draws its own buttons, a filled
+// one white in the dark theme, so the pad gives them their relief.
+const PAD_BACKGROUND = '#26282c'
+const PAD_BORDER = '#4a4e55'
+const PAD_BORDER_HOVER = '#7b8cf2'
+
 /**
  * The Régie dial as an SVG document: a circle in the state's colour, filled from the top,
  * clockwise, with the share of the machine in use. Dimmed, the whole dial fades.
@@ -282,27 +288,31 @@ export const register: Register = on => {
         ) : null}
         {shownMeter ? <Text>{' '}</Text> : null}
         {shownMeter ? (
-          <Button
-            key="regie-down"
-            label="−"
-            variant="primary"
-            onPress={async () => {
-              await $.regie.step(-1)
-              await refreshMeter()
-            }}
-          />
+          <Box key="regie-down-pad" backgroundColor={PAD_BACKGROUND} borderStyle="round" borderColor={PAD_BORDER} hover={{ borderColor: PAD_BORDER_HOVER }}>
+            <Button
+              key="regie-down"
+              label="−"
+              variant="secondary"
+              onPress={async () => {
+                await $.regie.step(-1)
+                await refreshMeter()
+              }}
+            />
+          </Box>
         ) : null}
         {shownMeter ? <Text>{` P${shownMeter.score} `}</Text> : null}
         {shownMeter ? (
-          <Button
-            key="regie-up"
-            label="+"
-            variant="primary"
-            onPress={async () => {
-              await $.regie.step(1)
-              await refreshMeter()
-            }}
-          />
+          <Box key="regie-up-pad" backgroundColor={PAD_BACKGROUND} borderStyle="round" borderColor={PAD_BORDER} hover={{ borderColor: PAD_BORDER_HOVER }}>
+            <Button
+              key="regie-up"
+              label="+"
+              variant="secondary"
+              onPress={async () => {
+                await $.regie.step(1)
+                await refreshMeter()
+              }}
+            />
+          </Box>
         ) : null}
         {shownMeter ? <Text dimColor>{` · ${shownMeter.detail}`}</Text> : null}
       </Box>
