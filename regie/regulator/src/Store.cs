@@ -34,9 +34,14 @@ public sealed class Store
         }
     }
 
+    // The repository's data folder (bin\..\..\data), not %LOCALAPPDATA%: the
+    // Claude app is a packaged Windows app, and Windows redirects what its
+    // processes (the mod, Claude's commands) write in AppData to a private
+    // copy that the regulator, started outside the app, never sees.
     public static string DefaultHome()
     {
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Regie");
+        string bin = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+        return Path.GetFullPath(Path.Combine(bin, "..", "..", "data"));
     }
 
     public string MutexName { get { return "Local\\Regie-" + tag; } }

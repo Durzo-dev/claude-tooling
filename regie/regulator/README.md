@@ -32,7 +32,7 @@ Claude) selon un score de 1 à 10, et partage la machine entre les conversations
 
 ## Données
 
-Dossier `%LOCALAPPDATA%\Regie` (ou `--home <dossier>`) :
+Dossier `data\` du dépôt (ou `--home <dossier>`), jamais `%LOCALAPPDATA%` (voir Pièges) :
 
 - `sessions\<id de session>.json` : `{"pid":…,"score":…,"born":…}`, un par conversation, écrit par `set`.
   `born` est l'heure de création du processus : un numéro de processus repris par un autre programme
@@ -95,5 +95,6 @@ utilise son propre dossier et n'approche aucune vraie conversation.
   envoyées (tranches de 100 ms : 18 % de temps GPU en moins au lieu de 50 %).
 - Un processus partagé entre conversations (serveur adb, démon Gradle) est dans le job de celle qui l'a
   lancé, ou d'aucune s'il tournait avant : il suit le score de celle-là.
+- **L'application Claude est empaquetée (MSIX)** : ce que ses processus (le mod, les commandes de Claude) écrivent dans `AppData` part dans une copie privée (`AppData\Local\Packages\Claude_…\LocalCache`), que le régulateur, lancé hors de l'application, ne voit pas. Le dossier de travail est donc dans le dépôt. Les mesures, qui utilisent un dossier temporaire non redirigé, ne pouvaient pas le voir.
 - Mettre la conversation dans un job est définitif pour ses processus : un processus ne quitte jamais un
   job. Sans limite, cette appartenance ne change rien.

@@ -1,3 +1,4 @@
 regulator/bin/
 claude-mod/*/.claude-plugin/types/
 claude-mod/*/tsconfig.json
+data/

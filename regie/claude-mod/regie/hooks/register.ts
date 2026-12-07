@@ -60,15 +60,20 @@ export const register: Register = on => {
       return view()
     }
 
-    const home = await $.process.run([REGIE_EXE, 'home'])
+    // Where the regulator writes its status; asked again whenever it does not answer.
+    const findStatus = async (): Promise<string | null> => {
+      const home = await $.process.run([REGIE_EXE, 'home'])
 
-    if (home.exitCode !== 0) {
+      return home.exitCode === 0 ? `${home.stdout.trim()}\\status.json` : null
+    }
+
+    let statusPath = await findStatus()
+
+    if (statusPath === null) {
       $.ui.toast('Régie : régulateur introuvable')
 
       return started
     }
-
-    const statusPath = `${home.stdout.trim()}\\status.json`
 
     await send(await read($, score))
 
@@ -76,15 +81,16 @@ export const register: Register = on => {
       void (async () => {
         try {
           // A status that does not parse is a file caught mid-write: the last one is kept.
-          status = parseStatus(await $.fs.read(statusPath)) ?? status
+          status = statusPath === null ? null : (parseStatus(await $.fs.read(statusPath)) ?? status)
         } catch {
           status = null
         }
 
-        // No regulator answers (it stopped, or let the conversation go): ask again, now and then.
+        // No regulator answers (it stopped, let the conversation go, or moved): ask again, now and then.
         const answered = status !== null && Date.now() - status.updatedMs <= STALE_MS && sessionId in status.sessions
 
         if (!answered && Date.now() - lastSetMs > STALE_MS) {
+          statusPath = (await findStatus()) ?? statusPath
           await send(await read($, score))
         }
       })()

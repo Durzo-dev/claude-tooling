@@ -10,7 +10,7 @@ Donne à chaque conversation de l'onglet Code un score de 1 à 10 (5 par défaut
   et lance `regie.exe set <session> <processus> <score>`. Le score est gardé dans `$.state`
   (`regie.score`), donc par conversation, et survit à un rechargement du mod.
 - Chaque seconde : relit `status.json` du régulateur (dossier donné par `regie.exe home`). Si le
-  régulateur ne répond plus ou a lâché la conversation, relance `set` (au plus toutes les 5 s).
+  régulateur ne répond plus ou a lâché la conversation, redemande son dossier et relance `set` (au plus toutes les 5 s).
 - Ajoute `$.regie` à l'interface du moteur : `view()` (score et ce que le régulateur applique) et
   `step(+1 | -1)`. Contrat dans `types/index.d.ts`.
 - Commande `/regie` : sans argument, affiche le score et ce qui est appliqué ; `/regie 7` change le
