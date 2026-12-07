@@ -21,9 +21,9 @@ const WAVE_COLOR = '#7b8cf2'
 const PHASES: readonly Phase[] = ['idle', 'recording', 'transcribing', 'reviewing', 'stopped']
 const STOPPED: Status = { phase: 'stopped', levels: [], message: '', owner: null }
 
-// A Button takes text only, so the microphone is a character: the studio microphone,
-// with the selector that asks for its picture form.
-const MICROPHONE = '\u{1F399}\u{FE0F}'
+// A Button takes text only, so the microphone is a character: the hand microphone, with
+// the selector that asks for its plain text form: one colour, the colour of the label.
+const MICROPHONE = '\u{1F3A4}\u{FE0E}'
 
 // "Dictée" is the tool's name and "stop" reads the same in English and French.
 const LABELS: Record<Phase, string> = {
