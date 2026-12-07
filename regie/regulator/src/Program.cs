@@ -2,6 +2,7 @@
 //   regie set <session id> <process id> <score>   asks for a score, starts the regulator if needed
 //   regie forget <session id>                     lets the conversation go
 //   regie status                                  prints status.json
+//   regie home                                    prints the home folder (where status.json is)
 //   regie run                                     the regulator itself (started by set)
 //   regie guard <regulator process id>            the guard (started by the regulator)
 // Every command takes --home <folder> (default %LOCALAPPDATA%\Regie) and,
@@ -35,6 +36,7 @@ public static class Program
                 case "set": return Set(store, rest, linger);
                 case "forget": return Forget(store, rest);
                 case "status": Console.WriteLine(Store.ReadWhileReplaced(store.StatusPath) ?? "{}"); return 0;
+                case "home": Console.WriteLine(store.Home); return 0;
                 case "run": return RunRegulator(store, linger);
                 case "guard": Guard.Run(store, int.Parse(rest[1])); return 0;
                 default: return Usage();
@@ -49,7 +51,7 @@ public static class Program
 
     static int Usage()
     {
-        Console.Error.WriteLine("usage: regie set <session id> <process id> <score 1-10> | forget <session id> | status | run [--linger s]  [--home folder]");
+        Console.Error.WriteLine("usage: regie set <session id> <process id> <score 1-10> | forget <session id> | status | home | run [--linger s]  [--home folder]");
         return 2;
     }
 
@@ -105,5 +107,6 @@ public static class Program
         }
     }
 }
+
 
 
