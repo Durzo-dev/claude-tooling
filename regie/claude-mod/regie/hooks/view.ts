@@ -11,7 +11,7 @@ export const DEFAULT_SCORE = 5
 export const STALE_MS = 5000
 
 /** One conversation in the regulator's status.json. */
-export type Entry = { score: number; cap: number; ownCap: number; active: boolean; gpuPaused: number }
+export type Entry = { score: number; cap: number; ownCap: number; active: boolean; cpu: number; gpuPaused: number }
 export type Status = { updatedMs: number; sessions: Record<string, Entry> }
 
 /** Reads status.json; anything malformed is refused (null), as a file caught mid-write. */
@@ -34,10 +34,17 @@ export function parseStatus(text: string): Status | null {
   const entries: Record<string, Entry> = {}
 
   for (const [id, raw] of Object.entries(sessions as Record<string, unknown>)) {
-    const { score, cap, ownCap, active, gpuPaused } = (raw ?? {}) as Record<string, unknown>
+    const { score, cap, ownCap, active, cpu, gpuPaused } = (raw ?? {}) as Record<string, unknown>
 
     if (typeof score === 'number' && typeof cap === 'number' && typeof ownCap === 'number') {
-      entries[id] = { score, cap, ownCap, active: active === true, gpuPaused: typeof gpuPaused === 'number' ? gpuPaused : 0 }
+      entries[id] = {
+        score,
+        cap,
+        ownCap,
+        active: active === true,
+        cpu: typeof cpu === 'number' ? Math.max(0, Math.min(100, cpu)) : 0,
+        gpuPaused: typeof gpuPaused === 'number' ? gpuPaused : 0,
+      }
     }
   }
 
@@ -64,11 +71,16 @@ export function parseScoreArgument(text: string): number | null {
 
 /** What the meter writes after the score. */
 export function viewOf(score: number, status: Status | null, sessionId: string, nowMs: number): RegieView {
-  const entry = status && nowMs - status.updatedMs <= STALE_MS ? status.sessions[sessionId] : undefined
+  const isFresh = status !== null && nowMs - status.updatedMs <= STALE_MS
+  const entry = isFresh ? status.sessions[sessionId] : undefined
 
   // The regulator has not applied this score yet: say nothing it has not done.
+  if (!isFresh) {
+    return { score, detail: 'régulateur absent', state: 'absent', used: 0 }
+  }
+
   if (!entry || entry.score !== score) {
-    return { score, detail: status && nowMs - status.updatedMs <= STALE_MS ? 'réglage…' : 'régulateur absent', isRegulated: false }
+    return { score, detail: 'réglage…', state: 'pending', used: 0 }
   }
 
   let detail: string
@@ -85,5 +97,5 @@ export function viewOf(score: number, status: Status | null, sessionId: string, 
     detail += ' · GPU ralenti'
   }
 
-  return { score, detail, isRegulated: true }
+  return { score, detail, state: 'applied', used: entry.cpu }
 }

@@ -1,10 +1,10 @@
-﻿import { expect, test } from 'claude-code/testing'
+import { expect, test } from 'claude-code/testing'
 
 import { parseScoreArgument, parseStatus, stepScore, viewOf } from '../hooks/view'
 
 const NOW = Date.parse('2026-12-07T13:00:00Z')
 const fresh = (sessions: Record<string, unknown>) => JSON.stringify({ updated: '2026-12-07T12:59:59.500Z', sessions })
-const entry = (score: number, cap: number, ownCap: number, gpuPaused = 0) => ({ score, cap, ownCap, active: true, cpu: 1, gpuPaused })
+const entry = (score: number, cap: number, ownCap: number, gpuPaused = 0, cpu = 12.5) => ({ score, cap, ownCap, active: true, cpu, gpuPaused })
 const ran = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
 const typed = (args: string) => ({ command: 'regie', args, origin: { kind: 'composer' } as const, presentation: { isFullscreen: false, columns: 80 } })
 
@@ -20,12 +20,15 @@ test('the meter says what the regulator applied', () => {
 
 test('the meter never claims what the regulator has not done', () => {
   // A score asked but not applied yet, a conversation not taken in, no regulator.
-  expect(viewOf(7, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW)).toEqual({ score: 7, detail: 'réglage…', isRegulated: false })
+  expect(viewOf(7, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW)).toEqual({ score: 7, detail: 'réglage…', state: 'pending', used: 0 })
   expect(viewOf(5, parseStatus(fresh({ other: entry(5, 50, 50) })), 'me', NOW).detail).toBe('réglage…')
-  expect(viewOf(5, null, 'me', NOW).detail).toBe('régulateur absent')
+  expect(viewOf(5, null, 'me', NOW)).toEqual({ score: 5, detail: 'régulateur absent', state: 'absent', used: 0 })
   const old = parseStatus(JSON.stringify({ updated: '2026-12-07T12:59:50Z', sessions: { me: entry(5, 50, 50) } }))
   expect(viewOf(5, old, 'me', NOW).detail).toBe('régulateur absent')
-  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW).isRegulated).toBe(true)
+  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW)).toEqual({ score: 5, detail: '50 % max', state: 'applied', used: 12.5 })
+  // The share used is a share of the whole machine: never below 0 or above 100.
+  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50, 0, 140) })), 'me', NOW).used).toBe(100)
+  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50, 0, -3) })), 'me', NOW).used).toBe(0)
 })
 
 test('a broken status is refused', () => {

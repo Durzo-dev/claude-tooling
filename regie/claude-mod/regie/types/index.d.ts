@@ -4,9 +4,16 @@ export type RegieView = {
   score: number
   /** What follows the score, e.g. "50 % max", "32 % alloués", "sans plafond". */
   detail: string
-  /** False while the regulator has not taken the conversation in, or cannot. */
-  isRegulated: boolean
+  /**
+   * `applied`: the regulator applies this score; `pending`: it has not yet;
+   * `absent`: no regulator has answered for 5 s.
+   */
+  state: RegieState
+  /** Share of the whole machine the conversation's processes use now, 0 to 100 (0 unless applied). */
+  used: number
 }
+
+export type RegieState = 'applied' | 'pending' | 'absent'
 
 /** The meter's actions, for the mod that draws it (dictee-button). */
 export type Regie = {
