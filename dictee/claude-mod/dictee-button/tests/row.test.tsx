@@ -36,12 +36,8 @@ test('with the regie mod, the row shows Dictée and the meter', async ($, on) =>
   expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
   expect((await ui.find({ type: 'Button', key: 'regie-down' }))?.props.label).toBe('−')
   expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.label).toBe('+')
-  // Each on a dark bordered pad: a filled button is white in the dark theme.
-  for (const key of ['regie-down-pad', 'regie-up-pad']) {
-    const pad = await ui.find({ type: 'Box', key })
-    expect(pad?.props.backgroundColor).toBe('#26282c')
-    expect(pad?.props.borderStyle).toBe('round')
-  }
+  // No frame around them: the desktop already draws them as dark buttons.
+  expect(await ui.find({ type: 'Box', key: 'regie-up-pad' })).toBeUndefined()
   expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.variant).toBe('secondary')
   expect((await ui.find({ type: 'Text', text: /P7/ }))?.text).toBe(' P7 ')
   expect((await ui.find({ type: 'Text', text: /70 % max/ }))?.text).toBe(' · 70 % max')
