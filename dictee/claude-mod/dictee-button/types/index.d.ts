@@ -6,8 +6,14 @@ export type Phase = 'idle' | 'recording' | 'transcribing' | 'reviewing' | 'stopp
  */
 export type Status = { phase: Phase; levels: number[]; message: string; owner: string | null }
 
+/**
+ * The Régie meter drawn on the same row, as the regie mod gives it (`$.regie.view()`);
+ * null when that mod is not loaded.
+ */
+export type Meter = { score: number; detail: string; isRegulated: boolean } | null
+
 declare module 'claude-code' {
   interface PluginState {
-    'dictee-button': { status: Status }
+    'dictee-button': { status: Status; meter: Meter }
   }
 }

@@ -1,7 +1,7 @@
-import { atom, read, update } from 'claude-code'
+﻿import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Phase, Status } from '../types'
+import type { Meter, Phase, Status } from '../types'
 
 // The Dictée tool runs as one instance; starting it again with --toggle only passes the
 // request on to that instance and exits. The tool publishes its phase, the recent
@@ -31,6 +31,10 @@ const LABELS: Record<Phase, string> = {
 }
 
 const status = atom({ plugin: 'dictee-button', key: 'status' } as const, STOPPED)
+const meter = atom({ plugin: 'dictee-button', key: 'meter' } as const, null as Meter)
+
+// The Régie meter is read from the regie mod every few polls: its status changes once a second.
+const METER_EVERY_POLLS = 3
 
 /** Reads a published state; anything malformed is refused. */
 function parseStatus(text: string): Status | null {
@@ -105,6 +109,9 @@ export const register: Register = on => {
   let known = JSON.stringify(STOPPED)
   let me = ''
   let refresh: () => Promise<void> = async () => {}
+  let knownMeter = JSON.stringify(null)
+  let refreshMeter: () => Promise<void> = async () => {}
+  let polls = 0
 
   on('session.start', async ($, e, next) => {
     me = await $.session.id()
@@ -133,8 +140,31 @@ export const register: Register = on => {
       }
     }
 
+    // Without the regie mod, $.regie is missing and the row shows Dictée alone.
+    refreshMeter = async () => {
+      let found: Meter = null
+
+      try {
+        const { score, detail, isRegulated } = await $.regie.view()
+        found = { score, detail, isRegulated }
+      } catch {
+        // No regie mod in this session.
+      }
+
+      const serialized = JSON.stringify(found)
+
+      if (serialized !== knownMeter) {
+        knownMeter = serialized
+        await update($, meter, () => found)
+      }
+    }
+
     $.clock.every(POLL_MS, () => {
       void refresh()
+
+      if (polls++ % METER_EVERY_POLLS === 0) {
+        void refreshMeter()
+      }
     })
 
     return next(e)
@@ -146,14 +176,15 @@ export const register: Register = on => {
     }
 
     const current = await read($, status)
+    const shownMeter = await read($, meter)
     const ui = $.ui.resolve(e)
     const { Box, Button, Text } = ui
     const isRecording = current.phase === 'recording'
     const wave = isRecording && 'Svg' in ui ? ui.Svg : null
-    const meter = isRecording && !wave ? `${current.levels.at(-1) ?? 0}/${MAX_LEVEL}  ` : ''
+    const level = isRecording && !wave ? `${current.levels.at(-1) ?? 0}/${MAX_LEVEL}  ` : ''
 
     return (
-      <Box>
+      <Box flexDirection="row" alignItems="center">
         <Button
           key="dictate"
           label={LABELS[current.phase]}
@@ -170,8 +201,35 @@ export const register: Register = on => {
         />
         {wave ? <Text>{'  '}</Text> : null}
         {wave ? h(wave, { source: waveSvg(current.levels), alt: 'Microphone level', width: WAVE_WIDTH, height: WAVE_HEIGHT }) : null}
-        {meter || current.message ? <Text dimColor>{`  ${meter}${current.message}`}</Text> : null}
+        {level || current.message ? <Text dimColor>{`  ${level}${current.message}`}</Text> : null}
+        {shownMeter ? <Box key="spacer" flexGrow={1} /> : null}
+        {shownMeter ? <Text dimColor>{'◔ '}</Text> : null}
+        {shownMeter ? (
+          <Button
+            key="regie-down"
+            label="−"
+            variant="secondary"
+            onPress={async () => {
+              await $.regie.step(-1)
+              await refreshMeter()
+            }}
+          />
+        ) : null}
+        {shownMeter ? <Text>{` P${shownMeter.score} `}</Text> : null}
+        {shownMeter ? (
+          <Button
+            key="regie-up"
+            label="+"
+            variant="secondary"
+            onPress={async () => {
+              await $.regie.step(1)
+              await refreshMeter()
+            }}
+          />
+        ) : null}
+        {shownMeter ? <Text dimColor>{` · ${shownMeter.detail}`}</Text> : null}
       </Box>
     )
   })
 }
+
