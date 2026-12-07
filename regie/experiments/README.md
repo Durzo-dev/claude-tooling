@@ -9,6 +9,7 @@ PowerShell, et nettoie derrière lui (processus de charge arrêtés, profils eff
 | `nested-weights.ps1` | Un job parent qui porte le budget machine et deux jobs enfants qui se le partagent par poids. |
 | `emulator.ps1` | L'émulateur Android dans un job : priorité GPU, pauses cycliques, plafond CPU, et adb qui garde l'appareil. Lance l'AVD `Pixel_10_Pro_XL` sans fenêtre, sur le port 5580. |
 | `gpu-priority.ps1` | Deux charges 3D identiques en concurrence : effet de la priorité GPU, puis des pauses cycliques, sur l'une d'elles. |
+| `pause-slices.ps1` | Une charge 3D seule, gelée la moitié du temps, avec des tranches de 100 ms à 1 s : effet sur son temps GPU. |
 | `session-holder.ps1` | Met une conversation (`claude.exe`) dans un job sans limite et note chaque seconde les processus qu'il contient. |
 
 Outils communs :

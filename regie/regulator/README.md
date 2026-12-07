@@ -41,6 +41,9 @@ Dossier `%LOCALAPPDATA%\Regie` (ou `--home <dossier>`) :
   aucun), `ownCap`, `active`, `cpu` (part de la machine utilisée), `gpuPaused` (processus gelés par
   intervalles). Remplacé d'un bloc : un lecteur peut tomber sur l'instant du remplacement et doit
   réessayer (`regie status` le fait).
+- `paused.json` : les processus que le régulateur gèle par intervalles (numéro et heure de naissance),
+  écrit avant qu'il les gèle et réduit après qu'il les a relâchés. La garde reprend ceux-là aussi, car un
+  processus gelé n'est pas toujours dans un job.
 - `regie.log` : journal, effacé au-delà de 256 Ko.
 
 ## Déroulé
@@ -48,14 +51,18 @@ Dossier `%LOCALAPPDATA%\Regie` (ou `--home <dossier>`) :
 1. `regie set <id> <pid> <score>` vérifie tout (id, processus vivant, score de 1 à 10) avant d'écrire,
    écrit le fichier de session, et lance le régulateur s'il ne tourne pas. Il le lance par WMI : ainsi
    le régulateur n'est dans le job d'aucune conversation (il s'y brideraient lui-même).
-2. Le régulateur (un seul par dossier, verrou nommé) lance la garde, puis toutes les 500 ms :
+2. Le régulateur (un seul par dossier, verrou nommé) se met en priorité supérieure à la normale (quelques
+   millisecondes de travail par tour, jamais en retard derrière les charges qu'il bride), lance la garde,
+   puis toutes les 500 ms, et aussitôt qu'un fichier de session change :
    - lit les fichiers de session ; pour une nouvelle conversation, crée son job, y met son processus et
      ses descendants déjà lancés (les suivants y entrent seuls) ;
-   - laisse partir une conversation dont le processus est fini ou dont le fichier a disparu : plafond
+   - laisse partir une conversation dont le processus est fini ou dont le fichier manque depuis une
+     seconde (un fichier qu'on remplace manque un instant) : plafond
      levé, priorité forcée levée, chaque processus rendu à sa priorité d'avant (normale pour ceux lancés
      depuis), pauses arrêtées ;
    - mesure le CPU de chaque job, en déduit qui travaille, calcule et applique les plafonds et priorités ;
-   - toutes les secondes, mesure le temps GPU de chaque processus des conversations sous 8 (ceux du job
+   - à chaque nouvelle lecture des compteurs GPU (un fil à part les lit chaque seconde ; la première
+     lecture prend plus d'une seconde), mesure le temps GPU de chaque processus des conversations sous 8 (ceux du job
      et ceux de l'arbre, car Electron refuse qu'on déplace ses processus déjà lancés) et règle les
      pauses ;
    - écrit `status.json`.
