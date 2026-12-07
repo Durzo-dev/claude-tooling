@@ -26,6 +26,12 @@ const IDLE = { phase: 'idle', levels: [], message: '', owner: null }
 const stored = (meter: unknown, isDimmed = false) => (_: unknown, e: { key: string }) =>
   ({ value: { value: e.key === 'meter' ? meter : e.key === 'blink' ? isDimmed : IDLE, version: 1 } })
 
+// The row draws two pictures: the microphone, always, and the Régie dial with the regie mod.
+type Drawn = { findAll: (query: { type: 'Svg' }) => Promise<{ props: Record<string, unknown> }[]> }
+const pictures = async (ui: Drawn) => (await ui.findAll({ type: 'Svg' })).map(found => found.props)
+const dialSource = async (ui: Drawn) =>
+  String((await pictures(ui)).find(props => String(props.alt).startsWith('Régie'))?.source)
+
 const APPLIED = { score: 7, detail: '70 % max', state: 'applied', used: 25 }
 
 test('with the regie mod, the row shows Dictée and the meter', async ($, on) => {
@@ -33,7 +39,7 @@ test('with the regie mod, the row shows Dictée and the meter', async ($, on) =>
 
   const ui = await $.ui.mount(ROW)
 
-  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée \u{1F3A4}\u{FE0E}')
+  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
   expect((await ui.find({ type: 'Button', key: 'regie-down' }))?.props.label).toBe('−')
   expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.label).toBe('+')
   // No frame around them: the desktop already draws them as dark buttons.
@@ -51,7 +57,7 @@ test('the dial is green when applied, orange while changing, gray with no regula
   for (const [state, color] of [['applied', GREEN], ['pending', ORANGE], ['absent', GRAY]] as const) {
     meter = { ...APPLIED, state }
     const ui = await $.ui.mount(ROW)
-    const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+    const source = await dialSource(ui)
 
     expect(source).toContain(`stroke="${color}"`)
     await ui.unmount()
@@ -65,7 +71,7 @@ test('the dial blinks only while a turn runs', async ($, on) => {
   const opacity = async (isWorking: boolean, isDimmed: boolean) => {
     dimmed = isDimmed
     const ui = await $.ui.mount({ ...ROW, props: { ...ROW.props, isWorking } })
-    const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+    const source = await dialSource(ui)
     await ui.unmount()
 
     return /opacity="([\d.]+)"/.exec(source)?.[1]
@@ -95,9 +101,9 @@ test('without the regie mod, the row shows Dictée alone', async ($, on) => {
 
   const ui = await $.ui.mount(ROW)
 
-  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée \u{1F3A4}\u{FE0E}')
+  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
   expect(await ui.find({ type: 'Button', key: 'regie-up' })).toBeUndefined()
-  expect(await ui.find({ type: 'Svg' })).toBeUndefined()
+  expect((await pictures(ui)).map(props => props.alt)).toEqual(['Microphone'])
   expect(await ui.find({ type: 'Text', text: /P\d/ })).toBeUndefined()
   await ui.unmount()
 })

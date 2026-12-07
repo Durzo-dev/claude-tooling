@@ -21,17 +21,24 @@ const WAVE_COLOR = '#7b8cf2'
 const PHASES: readonly Phase[] = ['idle', 'recording', 'transcribing', 'reviewing', 'stopped']
 const STOPPED: Status = { phase: 'stopped', levels: [], message: '', owner: null }
 
-// A Button takes text only, so the microphone is a character: the hand microphone, with
-// the selector that asks for its plain text form: one colour, the colour of the label.
-const MICROPHONE = '\u{1F3A4}\u{FE0E}'
+// A plain studio microphone, drawn in outline right after the button: a Button takes text
+// only, and the microphone characters of the system are either coloured pictures or tiny.
+// The drawing is shown as an image, so its colour is fixed: a gray readable on both themes.
+const MICROPHONE_SIZE = 18
+const MICROPHONE_COLOR = '#9b9992'
+const MICROPHONE_SVG =
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${MICROPHONE_SIZE}" height="${MICROPHONE_SIZE}" viewBox="0 0 24 24" ` +
+  `fill="none" stroke="${MICROPHONE_COLOR}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">` +
+  '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/>' +
+  '<path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>'
 
 // "Dictée" is the tool's name and "stop" reads the same in English and French.
 const LABELS: Record<Phase, string> = {
-  idle: `Dictée ${MICROPHONE}`,
-  recording: `● Dictée ${MICROPHONE} · stop`,
-  transcribing: `Dictée ${MICROPHONE}…`,
-  reviewing: `Dictée ${MICROPHONE}…`,
-  stopped: `Dictée ${MICROPHONE}`,
+  idle: 'Dictée',
+  recording: '● Dictée · stop',
+  transcribing: 'Dictée…',
+  reviewing: 'Dictée…',
+  stopped: 'Dictée',
 }
 
 const status = atom({ plugin: 'dictee-button', key: 'status' } as const, STOPPED)
@@ -268,6 +275,10 @@ export const register: Register = on => {
             await refresh()
           }}
         />
+        {'Svg' in ui ? <Text> </Text> : null}
+        {'Svg' in ui
+          ? h(ui.Svg, { source: MICROPHONE_SVG, alt: 'Microphone', width: MICROPHONE_SIZE, height: MICROPHONE_SIZE })
+          : null}
         {wave ? <Text>{'  '}</Text> : null}
         {wave ? h(wave, { source: waveSvg(current.levels), alt: 'Microphone level', width: WAVE_WIDTH, height: WAVE_HEIGHT }) : null}
         {level || current.message ? <Text dimColor>{`  ${level}${current.message}`}</Text> : null}
