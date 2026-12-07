@@ -21,13 +21,17 @@ const WAVE_COLOR = '#7b8cf2'
 const PHASES: readonly Phase[] = ['idle', 'recording', 'transcribing', 'reviewing', 'stopped']
 const STOPPED: Status = { phase: 'stopped', levels: [], message: '', owner: null }
 
+// A Button takes text only, so the microphone is a character: the studio microphone,
+// with the selector that asks for its picture form.
+const MICROPHONE = '\u{1F399}\u{FE0F}'
+
 // "Dictée" is the tool's name and "stop" reads the same in English and French.
 const LABELS: Record<Phase, string> = {
-  idle: 'Dictée',
-  recording: '● Dictée · stop',
-  transcribing: 'Dictée…',
-  reviewing: 'Dictée…',
-  stopped: 'Dictée',
+  idle: `Dictée ${MICROPHONE}`,
+  recording: `● Dictée ${MICROPHONE} · stop`,
+  transcribing: `Dictée ${MICROPHONE}…`,
+  reviewing: `Dictée ${MICROPHONE}…`,
+  stopped: `Dictée ${MICROPHONE}`,
 }
 
 const status = atom({ plugin: 'dictee-button', key: 'status' } as const, STOPPED)

@@ -33,7 +33,7 @@ test('with the regie mod, the row shows Dictée and the meter', async ($, on) =>
 
   const ui = await $.ui.mount(ROW)
 
-  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
+  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée \u{1F399}\u{FE0F}')
   expect((await ui.find({ type: 'Button', key: 'regie-down' }))?.props.label).toBe('−')
   expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.label).toBe('+')
   // No frame around them: the desktop already draws them as dark buttons.
@@ -95,7 +95,7 @@ test('without the regie mod, the row shows Dictée alone', async ($, on) => {
 
   const ui = await $.ui.mount(ROW)
 
-  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
+  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée \u{1F399}\u{FE0F}')
   expect(await ui.find({ type: 'Button', key: 'regie-up' })).toBeUndefined()
   expect(await ui.find({ type: 'Svg' })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /P\d/ })).toBeUndefined()
