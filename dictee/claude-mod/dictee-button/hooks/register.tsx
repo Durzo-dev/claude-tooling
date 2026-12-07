@@ -21,9 +21,14 @@ const WAVE_COLOR = '#7b8cf2'
 const PHASES: readonly Phase[] = ['idle', 'recording', 'transcribing', 'reviewing', 'stopped']
 const STOPPED: Status = { phase: 'stopped', levels: [], message: '', owner: null }
 
-// A plain studio microphone, drawn in outline right after the button: a Button takes text
-// only, and the microphone characters of the system are either coloured pictures or tiny.
+// A plain studio microphone, drawn in outline. A Button takes text only, and the microphone
+// characters of the system are either coloured pictures or tiny: so the label ends with
+// blank room, and the drawing is laid over that room, inside the button's frame.
 // The drawing is shown as an image, so its colour is fixed: a gray readable on both themes.
+// The pointer on the drawing is on the frame, not on the Button: a press there does nothing.
+export const MICROPHONE_ROOM = '   '
+// From the button's right edge, in character cells: about the button's own side padding.
+const MICROPHONE_RIGHT = 1
 const MICROPHONE_SIZE = 18
 const MICROPHONE_COLOR = '#9b9992'
 const MICROPHONE_SVG =
@@ -261,24 +266,27 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="row" alignItems="center">
-        <Button
-          key="dictate"
-          label={LABELS[current.phase]}
-          variant={isRecording ? 'primary' : 'secondary'}
-          onPress={async () => {
-            const { exitCode } = await $.process.run([ELECTRON, DICTEE_ROOT, '--toggle', `--owner=${me}`])
+        <Box key="dictate-frame" position="relative" flexDirection="row" alignItems="center">
+          <Button
+            key="dictate"
+            label={LABELS[current.phase] + ('Svg' in ui ? MICROPHONE_ROOM : '')}
+            variant={isRecording ? 'primary' : 'secondary'}
+            onPress={async () => {
+              const { exitCode } = await $.process.run([ELECTRON, DICTEE_ROOT, '--toggle', `--owner=${me}`])
 
-            if (exitCode !== 0) {
-              $.ui.toast('Dictée did not answer')
-            }
+              if (exitCode !== 0) {
+                $.ui.toast('Dictée did not answer')
+              }
 
-            await refresh()
-          }}
-        />
-        {'Svg' in ui ? <Text> </Text> : null}
-        {'Svg' in ui
-          ? h(ui.Svg, { source: MICROPHONE_SVG, alt: 'Microphone', width: MICROPHONE_SIZE, height: MICROPHONE_SIZE })
-          : null}
+              await refresh()
+            }}
+          />
+          {'Svg' in ui ? (
+            <Box position="absolute" top={0} bottom={0} right={MICROPHONE_RIGHT} flexDirection="row" alignItems="center">
+              {h(ui.Svg, { source: MICROPHONE_SVG, alt: 'Microphone', width: MICROPHONE_SIZE, height: MICROPHONE_SIZE })}
+            </Box>
+          ) : null}
+        </Box>
         {wave ? <Text>{'  '}</Text> : null}
         {wave ? h(wave, { source: waveSvg(current.levels), alt: 'Microphone level', width: WAVE_WIDTH, height: WAVE_HEIGHT }) : null}
         {level || current.message ? <Text dimColor>{`  ${level}${current.message}`}</Text> : null}

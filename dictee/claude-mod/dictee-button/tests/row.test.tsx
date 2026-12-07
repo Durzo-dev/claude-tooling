@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { dialGlyph, dialSvg } from '../hooks/register'
+import { dialGlyph, dialSvg, MICROPHONE_ROOM } from '../hooks/register'
 
 const ROW = {
   plugin: 'dictee-button',
@@ -39,7 +39,7 @@ test('with the regie mod, the row shows Dictée and the meter', async ($, on) =>
 
   const ui = await $.ui.mount(ROW)
 
-  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
+  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe(`Dictée${MICROPHONE_ROOM}`)
   expect((await ui.find({ type: 'Button', key: 'regie-down' }))?.props.label).toBe('−')
   expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.label).toBe('+')
   // No frame around them: the desktop already draws them as dark buttons.
@@ -101,7 +101,7 @@ test('without the regie mod, the row shows Dictée alone', async ($, on) => {
 
   const ui = await $.ui.mount(ROW)
 
-  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
+  expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe(`Dictée${MICROPHONE_ROOM}`)
   expect(await ui.find({ type: 'Button', key: 'regie-up' })).toBeUndefined()
   expect((await pictures(ui)).map(props => props.alt)).toEqual(['Microphone'])
   expect(await ui.find({ type: 'Text', text: /P\d/ })).toBeUndefined()
