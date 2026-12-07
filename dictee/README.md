@@ -41,7 +41,7 @@ The tool learns from your edits: a word you correct in the review window is reme
 
 `claude-mod/dictee-button/` is a Claude Code mod: it draws a "Dictée" button above the prompt of every session of the Code tab. A click starts the tool again with `--toggle`; that second start only hands the request to the running instance and exits. Claude loads the mod because its folder is named in `CLAUDE_CODE_PLUGIN_DIRS`, in the `env` block of `~/.claude/settings.json`. `CLAUDE_CODE_PLUGIN_DIR_WATCH=1`, in the same block, makes open sessions reload the mod when its files change; without it a session keeps the version it started with. The mod holds the path of this repository: change it there if the repository moves.
 
-On the same row, right of the button, the mod draws the Régie meter (score of the session's CPU and GPU use, its two buttons and what the regulator applied) when the `regie` mod is loaded too: it reads it through `$.regie`, which that mod adds. Without it, the row shows the button alone.
+On the same row, right of the button, the mod draws the Régie meter (score of the session's CPU and GPU use, its two buttons and what the regulator applied) when the `regie` mod is loaded too: it reads it through `$.regie`, which that mod adds. Its dial is green when the regulator applies the score, orange while a new score is being applied, gray when no regulator answers; it is filled with the share of the whole machine the session uses, and blinks while Claude works on a turn. Without the `regie` mod, the row shows the button alone.
 
 ## Following Claude
 

@@ -1,4 +1,6 @@
-﻿import { expect, test } from 'claude-code/testing'
+import { expect, test } from 'claude-code/testing'
+
+import { dialGlyph, dialSvg } from '../hooks/register'
 
 const ROW = {
   plugin: 'dictee-button',
@@ -15,13 +17,19 @@ const ROW = {
   surface: 'desktop',
 } as const
 
-// The meter as the regie mod would have given it, already stored.
+const GREEN = '#3fb950'
+const ORANGE = '#e8a33d'
+const GRAY = '#8b8b8b'
+
+// What the mod stored earlier: the meter the regie mod gave, Dictée idle, the blink as given.
 const IDLE = { phase: 'idle', levels: [], message: '', owner: null }
-const storedMeter = (meter: unknown) => (_: unknown, e: { key: string }) =>
-  ({ value: { value: e.key === 'meter' ? meter : IDLE, version: 1 } })
+const stored = (meter: unknown, isDimmed = false) => (_: unknown, e: { key: string }) =>
+  ({ value: { value: e.key === 'meter' ? meter : e.key === 'blink' ? isDimmed : IDLE, version: 1 } })
+
+const APPLIED = { score: 7, detail: '70 % max', state: 'applied', used: 25 }
 
 test('with the regie mod, the row shows Dictée and the meter', async ($, on) => {
-  on('state.get', storedMeter({ score: 7, detail: '70 % max', isRegulated: true }))
+  on('state.get', stored(APPLIED))
 
   const ui = await $.ui.mount(ROW)
 
@@ -33,14 +41,58 @@ test('with the regie mod, the row shows Dictée and the meter', async ($, on) =>
   await ui.unmount()
 })
 
+test('the dial is green when applied, orange while changing, gray with no regulator', async ($, on) => {
+  let meter: unknown = APPLIED
+  on('state.get', (_, e) => stored(meter)(_, e))
+
+  for (const [state, color] of [['applied', GREEN], ['pending', ORANGE], ['absent', GRAY]] as const) {
+    meter = { ...APPLIED, state }
+    const ui = await $.ui.mount(ROW)
+    const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+
+    expect(source).toContain(`stroke="${color}"`)
+    await ui.unmount()
+  }
+})
+
+test('the dial blinks only while a turn runs', async ($, on) => {
+  let dimmed = false
+  on('state.get', (_, e) => stored(APPLIED, dimmed)(_, e))
+
+  const opacity = async (isWorking: boolean, isDimmed: boolean) => {
+    dimmed = isDimmed
+    const ui = await $.ui.mount({ ...ROW, props: { ...ROW.props, isWorking } })
+    const source = String((await ui.find({ type: 'Svg' }))?.props.source)
+    await ui.unmount()
+
+    return /opacity="([\d.]+)"/.exec(source)?.[1]
+  }
+
+  expect(await opacity(true, true)).toBe('0.3')
+  expect(await opacity(true, false)).toBe('1')
+  // A blink left on from the last turn never dims the dial once the turn is over.
+  expect(await opacity(false, true)).toBe('1')
+})
+
+test('the dial is filled with the share of the machine in use', () => {
+  expect(dialSvg(0, GREEN, false)).not.toContain('<path')
+  expect(dialSvg(100, GREEN, false)).toContain(`<circle cx="8" cy="8" r="6.5" fill="${GREEN}"/>`)
+  // A quarter ends on the right edge, a half at the bottom, three quarters on the left.
+  expect(dialSvg(25, GREEN, false)).toContain('A 6.5 6.5 0 0 1 14.50 8.00 Z')
+  expect(dialSvg(50, GREEN, false)).toContain('A 6.5 6.5 0 0 1 8.00 14.50 Z')
+  expect(dialSvg(75, GREEN, false)).toContain('A 6.5 6.5 0 1 1 1.50 8.00 Z')
+  expect(dialSvg(140, GREEN, false)).toBe(dialSvg(100, GREEN, false))
+  expect([0, 20, 50, 70, 100].map(dialGlyph).join('')).toBe('○◔◑◕●')
+})
+
 test('without the regie mod, the row shows Dictée alone', async ($, on) => {
-  on('state.get', storedMeter(null))
+  on('state.get', stored(null))
 
   const ui = await $.ui.mount(ROW)
 
   expect((await ui.find({ type: 'Button', key: 'dictate' }))?.props.label).toBe('Dictée')
   expect(await ui.find({ type: 'Button', key: 'regie-up' })).toBeUndefined()
+  expect(await ui.find({ type: 'Svg' })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /P\d/ })).toBeUndefined()
   await ui.unmount()
 })
-

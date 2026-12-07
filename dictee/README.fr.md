@@ -41,7 +41,7 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 
 `claude-mod/dictee-button/` est un mod Claude Code : il dessine un bouton « Dictée » au-dessus de la zone de saisie de chaque session de l'onglet Code. Un clic relance l'outil avec `--toggle` ; ce second lancement ne fait que passer la demande à l'instance en cours, puis s'arrête. Claude charge le mod parce que son dossier est nommé dans `CLAUDE_CODE_PLUGIN_DIRS`, dans le bloc `env` de `~/.claude/settings.json`. `CLAUDE_CODE_PLUGIN_DIR_WATCH=1`, dans le même bloc, fait recharger le mod par les sessions ouvertes quand ses fichiers changent ; sans lui, une session garde la version avec laquelle elle a démarré. Le mod contient le chemin de ce dépôt : à changer là si le dépôt déménage.
 
-Sur la même rangée, à droite du bouton, le mod dessine le compteur Régie (score de consommation CPU et GPU de la session, ses deux boutons et ce que le régulateur applique) quand le mod `regie` est chargé lui aussi : il le lit par `$.regie`, que ce mod ajoute. Sans lui, la rangée montre le bouton seul.
+Sur la même rangée, à droite du bouton, le mod dessine le compteur Régie (score de consommation CPU et GPU de la session, ses deux boutons et ce que le régulateur applique) quand le mod `regie` est chargé lui aussi : il le lit par `$.regie`, que ce mod ajoute. Son cadran est vert quand le régulateur applique le score, orange pendant qu'un nouveau score s'applique, gris quand aucun régulateur ne répond ; il est rempli de la part de toute la machine que la session utilise, et clignote pendant que Claude travaille sur un message. Sans le mod `regie`, la rangée montre le bouton seul.
 
 ## Suivre Claude
 

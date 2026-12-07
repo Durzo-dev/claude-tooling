@@ -1,4 +1,4 @@
-﻿import { atom, read, update } from 'claude-code'
+import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Meter, Phase, Status } from '../types'
@@ -35,6 +35,50 @@ const meter = atom({ plugin: 'dictee-button', key: 'meter' } as const, null as M
 
 // The Régie meter is read from the regie mod every few polls: its status changes once a second.
 const METER_EVERY_POLLS = 3
+
+// The dial blinks while a turn runs: dimmed every other half-period.
+const blink = atom({ plugin: 'dictee-button', key: 'blink' } as const, false)
+const BLINK_EVERY_POLLS = 4
+
+const DIAL_SIZE = 16
+const DIAL_COLORS: Record<NonNullable<Meter>['state'], string> = {
+  applied: '#3fb950',
+  pending: '#e8a33d',
+  absent: '#8b8b8b',
+}
+const DIAL_GLYPHS = ['○', '◔', '◑', '◕', '●'] as const
+
+/**
+ * The Régie dial as an SVG document: a circle in the state's colour, filled from the top,
+ * clockwise, with the share of the machine in use. Dimmed, the whole dial fades.
+ */
+export function dialSvg(used: number, color: string, isDimmed: boolean): string {
+  const share = Math.max(0, Math.min(100, used)) / 100
+  const middle = DIAL_SIZE / 2
+  const radius = middle - 1.5
+  const fixed = (value: number) => value.toFixed(2)
+  const angle = share * 2 * Math.PI
+  const endX = middle + radius * Math.sin(angle)
+  const endY = middle - radius * Math.cos(angle)
+  const fill =
+    share >= 0.999
+      ? `<circle cx="${middle}" cy="${middle}" r="${radius}" fill="${color}"/>`
+      : share <= 0.001
+        ? ''
+        : `<path d="M ${middle} ${middle} L ${middle} ${fixed(middle - radius)} ` +
+          `A ${radius} ${radius} 0 ${share > 0.5 ? 1 : 0} 1 ${fixed(endX)} ${fixed(endY)} Z" fill="${color}"/>`
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${DIAL_SIZE}" height="${DIAL_SIZE}" ` +
+    `viewBox="0 0 ${DIAL_SIZE} ${DIAL_SIZE}" opacity="${isDimmed ? 0.3 : 1}">` +
+    `<circle cx="${middle}" cy="${middle}" r="${radius}" fill="none" stroke="${color}" stroke-width="1.5"/>${fill}</svg>`
+  )
+}
+
+/** The dial where no SVG is drawn (terminal): the share rounded to a quarter. */
+export function dialGlyph(used: number): string {
+  return DIAL_GLYPHS[Math.round((Math.max(0, Math.min(100, used)) / 100) * 4)] ?? DIAL_GLYPHS[0]
+}
 
 /** Reads a published state; anything malformed is refused. */
 function parseStatus(text: string): Status | null {
@@ -112,6 +156,7 @@ export const register: Register = on => {
   let knownMeter = JSON.stringify(null)
   let refreshMeter: () => Promise<void> = async () => {}
   let polls = 0
+  let isWorking = false
 
   on('session.start', async ($, e, next) => {
     me = await $.session.id()
@@ -145,8 +190,9 @@ export const register: Register = on => {
       let found: Meter = null
 
       try {
-        const { score, detail, isRegulated } = await $.regie.view()
-        found = { score, detail, isRegulated }
+        const { score, detail, state, used } = await $.regie.view()
+        // Rounded: a share that moves by a fraction does not redraw the row.
+        found = { score, detail, state, used: Math.round(used) }
       } catch {
         // No regie mod in this session.
       }
@@ -162,9 +208,22 @@ export const register: Register = on => {
     $.clock.every(POLL_MS, () => {
       void refresh()
 
-      if (polls++ % METER_EVERY_POLLS === 0) {
+      if (polls % METER_EVERY_POLLS === 0) {
         void refreshMeter()
       }
+
+      if (polls % BLINK_EVERY_POLLS === 0) {
+        void (async () => {
+          const isDimmed = await read($, blink)
+
+          // Off as soon as the turn ends; toggled while it runs.
+          if (isWorking || isDimmed) {
+            await update($, blink, () => isWorking && !isDimmed)
+          }
+        })()
+      }
+
+      polls++
     })
 
     return next(e)
@@ -177,6 +236,8 @@ export const register: Register = on => {
 
     const current = await read($, status)
     const shownMeter = await read($, meter)
+    isWorking = e.props.isWorking
+    const isDimmed = isWorking && (await read($, blink))
     const ui = $.ui.resolve(e)
     const { Box, Button, Text } = ui
     const isRecording = current.phase === 'recording'
@@ -203,7 +264,20 @@ export const register: Register = on => {
         {wave ? h(wave, { source: waveSvg(current.levels), alt: 'Microphone level', width: WAVE_WIDTH, height: WAVE_HEIGHT }) : null}
         {level || current.message ? <Text dimColor>{`  ${level}${current.message}`}</Text> : null}
         {shownMeter ? <Box key="spacer" flexGrow={1} /> : null}
-        {shownMeter ? <Text dimColor>{'◔ '}</Text> : null}
+        {shownMeter && 'Svg' in ui
+          ? h(ui.Svg, {
+              source: dialSvg(shownMeter.used, DIAL_COLORS[shownMeter.state], isDimmed),
+              alt: `Régie : ${shownMeter.used} % de la machine utilisés`,
+              width: DIAL_SIZE,
+              height: DIAL_SIZE,
+            })
+          : null}
+        {shownMeter && !('Svg' in ui) ? (
+          <Text color={DIAL_COLORS[shownMeter.state]} dimColor={isDimmed}>
+            {dialGlyph(shownMeter.used)}
+          </Text>
+        ) : null}
+        {shownMeter ? <Text>{' '}</Text> : null}
         {shownMeter ? (
           <Button
             key="regie-down"
