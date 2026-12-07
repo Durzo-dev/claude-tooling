@@ -31,11 +31,26 @@ export const MICROPHONE_ROOM = '   '
 const MICROPHONE_RIGHT = 1
 const MICROPHONE_SIZE = 18
 const MICROPHONE_COLOR = '#9b9992'
-const MICROPHONE_SVG =
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${MICROPHONE_SIZE}" height="${MICROPHONE_SIZE}" viewBox="0 0 24 24" ` +
-  `fill="none" stroke="${MICROPHONE_COLOR}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">` +
-  '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/>' +
-  '<path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>'
+// While recording the microphone takes the colour of the wave and follows the voice:
+// faint in silence, full on loud speech, its capsule filling up with the level.
+const MICROPHONE_QUIET = 0.3
+
+/**
+ * The microphone as an SVG document. `level` is null outside a recording (plain gray), else
+ * the microphone level from 0 to MAX_LEVEL.
+ */
+export function microphoneSvg(level: number | null): string {
+  const share = level === null ? 0 : Math.max(0, Math.min(1, level / MAX_LEVEL))
+  const color = level === null ? MICROPHONE_COLOR : WAVE_COLOR
+  const strength = level === null ? 1 : MICROPHONE_QUIET + (1 - MICROPHONE_QUIET) * share
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${MICROPHONE_SIZE}" height="${MICROPHONE_SIZE}" viewBox="0 0 24 24" ` +
+    `fill="none" stroke="${color}" stroke-opacity="${strength.toFixed(2)}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">` +
+    `<rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="${color}" fill-opacity="${share.toFixed(2)}"/>` +
+    '<path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>'
+  )
+}
 
 // "Dictée" is the tool's name and "stop" reads the same in English and French.
 const LABELS: Record<Phase, string> = {
@@ -283,7 +298,12 @@ export const register: Register = on => {
           />
           {'Svg' in ui ? (
             <Box position="absolute" top={0} bottom={0} right={MICROPHONE_RIGHT} flexDirection="row" alignItems="center">
-              {h(ui.Svg, { source: MICROPHONE_SVG, alt: 'Microphone', width: MICROPHONE_SIZE, height: MICROPHONE_SIZE })}
+              {h(ui.Svg, {
+                source: microphoneSvg(isRecording ? (current.levels.at(-1) ?? 0) : null),
+                alt: 'Microphone',
+                width: MICROPHONE_SIZE,
+                height: MICROPHONE_SIZE,
+              })}
             </Box>
           ) : null}
         </Box>

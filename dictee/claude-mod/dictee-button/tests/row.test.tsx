@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { dialGlyph, dialSvg, MICROPHONE_ROOM } from '../hooks/register'
+import { dialGlyph, dialSvg, MICROPHONE_ROOM, microphoneSvg } from '../hooks/register'
 
 const ROW = {
   plugin: 'dictee-button',
@@ -106,4 +106,22 @@ test('without the regie mod, the row shows Dictée alone', async ($, on) => {
   expect((await pictures(ui)).map(props => props.alt)).toEqual(['Microphone'])
   expect(await ui.find({ type: 'Text', text: /P\d/ })).toBeUndefined()
   await ui.unmount()
+})
+
+test('the microphone is gray at rest and follows the voice while recording', () => {
+  const opacity = (source: string, name: string) => Number(new RegExp(`${name}="([0-9.]+)"`).exec(source)?.[1])
+
+  expect(microphoneSvg(null)).toContain('stroke="#9b9992"')
+  expect(opacity(microphoneSvg(null), 'stroke-opacity')).toBe(1)
+  expect(opacity(microphoneSvg(null), 'fill-opacity')).toBe(0)
+
+  const quiet = microphoneSvg(0)
+  const loud = microphoneSvg(8)
+  expect(quiet).toContain('stroke="#7b8cf2"')
+  expect(opacity(quiet, 'stroke-opacity')).toBe(0.3)
+  expect(opacity(quiet, 'fill-opacity')).toBe(0)
+  expect(opacity(loud, 'stroke-opacity')).toBe(1)
+  expect(opacity(loud, 'fill-opacity')).toBe(1)
+  expect(opacity(microphoneSvg(4), 'fill-opacity')).toBe(0.5)
+  expect(opacity(microphoneSvg(99), 'fill-opacity')).toBe(1)
 })
