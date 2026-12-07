@@ -1,6 +1,6 @@
 ﻿# Experiment: an Android emulator inside a job, then GPU priority and cyclic
 # pauses (the only live GPU cap), checking that adb keeps the device.
-param([string]$Avd = 'Pixel_10_Pro_XL', [int]$Port = 5580, [int]$PhaseSeconds = 12)
+param([string]$Avd = 'Pixel_10_Pro_XL', [int]$Port = 5580, [int]$PhaseSeconds = 12, [int]$SliceMs = 100)
 $ErrorActionPreference = 'Stop'
 Add-Type -Path "$PSScriptRoot\JobControl.cs"
 $cores = [Environment]::ProcessorCount
@@ -36,16 +36,16 @@ function Measure-Phase([string]$label) {
     (100 * ([JobControl]::CpuTime($job) - $cpu0) / ($wall * $cores)), (100 * ($gpu1 - $gpu0) / $wall),
     $okCount, $checks.Count, $lat.Average, $lat.Maximum
 }
-# Pauses every process of the job for $PausedMs out of each 100 ms, in a separate process.
+# Pauses every process of the job for $PausedMs percent of each slice, in a separate process.
 function Start-DutyCycle([int]$PausedMs) {
-  Start-Job -ArgumentList "$PSScriptRoot\JobControl.cs", ([int[]][JobControl]::ProcessIds($job)), $PausedMs -ScriptBlock {
-    param($cs, $ids, $paused)
+  Start-Job -ArgumentList "$PSScriptRoot\JobControl.cs", ([int[]][JobControl]::ProcessIds($job)), $PausedMs, $SliceMs -ScriptBlock {
+    param($cs, $ids, $paused, $slice)
     Add-Type -Path $cs
     while ($true) {
       foreach ($id in $ids) { [void][JobControl]::Suspend($id) }
-      Start-Sleep -Milliseconds $paused
+      Start-Sleep -Milliseconds ($slice * $paused / 100)
       foreach ($id in $ids) { [void][JobControl]::Resume($id) }
-      Start-Sleep -Milliseconds (100 - $paused)
+      Start-Sleep -Milliseconds ($slice * (100 - $paused) / 100)
     }
   }
 }
@@ -79,10 +79,10 @@ try {
   "GPU priority set to idle: " + ($set -join '; ')
   Measure-Phase "GPU priority idle"
   $cycle = Start-DutyCycle 50; Start-Sleep 1
-  Measure-Phase "paused 50 % of each 100 ms"
+  Measure-Phase "paused 50 % of each $SliceMs ms"
   Stop-DutyCycle $cycle
   $cycle = Start-DutyCycle 70; Start-Sleep 1
-  Measure-Phase "paused 70 % of each 100 ms"
+  Measure-Phase "paused 70 % of each $SliceMs ms"
   Stop-DutyCycle $cycle
   [JobControl]::SetHardCap($job, 10)
   Measure-Phase "CPU hard cap 10 %"
@@ -95,4 +95,5 @@ try {
   Start-Sleep 3
   [JobControl]::ProcessIds($job) | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
 }
+
 
