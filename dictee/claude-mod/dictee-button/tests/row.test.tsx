@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { dialGlyph, dialSvg, MICROPHONE_ROOM, microphoneSvg } from '../hooks/register'
+import { dialGlyph, dialSvg, MICROPHONE_BLACK, MICROPHONE_ROOM, MICROPHONE_WHITE, microphoneSvg } from '../hooks/register'
 
 const ROW = {
   plugin: 'dictee-button',
@@ -108,20 +108,30 @@ test('without the regie mod, the row shows Dictée alone', async ($, on) => {
   await ui.unmount()
 })
 
-test('the microphone is gray at rest and follows the voice while recording', () => {
+test('the microphone is white on a dark ground, black on a light one', () => {
+  // On the plain button the ground is the theme's: white by default, black under a light theme.
+  const plain = microphoneSvg(null, false)
+  expect(plain).toContain(`stroke="${MICROPHONE_WHITE}"`)
+  expect(plain).toContain(`@media (prefers-color-scheme: light){g{stroke:${MICROPHONE_BLACK}}rect{fill:${MICROPHONE_BLACK}}}`)
+
+  // The filled button has the opposite ground of its theme: the two colours are swapped.
+  const filled = microphoneSvg(0, true)
+  expect(filled).toContain(`stroke="${MICROPHONE_BLACK}"`)
+  expect(filled).toContain(`@media (prefers-color-scheme: light){g{stroke:${MICROPHONE_WHITE}}rect{fill:${MICROPHONE_WHITE}}}`)
+})
+
+test('the microphone is a plain outline at rest and follows the voice while recording', () => {
   const opacity = (source: string, name: string) => Number(new RegExp(`${name}="([0-9.]+)"`).exec(source)?.[1])
 
-  expect(microphoneSvg(null)).toContain('stroke="#9b9992"')
-  expect(opacity(microphoneSvg(null), 'stroke-opacity')).toBe(1)
-  expect(opacity(microphoneSvg(null), 'fill-opacity')).toBe(0)
+  expect(opacity(microphoneSvg(null, false), 'stroke-opacity')).toBe(1)
+  expect(opacity(microphoneSvg(null, false), 'fill-opacity')).toBe(0)
 
-  const quiet = microphoneSvg(0)
-  const loud = microphoneSvg(8)
-  expect(quiet).toContain('stroke="#7b8cf2"')
+  const quiet = microphoneSvg(0, true)
+  const loud = microphoneSvg(8, true)
   expect(opacity(quiet, 'stroke-opacity')).toBe(0.3)
   expect(opacity(quiet, 'fill-opacity')).toBe(0)
   expect(opacity(loud, 'stroke-opacity')).toBe(1)
   expect(opacity(loud, 'fill-opacity')).toBe(1)
-  expect(opacity(microphoneSvg(4), 'fill-opacity')).toBe(0.5)
-  expect(opacity(microphoneSvg(99), 'fill-opacity')).toBe(1)
+  expect(opacity(microphoneSvg(4, true), 'fill-opacity')).toBe(0.5)
+  expect(opacity(microphoneSvg(99, true), 'fill-opacity')).toBe(1)
 })

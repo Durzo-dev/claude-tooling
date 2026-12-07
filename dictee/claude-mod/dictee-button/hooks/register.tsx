@@ -24,31 +24,38 @@ const STOPPED: Status = { phase: 'stopped', levels: [], message: '', owner: null
 // A plain studio microphone, drawn in outline. A Button takes text only, and the microphone
 // characters of the system are either coloured pictures or tiny: so the label ends with
 // blank room, and the drawing is laid over that room, inside the button's frame.
-// The drawing is shown as an image, so its colour is fixed: a gray readable on both themes.
 // The pointer on the drawing is on the frame, not on the Button: a press there does nothing.
 export const MICROPHONE_ROOM = '   '
 // From the button's right edge, in character cells: about the button's own side padding.
 const MICROPHONE_RIGHT = 1
 const MICROPHONE_SIZE = 18
-const MICROPHONE_COLOR = '#9b9992'
-// While recording the microphone takes the colour of the wave and follows the voice:
-// faint in silence, full on loud speech, its capsule filling up with the level.
+// White on a dark ground, black on a light one. The drawing is shown as an image and cannot
+// take the label's colour, so it picks by itself: its attributes carry the colours of the
+// dark theme, and a style rule inside it gives those of the light theme. A filled button
+// (while recording) has the opposite ground of its theme, so the two colours are swapped.
+export const MICROPHONE_WHITE = '#ffffff'
+export const MICROPHONE_BLACK = '#141413'
+// While recording the microphone follows the voice: faint in silence, full on loud speech,
+// its capsule filling up with the level.
 const MICROPHONE_QUIET = 0.3
 
 /**
- * The microphone as an SVG document. `level` is null outside a recording (plain gray), else
- * the microphone level from 0 to MAX_LEVEL.
+ * The microphone as an SVG document. `level` is null outside a recording (plain outline),
+ * else the microphone level from 0 to MAX_LEVEL. `isOnFilledButton` says the button under
+ * it is filled, so its ground is the opposite of the theme's.
  */
-export function microphoneSvg(level: number | null): string {
+export function microphoneSvg(level: number | null, isOnFilledButton: boolean): string {
   const share = level === null ? 0 : Math.max(0, Math.min(1, level / MAX_LEVEL))
-  const color = level === null ? MICROPHONE_COLOR : WAVE_COLOR
   const strength = level === null ? 1 : MICROPHONE_QUIET + (1 - MICROPHONE_QUIET) * share
+  const onDark = isOnFilledButton ? MICROPHONE_BLACK : MICROPHONE_WHITE
+  const onLight = isOnFilledButton ? MICROPHONE_WHITE : MICROPHONE_BLACK
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${MICROPHONE_SIZE}" height="${MICROPHONE_SIZE}" viewBox="0 0 24 24" ` +
-    `fill="none" stroke="${color}" stroke-opacity="${strength.toFixed(2)}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">` +
-    `<rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="${color}" fill-opacity="${share.toFixed(2)}"/>` +
-    '<path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>'
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${MICROPHONE_SIZE}" height="${MICROPHONE_SIZE}" viewBox="0 0 24 24">` +
+    `<style>@media (prefers-color-scheme: light){g{stroke:${onLight}}rect{fill:${onLight}}}</style>` +
+    `<g fill="none" stroke="${onDark}" stroke-opacity="${strength.toFixed(2)}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">` +
+    `<rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="${onDark}" fill-opacity="${share.toFixed(2)}"/>` +
+    '<path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></g></svg>'
   )
 }
 
@@ -299,7 +306,7 @@ export const register: Register = on => {
           {'Svg' in ui ? (
             <Box position="absolute" top={0} bottom={0} right={MICROPHONE_RIGHT} flexDirection="row" alignItems="center">
               {h(ui.Svg, {
-                source: microphoneSvg(isRecording ? (current.levels.at(-1) ?? 0) : null),
+                source: microphoneSvg(isRecording ? (current.levels.at(-1) ?? 0) : null, isRecording),
                 alt: 'Microphone',
                 width: MICROPHONE_SIZE,
                 height: MICROPHONE_SIZE,
