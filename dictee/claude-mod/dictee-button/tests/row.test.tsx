@@ -128,7 +128,7 @@ test('the microphone is a plain outline at rest and follows the voice while reco
 
   const quiet = microphoneSvg(0, true)
   const loud = microphoneSvg(8, true)
-  expect(opacity(quiet, 'stroke-opacity')).toBe(0.3)
+  expect(opacity(quiet, 'stroke-opacity')).toBe(0.65)
   expect(opacity(quiet, 'fill-opacity')).toBe(0)
   expect(opacity(loud, 'stroke-opacity')).toBe(1)
   expect(opacity(loud, 'fill-opacity')).toBe(1)

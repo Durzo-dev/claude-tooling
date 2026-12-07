@@ -38,7 +38,7 @@ export const MICROPHONE_WHITE = '#ffffff'
 export const MICROPHONE_BLACK = '#141413'
 // While recording the microphone follows the voice: faint in silence, full on loud speech,
 // its capsule filling up with the level.
-const MICROPHONE_QUIET = 0.3
+const MICROPHONE_QUIET = 0.65
 
 /**
  * The microphone as an SVG document. `level` is null outside a recording (plain outline),
