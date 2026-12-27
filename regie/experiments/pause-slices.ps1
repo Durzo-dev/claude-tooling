@@ -4,7 +4,7 @@
 param([int[]]$SlicesMs = @(100, 250, 500, 1000), [int]$PhaseSeconds = 5)
 $ErrorActionPreference = 'Stop'
 Add-Type -Path "$PSScriptRoot\JobControl.cs"
-$electron = "C:\path\to\electron\dist\electron.exe"
+$electron = if ($env:REGIE_ELECTRON) { $env:REGIE_ELECTRON } else { Join-Path $PSScriptRoot '..\..\dictee\node_modules\electron\dist\electron.exe' }
 $dir = Join-Path $env:TEMP "regie-slices-$PID"
 function Get-GpuTime([int]$id) {
   [double]((Get-Counter "\GPU Engine(pid_$($id)_*)\Running Time" -ErrorAction SilentlyContinue).CounterSamples | Measure-Object RawValue -Sum).Sum

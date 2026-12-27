@@ -5,7 +5,7 @@
 //   regie home                                    prints the home folder (where status.json is)
 //   regie run                                     the regulator itself (started by set)
 //   regie guard <regulator process id>            the guard (started by the regulator)
-// Every command takes --home <folder> (default %LOCALAPPDATA%\Regie) and,
+// Every command takes --home <folder> (default: the data folder of the Regie folder, bin\..\..\data) and,
 // for run and set, --linger <seconds> (how long the regulator waits with no conversation, 30).
 using System;
 using System.Collections.Generic;
