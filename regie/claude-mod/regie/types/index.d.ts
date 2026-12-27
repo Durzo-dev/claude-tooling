@@ -2,7 +2,7 @@
 export type RegieView = {
   /** The conversation's score, 1 to 10. */
   score: number
-  /** What follows the score, e.g. "50 % max", "32 % alloués", "sans plafond". */
+  /** What follows the score, in the user's language, e.g. "50% max", "32% allocated", "no cap". */
   detail: string
   /**
    * `applied`: the regulator applies this score; `pending`: it has not yet;
@@ -11,6 +11,8 @@ export type RegieView = {
   state: RegieState
   /** Share of the whole machine the conversation's processes use now, 0 to 100 (0 unless applied). */
   used: number
+  /** The text read for the dial (its picture's alternative text), in the user's language. */
+  label: string
 }
 
 export type RegieState = 'applied' | 'pending' | 'absent'

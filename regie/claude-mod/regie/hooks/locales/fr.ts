@@ -1,0 +1,23 @@
+// Tous les textes que ce mod affiche, en français. en.ts a les mêmes clés.
+export default {
+  'view.absent': 'régulateur absent',
+  'view.pending': 'réglage…',
+  'view.uncapped': 'sans plafond',
+  'view.max': '{cap} % max',
+  'view.allocated': '{cap} % alloués',
+  'view.gpuSlowed': 'GPU ralenti',
+  'view.label': 'Régie : {used} % de la machine utilisés',
+  'toast.unidentified': 'Régie : conversation non identifiée',
+  'toast.answered': 'Régie : regie.exe a répondu {code}',
+  'toast.notFound': 'Régie : régulateur introuvable',
+  'command.description': 'Score de 1 à 10 des ressources (CPU, GPU) de cette conversation',
+  'command.argumentHint': '[1-10 | lang en|fr|auto]',
+  'command.shown': 'Régie : P{score} · {detail}',
+  'command.changed': 'Régie : P{score}',
+  'command.badScore': 'Régie : le score va de 1 à 10, pas « {typed} ».',
+  'command.language': 'Régie : langue réglée sur {language}.',
+  'command.languageAuto': 'Régie : la langue suit le choix de la Dictée, puis le système ({language} maintenant).',
+  'command.badLanguage': 'Régie : la langue est « en », « fr » ou « auto », pas « {typed} ».',
+  'language.en': 'anglais',
+  'language.fr': 'français',
+} as Record<string, string>

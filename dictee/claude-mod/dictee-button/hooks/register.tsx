@@ -247,9 +247,9 @@ export const register: Register = on => {
       let found: Meter = null
 
       try {
-        const { score, detail, state, used } = await $.regie.view()
+        const { score, detail, state, used, label } = await $.regie.view()
         // Rounded: a share that moves by a fraction does not redraw the row.
-        found = { score, detail, state, used: Math.round(used) }
+        found = { score, detail, state, used: Math.round(used), label }
       } catch {
         // No regie mod in this session.
       }
@@ -337,7 +337,7 @@ export const register: Register = on => {
         {shownMeter && 'Svg' in ui
           ? h(ui.Svg, {
               source: dialSvg(shownMeter.used, DIAL_COLORS[shownMeter.state], isDimmed),
-              alt: `Régie : ${shownMeter.used} % de la machine utilisés`,
+              alt: shownMeter.label,
               width: DIAL_SIZE,
               height: DIAL_SIZE,
             })

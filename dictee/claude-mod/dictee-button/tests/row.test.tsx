@@ -32,7 +32,7 @@ const pictures = async (ui: Drawn) => (await ui.findAll({ type: 'Svg' })).map(fo
 const dialSource = async (ui: Drawn) =>
   String((await pictures(ui)).find(props => String(props.alt).startsWith('Régie'))?.source)
 
-const APPLIED = { score: 7, detail: '70 % max', state: 'applied', used: 25 }
+const APPLIED = { score: 7, detail: '70% max', state: 'applied', used: 25, label: 'Régie: 25% of the machine in use' }
 
 test('with the regie mod, the row shows Dictée and the meter', async ($, on) => {
   on('state.get', stored(APPLIED))
@@ -46,7 +46,7 @@ test('with the regie mod, the row shows Dictée and the meter', async ($, on) =>
   expect(await ui.find({ type: 'Box', key: 'regie-up-pad' })).toBeUndefined()
   expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.variant).toBe('secondary')
   expect((await ui.find({ type: 'Text', text: /P7/ }))?.text).toBe(' P7 ')
-  expect((await ui.find({ type: 'Text', text: /70 % max/ }))?.text).toBe(' · 70 % max')
+  expect((await ui.find({ type: 'Text', text: /70% max/ }))?.text).toBe(' · 70% max')
   await ui.unmount()
 })
 

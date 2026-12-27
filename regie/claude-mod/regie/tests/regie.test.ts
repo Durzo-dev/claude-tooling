@@ -1,7 +1,10 @@
 import { expect, test } from 'claude-code/testing'
 
+import { createTranslator, LANGUAGES, parseLanguageArgument, pickLanguage, sharedLanguagePath, TEXTS } from '../hooks/i18n'
 import { parseScoreArgument, parseStatus, regulatorPath, stepScore, viewOf } from '../hooks/view'
 
+const fr = createTranslator('fr')
+const en = createTranslator('en')
 const NOW = Date.parse('2026-12-07T13:00:00Z')
 const fresh = (sessions: Record<string, unknown>) => JSON.stringify({ updated: '2026-12-07T12:59:59.500Z', sessions })
 const entry = (score: number, cap: number, ownCap: number, gpuPaused = 0, cpu = 12.5) => ({ score, cap, ownCap, active: true, cpu, gpuPaused })
@@ -9,7 +12,7 @@ const ran = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isS
 const typed = (args: string) => ({ command: 'regie', args, origin: { kind: 'composer' } as const, presentation: { isFullscreen: false, columns: 80 } })
 
 test('the meter says what the regulator applied', () => {
-  const detail = (sessions: Record<string, unknown>, score: number) => viewOf(score, parseStatus(fresh(sessions)), 'me', NOW).detail
+  const detail = (sessions: Record<string, unknown>, score: number) => viewOf(score, parseStatus(fresh(sessions)), 'me', NOW, fr).detail
 
   expect(detail({ me: entry(5, 50, 50) }, 5)).toBe('50 % max')
   expect(detail({ me: entry(8, 64, 80) }, 8)).toBe('64 % alloués')
@@ -20,15 +23,15 @@ test('the meter says what the regulator applied', () => {
 
 test('the meter never claims what the regulator has not done', () => {
   // A score asked but not applied yet, a conversation not taken in, no regulator.
-  expect(viewOf(7, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW)).toEqual({ score: 7, detail: 'réglage…', state: 'pending', used: 0 })
-  expect(viewOf(5, parseStatus(fresh({ other: entry(5, 50, 50) })), 'me', NOW).detail).toBe('réglage…')
-  expect(viewOf(5, null, 'me', NOW)).toEqual({ score: 5, detail: 'régulateur absent', state: 'absent', used: 0 })
+  expect(viewOf(7, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW, fr)).toEqual({ score: 7, detail: 'réglage…', state: 'pending', used: 0, label: 'Régie : 0 % de la machine utilisés' })
+  expect(viewOf(5, parseStatus(fresh({ other: entry(5, 50, 50) })), 'me', NOW, fr).detail).toBe('réglage…')
+  expect(viewOf(5, null, 'me', NOW, fr)).toEqual({ score: 5, detail: 'régulateur absent', state: 'absent', used: 0, label: 'Régie : 0 % de la machine utilisés' })
   const old = parseStatus(JSON.stringify({ updated: '2026-12-07T12:59:50Z', sessions: { me: entry(5, 50, 50) } }))
-  expect(viewOf(5, old, 'me', NOW).detail).toBe('régulateur absent')
-  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW)).toEqual({ score: 5, detail: '50 % max', state: 'applied', used: 12.5 })
+  expect(viewOf(5, old, 'me', NOW, fr).detail).toBe('régulateur absent')
+  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW, fr)).toEqual({ score: 5, detail: '50 % max', state: 'applied', used: 12.5, label: 'Régie : 13 % de la machine utilisés' })
   // The share used is a share of the whole machine: never below 0 or above 100.
-  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50, 0, 140) })), 'me', NOW).used).toBe(100)
-  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50, 0, -3) })), 'me', NOW).used).toBe(0)
+  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50, 0, 140) })), 'me', NOW, fr).used).toBe(100)
+  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50, 0, -3) })), 'me', NOW, fr).used).toBe(0)
 })
 
 test('a broken status is refused', () => {
@@ -54,8 +57,15 @@ test('the score stays from 1 to 10', () => {
 test('the conversation is given to the regulator at 5, then at the score asked', async ($, on) => {
   const calls: string[] = []
   const programs = new Set<string>()
+  const asked: string[] = []
   on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
   on('process.run', (_, e) => {
+    if (e.argv[0] === 'powershell') {
+      asked.push(e.argv.join(' '))
+
+      return ran('fr\n')
+    }
+
     calls.push(e.argv.slice(1).join(' '))
     programs.add(e.argv[0] ?? '')
     return ran(e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n')
@@ -63,11 +73,14 @@ test('the conversation is given to the regulator at 5, then at the score asked',
   on('fs.read', () => {
     throw new Error('no status yet')
   })
+  on('store.get', () => ({ value: undefined }))
   on('command.register', () => ({ value: { command: 'regie' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   expect(calls).toEqual(['home', 'set conv-1 4242 5'])
+  // No choice kept anywhere: the system language is asked, once.
+  expect(asked.length).toBe(1)
   // The regulator of the folder the mod was loaded from (the one above tests/), never a fixed path.
   const modFolder = String((import.meta as { dir?: string }).dir).replace(/[\\/]tests$/, '')
   expect([...programs]).toEqual([regulatorPath(modFolder)])
@@ -81,12 +94,12 @@ test('/regie refuses a bad score without asking the regulator', async ($, on) =>
   let runs = 0
   on('process.run', () => {
     runs++
-    return ran('')
+    return ran('en')
   })
 
   const { text } = await $.command.run(typed('12'))
 
-  expect(text).toBe('Régie : le score va de 1 à 10, pas « 12 ».')
+  expect(text).toBe('Régie: the score goes from 1 to 10, not "12".')
   expect(runs).toBe(0)
 })
 
@@ -96,4 +109,82 @@ test('the regulator is found from the mod folder, wherever the Régie is put', (
   // A trailing separator changes nothing; a POSIX path keeps its own separator.
   expect(regulatorPath('D:\\tools\\regie\\claude-mod\\regie\\')).toBe('D:\\tools\\regie\\regulator\\bin\\regie.exe')
   expect(regulatorPath('/opt/regie/claude-mod/regie')).toBe('/opt/regie/regulator/bin/regie.exe')
+})
+
+test('the language: /regie lang first, then the Dictée choice, then the system, then English', () => {
+  expect(pickLanguage('fr', 'en', 'en-US')).toBe('fr')
+  expect(pickLanguage(null, ' FR\n', 'en-US')).toBe('fr')
+  expect(pickLanguage(null, null, 'fr-FR')).toBe('fr')
+  expect(pickLanguage(undefined, '', 'de-DE')).toBe('en')
+  expect(pickLanguage('de', 'xx', null)).toBe('en')
+  // The Dictée's file sits in its own folder, beside this Régie folder.
+  expect(sharedLanguagePath('D:\\tools\\claude-mod-root\\regie\\claude-mod\\regie')).toBe('D:\\tools\\claude-mod-root\\dictee\\data\\language.txt')
+  expect(sharedLanguagePath('/opt/tools/regie/claude-mod/regie/')).toBe('/opt/tools/dictee/data/language.txt')
+  expect(parseLanguageArgument(' EN ')).toBe('en')
+  expect(parseLanguageArgument('auto')).toBe('auto')
+  expect(parseLanguageArgument('de')).toBe(null)
+})
+
+test('both languages have the same texts, none empty, with the same placeholders', () => {
+  const [first, ...others] = LANGUAGES.map(code => TEXTS[code])
+  const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join()
+
+  for (const other of others) {
+    expect(Object.keys(other).sort()).toEqual(Object.keys(first ?? {}).sort())
+
+    for (const [key, text] of Object.entries(other)) {
+      expect(text.trim()).not.toBe('')
+      expect(placeholders(text)).toBe(placeholders(first?.[key] ?? ''))
+    }
+  }
+
+  expect(() => en('no.such.key')).toThrow()
+})
+
+test('/regie lang changes the language of the answers and keeps it', async ($, on) => {
+  const kept: Record<string, unknown> = {}
+  on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
+  on('process.run', (_, e) => ran(e.argv[0] === 'powershell' ? 'fr\n' : e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n'))
+  on('fs.read', () => {
+    throw new Error('no file')
+  })
+  on('store.get', () => ({ value: kept.language }))
+  on('store.set', (_, e) => {
+    kept[e.key] = e.value
+
+    return { value: { isSet: true, version: 1 } }
+  })
+  on('command.register', () => ({ value: { command: 'regie' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+
+  // The system says French: the answers are in French until a language is chosen.
+  expect((await $.command.run(typed('12'))).text).toBe('Régie : le score va de 1 à 10, pas « 12 ».')
+  expect((await $.command.run(typed('lang en'))).text).toBe('Régie: language set to English.')
+  expect(kept.language).toBe('en')
+  expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
+  expect((await $.command.run(typed('lang de'))).text).toBe('Régie: language is "en", "fr" or "auto", not "de".')
+})
+
+test('the language the Dictée keeps is followed when /regie lang chose nothing', async ($, on) => {
+  const readPaths: string[] = []
+  on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
+  on('process.run', (_, e) => ran(e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n'))
+  on('fs.read', (_, e) => {
+    readPaths.push(e.path)
+
+    if (e.path.endsWith('language.txt')) {
+      return { value: 'en\n' }
+    }
+
+    throw new Error('no status yet')
+  })
+  on('store.get', () => ({ value: undefined }))
+  on('command.register', () => ({ value: { command: 'regie' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+
+  expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
+  const modFolder = String((import.meta as { dir?: string }).dir).replace(/[\\/]tests$/, '')
+  expect(readPaths).toContain(sharedLanguagePath(modFolder))
 })

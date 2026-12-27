@@ -9,9 +9,9 @@ export type Status = { phase: Phase; levels: number[]; message: string; owner: s
 /**
  * The Régie meter drawn on the same row, as the regie mod gives it (`$.regie.view()`);
  * null when that mod is not loaded. `state` colours the dial, `used` (share of the whole
- * machine, 0 to 100) fills it.
+ * machine, 0 to 100) fills it; `label` is the dial's alternative text, already in the user's language.
  */
-export type Meter = { score: number; detail: string; state: 'applied' | 'pending' | 'absent'; used: number } | null
+export type Meter = { score: number; detail: string; state: 'applied' | 'pending' | 'absent'; used: number; label: string } | null
 
 declare module 'claude-code' {
   interface PluginState {

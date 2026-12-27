@@ -2,6 +2,7 @@
 // conversation, and what the meter writes. The shares themselves are the
 // regulator's: the meter only reads them.
 import type { RegieView } from '../types'
+import type { Translate } from './i18n'
 
 export const MIN_SCORE = 1
 export const MAX_SCORE = 10
@@ -80,33 +81,40 @@ export function parseScoreArgument(text: string): number | null {
   return score >= MIN_SCORE && score <= MAX_SCORE ? score : null
 }
 
-/** What the meter writes after the score. */
-export function viewOf(score: number, status: Status | null, sessionId: string, nowMs: number): RegieView {
+/** What the meter writes after the score, in the language of `t`. */
+export function viewOf(score: number, status: Status | null, sessionId: string, nowMs: number, t: Translate): RegieView {
   const isFresh = status !== null && nowMs - status.updatedMs <= STALE_MS
   const entry = isFresh ? status.sessions[sessionId] : undefined
+  const view = (detail: string, state: RegieView['state'], used: number): RegieView => ({
+    score,
+    detail,
+    state,
+    used,
+    label: t('view.label', { used: Math.round(used) }),
+  })
 
   // The regulator has not applied this score yet: say nothing it has not done.
   if (!isFresh) {
-    return { score, detail: 'régulateur absent', state: 'absent', used: 0 }
+    return view(t('view.absent'), 'absent', 0)
   }
 
   if (!entry || entry.score !== score) {
-    return { score, detail: 'réglage…', state: 'pending', used: 0 }
+    return view(t('view.pending'), 'pending', 0)
   }
 
   let detail: string
 
   if (entry.cap === 0) {
-    detail = 'sans plafond'
+    detail = t('view.uncapped')
   } else if (entry.ownCap !== 0 && entry.cap >= entry.ownCap) {
-    detail = `${entry.cap} % max`
+    detail = t('view.max', { cap: entry.cap })
   } else {
-    detail = `${entry.cap} % alloués`
+    detail = t('view.allocated', { cap: entry.cap })
   }
 
   if (entry.gpuPaused > 0) {
-    detail += ' · GPU ralenti'
+    detail += ` · ${t('view.gpuSlowed')}`
   }
 
-  return { score, detail, state: 'applied', used: entry.cpu }
+  return view(detail, 'applied', entry.cpu)
 }

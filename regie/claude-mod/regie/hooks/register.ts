@@ -2,6 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Regie, RegieView } from '../types'
+import { createTranslator, LANGUAGES, parseLanguageArgument, pickLanguage, sharedLanguagePath } from './i18n'
+import type { Language, Translate } from './i18n'
 import { DEFAULT_SCORE, parseScoreArgument, parseStatus, regulatorPath, stepScore, STALE_MS, viewOf } from './view'
 import type { Status } from './view'
 
@@ -10,13 +12,21 @@ import type { Status } from './view'
 // conversation's score and reads back what it applied, from its status file.
 const POLL_MS = 1000
 
+/** The key of the language chosen with `/regie lang`, in `$.store`. */
+const LANGUAGE_KEY = 'language'
+
 const score = atom({ plugin: 'regie', key: 'score' } as const, DEFAULT_SCORE)
 
 export const register: Register = on => {
+  // The texts follow the language, which can change while the session runs.
+  let language: Language = 'en'
+  let t: Translate = createTranslator(language)
+
   // Until the session starts, the meter shows the default and changes nothing.
-  let view: () => Promise<RegieView> = async () => viewOf(DEFAULT_SCORE, null, '', Date.now())
+  let view: () => Promise<RegieView> = async () => viewOf(DEFAULT_SCORE, null, '', Date.now(), t)
   let change: (value: number) => Promise<RegieView> = view
   let currentScore: () => Promise<number> = async () => DEFAULT_SCORE
+  let applyLanguage: (typed: string) => Promise<string> = async () => ''
 
   const regie: Regie = {
     view: () => view(),
@@ -34,25 +44,87 @@ export const register: Register = on => {
     let status: Status | null = null
     let lastSetMs = 0
 
+    // Where the language comes from: `/regie lang` (kept in $.store), else the
+    // Dictée's own choice, else the system language, else English.
+    const sharedPath = sharedLanguagePath($.plugin.root)
+    let chosen: unknown = await $.store.get(LANGUAGE_KEY)
+    let shared: unknown = null
+    let system: unknown = null
+    let isSystemAsked = false
+
+    const readShared = async (): Promise<unknown> => {
+      try {
+        return await $.fs.read(sharedPath)
+      } catch {
+        return null
+      }
+    }
+
+    const readSystem = async (): Promise<unknown> => {
+      const { exitCode, stdout } = await $.process.run(['powershell', '-NoProfile', '-Command', '(Get-UICulture).TwoLetterISOLanguageName'])
+
+      return exitCode === 0 ? stdout : null
+    }
+
+    const refreshLanguage = async (): Promise<void> => {
+      shared = await readShared()
+
+      if (!isSystemAsked && !LANGUAGES.includes(String(chosen) as Language) && !LANGUAGES.includes(String(shared).trim() as Language)) {
+        isSystemAsked = true
+        system = await readSystem().catch(() => null)
+      }
+
+      const picked = pickLanguage(chosen, shared, system)
+
+      if (picked !== language) {
+        language = picked
+        t = createTranslator(language)
+      }
+    }
+
+    await refreshLanguage()
+
+    applyLanguage = async typed => {
+      const code = parseLanguageArgument(typed)
+
+      if (code === null) {
+        return t('command.badLanguage', { typed })
+      }
+
+      if (code === 'auto') {
+        await $.store.delete(LANGUAGE_KEY)
+        chosen = null
+        await refreshLanguage()
+
+        return t('command.languageAuto', { language: t(`language.${language}`) })
+      }
+
+      await $.store.set(LANGUAGE_KEY, code)
+      chosen = code
+      await refreshLanguage()
+
+      return t('command.language', { language: t(`language.${language}`) })
+    }
+
     // Gives the regulator the score; it starts the regulator when none runs.
     const send = async (value: number): Promise<string | null> => {
       if (!sessionId || !sessionPid) {
-        return 'conversation non identifiée'
+        return t('toast.unidentified')
       }
 
       lastSetMs = Date.now()
       const { exitCode, stderr } = await $.process.run([regieExe, 'set', sessionId, sessionPid, String(value)])
 
-      return exitCode === 0 ? null : stderr.trim() || `regie.exe a répondu ${exitCode}`
+      return exitCode === 0 ? null : stderr.trim() || t('toast.answered', { code: exitCode })
     }
 
     currentScore = () => read($, score)
-    view = async () => viewOf(await read($, score), status, sessionId, Date.now())
+    view = async () => viewOf(await read($, score), status, sessionId, Date.now(), t)
     change = async value => {
       const problem = await send(value)
 
       if (problem) {
-        $.ui.toast(`Régie : ${problem}`)
+        $.ui.toast(problem)
       } else {
         await update($, score, () => value)
       }
@@ -70,7 +142,7 @@ export const register: Register = on => {
     let statusPath = await findStatus()
 
     if (statusPath === null) {
-      $.ui.toast('Régie : régulateur introuvable')
+      $.ui.toast(t('toast.notFound'))
 
       return started
     }
@@ -86,6 +158,9 @@ export const register: Register = on => {
           status = null
         }
 
+        // The Dictée's language can change while the session runs.
+        await refreshLanguage()
+
         // No regulator answers (it stopped, let the conversation go, or moved): ask again, now and then.
         const answered = status !== null && Date.now() - status.updatedMs <= STALE_MS && sessionId in status.sessions
 
@@ -98,8 +173,8 @@ export const register: Register = on => {
 
     await $.command.register({
       name: 'regie',
-      description: 'Score de 1 à 10 des ressources (CPU, GPU) de cette conversation',
-      argumentHint: '[1-10]',
+      description: t('command.description'),
+      argumentHint: t('command.argumentHint'),
       immediate: true,
     })
 
@@ -112,17 +187,23 @@ export const register: Register = on => {
     if (typed === '') {
       const shown = await view()
 
-      return { text: `Régie : P${shown.score} · ${shown.detail}` }
+      return { text: t('command.shown', { score: shown.score, detail: shown.detail }) }
+    }
+
+    const words = typed.split(/\s+/)
+
+    if (words[0]?.toLowerCase() === 'lang') {
+      return { text: await applyLanguage(words.slice(1).join(' ')) }
     }
 
     const value = parseScoreArgument(typed)
 
     if (value === null) {
-      return { text: `Régie : le score va de 1 à 10, pas « ${typed} ».` }
+      return { text: t('command.badScore', { typed }) }
     }
 
     const shown = await change(value)
 
-    return { text: `Régie : P${shown.score}` }
+    return { text: t('command.changed', { score: shown.score }) }
   })
 }
