@@ -24,8 +24,8 @@ test('the sliding picture follows the theme and the system\'s wish for less moti
   expect(svg.startsWith('<svg')).toBe(true)
   expect(svg).toContain('width="160" height="' + MARQUEE_HEIGHT + '"')
   // Dark ground first, light ground by a rule in the picture (as the microphone does).
-  expect(svg).toContain('@media (prefers-color-scheme: light){text{fill:#515151}}')
-  expect(svg).toContain('fill:#a4a4a4')
+  expect(svg).toContain('@media (prefers-color-scheme: light){text{fill:#1a1a1a}}')
+  expect(svg).toContain('fill:#f0f0f0')
   // The text slides there and back, by CSS: nothing is redrawn by the mod.
   expect(svg).toMatch(/\.slide\{animation:slide [\d.]+s ease-in-out infinite alternate\}/)
   expect(svg).toMatch(/@keyframes slide\{0%,20%\{transform:translateX\(0\)\}80%,100%\{transform:translateX\(-\d+px\)\}\}/)

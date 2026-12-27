@@ -33,6 +33,6 @@ export type Gauges = { cells: GaugeCell[]; line: string } | null
 
 declare module 'claude-code' {
   interface PluginState {
-    'dictee-button': { status: Status; meter: Meter; blink: boolean; gauges: Gauges }
+    'dictee-button': { status: Status; meter: Meter; blink: boolean; gauges: Gauges; language: 'en' | 'fr' }
   }
 }

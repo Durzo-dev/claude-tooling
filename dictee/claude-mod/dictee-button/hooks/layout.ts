@@ -123,8 +123,8 @@ export const GAUGE_GAP = 0.8
 /** Left unused so that an estimate a little short never pushes a child out of the row. */
 export const SLACK = 1
 
-/** Rounded to a hundredth of a cell: widths that are drawn and compared. */
-const round = (value: number) => Math.round(value * 100) / 100
+/** A hundredth of a cell down: a width is never rounded up past the room it was given, nor past the maximum. */
+const round = (value: number) => Math.floor(value * 100 + 1e-6) / 100
 
 export type Share = {
   /** The width of each gauge. */

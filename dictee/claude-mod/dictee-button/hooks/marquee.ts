@@ -8,8 +8,9 @@ export const MARQUEE_SPEED = 24
 // The text of the app's second line (Anthropic Sans) is not available to a picture: a system face stands in, a little narrower.
 const FACE = 'system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
 // Dark ground first, as the microphone does; the light ground's colour in a rule inside the picture.
-const ON_DARK = '#a4a4a4'
-const ON_LIGHT = '#515151'
+// The text colour of the app (the second line is drawn smaller, not fainter, so that it reads over the fill).
+const ON_DARK = '#f0f0f0'
+const ON_LIGHT = '#1a1a1a'
 
 const escapeText = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 

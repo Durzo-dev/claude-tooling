@@ -69,7 +69,7 @@ test('the room still free is shared in equal parts among the three, none past th
   // Everyone's second line fits at the minimum: the 12 spare cells are 4 each.
   expect(shareWidths(72, [20, 20, 20], [10, 10, 10], 1000).widths).toEqual([24, 24, 24])
   // After the needs (10 lacking in the first gauge, taken first), the rest is equal.
-  expect(shareWidths(75, [20, 20, 20], [30, 20, 20], 1000).widths).toEqual([31.67, 21.67, 21.67])
+  expect(shareWidths(75, [20, 20, 20], [30, 20, 20], 1000).widths).toEqual([31.66, 21.66, 21.66])
   // The maximum: a gauge stops there and the others take its share; what no one can take stays at the edges.
   const capped = shareWidths(100, [20, 20, 20], [20, 20, 20], 25)
 
@@ -84,7 +84,7 @@ test('a gauge is never wider than 240 px, and a second line longer than that scr
   near(MAX_WIDTH * CELL_PX, 240)
   const share = shareWidths(500, [20, 20, 20], [60, 25, 20])
 
-  expect(share.widths).toEqual([MAX_WIDTH, MAX_WIDTH, MAX_WIDTH].map(width => Math.round(width * 100) / 100))
+  expect(share.widths).toEqual([MAX_WIDTH, MAX_WIDTH, MAX_WIDTH].map(width => Math.floor(width * 100) / 100))
   expect(share.scrolls).toEqual([true, false, false])
   expect(share.leftover).toBeGreaterThan(0)
 })
@@ -159,4 +159,29 @@ test('a single gauge (the conversation alone) takes the room as the three do', (
   expect(fit.widths).toHaveLength(1)
   expect(fit.widths[0]).toBeLessThanOrEqual(MAX_WIDTH + 0.01)
   expect(fit.scrolls).toHaveLength(1)
+})
+
+test('no gauge is ever wider than 240 CSS pixels, at any width of the row, up to 400 columns', () => {
+  const sets: SectionTexts[][] = [TEXTS, [TEXTS[0]!], TEXTS.slice(0, 2), [{ long: 'x', short: 'x', detail: 'a very long second line '.repeat(8) }, ...TEXTS]]
+
+  for (const sections of sets) {
+    for (let columns = 10; columns <= 400; columns += 1) {
+      for (const fixed of [FIXED, { withDetail: 24, withoutDetail: 16 }]) {
+        const fit = fitRow(columns, fixed, sections)
+
+        for (const width of fit.widths) {
+          // Cells times the size of a cell in CSS pixels: what the desktop draws.
+          expect(width * CELL_PX).toBeLessThanOrEqual(240)
+        }
+      }
+    }
+  }
+
+  // And where each gauge is at the maximum, it is 240 px to the pixel, not a few more.
+  const widest = fitRow(400, FIXED, TEXTS)
+
+  for (const width of widest.widths) {
+    expect(width * CELL_PX).toBeGreaterThan(239.9)
+    expect(width * CELL_PX).toBeLessThanOrEqual(240)
+  }
 })

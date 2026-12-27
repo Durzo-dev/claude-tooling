@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import before from './fixtures/row-before-gauge'
 import { GAUGE_BORDER, GAUGE_BORDER_WARNING, GAUGE_FILL, GAUGE_FILL_WARNING } from '../hooks/register'
+import { CELL_PX } from '../hooks/layout'
 import { MARQUEE_HEIGHT } from '../hooks/marquee'
 
 const NB = '\u00a0'
@@ -166,11 +167,11 @@ test('at 0 % the box has no fill line at all, and with no reading it shows "—"
   expect(find(find(tree, 'gauge-five_hour') as Tree, 'fill')).toBeUndefined()
 })
 
-test('the gauge colours are pale: a theme key for the usual one, an amber with a low alpha for the warning', () => {
-  expect(GAUGE_FILL).toBe('selectionBg')
+test('the gauge colours: the theme\'s border colour (a fifth of the text colour) for the usual one, a brown amber for the warning', () => {
+  expect(GAUGE_FILL).toBe('promptBorder')
   expect(GAUGE_FILL_WARNING).toMatch(/^#[0-9a-f]{6}[0-9a-f]{2}$/)
-  // Alpha 0x24 is 14 %: pale on a dark and on a light ground, the text keeps its contrast on it (see contrast.test.ts).
-  expect(Number.parseInt(GAUGE_FILL_WARNING.slice(7), 16) / 255).toBeLessThan(0.2)
+  // Alpha 0x4d is 30 %: a brown amber that shows on a dark and on a light ground (see contrast.test.tsx).
+  expect(Number.parseInt(GAUGE_FILL_WARNING.slice(7), 16) / 255).toBeGreaterThan(0.25)
 })
 
 test('a short second line is plain text, a long one is a sliding picture, drawn interactive', async ($, on) => {
@@ -183,6 +184,7 @@ test('a short second line is plain text, a long one is a sliding picture, drawn 
   expect(propsOf(second('gauge-context'))).toMatchObject({ isInteractive: true, height: MARQUEE_HEIGHT, alt: '164k / 200k tokens · résumé auto à 180k' })
   expect(second('gauge-five_hour').type).toBe('Text')
   expect(propsOf(second('gauge-five_hour'))).toMatchObject({ size: 'caption' })
+  expect(propsOf(second('gauge-five_hour')).dimColor).toBeUndefined()
   expect(second('gauge-seven_day').type).toBe('Text')
 })
 
@@ -234,6 +236,21 @@ test('the terminal shows one short line of text, nothing drawn', async ($, on) =
   expect((gauge.children?.[0] as Tree).type).toBe('Text')
   expect(((gauge.children?.[0] as Tree).children ?? [])[0]).toBe(line)
   expect(JSON.stringify(tree)).not.toContain('gauge-context')
+})
+
+test('in the drawn row, no gauge is wider than 240 CSS pixels, at 100, 140, 200 and 400 columns', async ($, on) => {
+  const set = world(on)
+
+  for (const columns of [100, 140, 200, 400]) {
+    const tree = await draw($, set, { meter: APPLIED, gauges: { cells: CELLS, line: 'x' } }, 'desktop', columns)
+    const widths = kids(find(tree, 'gauge') as Tree).map(box => Number(propsOf(box).width))
+
+    expect(widths).toHaveLength(3)
+
+    for (const width of widths) {
+      expect(width * CELL_PX).toBeLessThanOrEqual(240)
+    }
+  }
 })
 
 test('the row asks the gauge mod for its view every few polls', async ($, on) => {

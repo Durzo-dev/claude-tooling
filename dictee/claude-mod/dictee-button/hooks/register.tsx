@@ -4,6 +4,8 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { GaugeCell, Gauges, Meter, Phase, Status } from '../types'
 import { BUTTON_CHROME, BUTTON_MARGIN, CELL_PX, DIAL_CELLS, fitRow, FRAME, GAUGE_GAP, GAUGE_MARGIN, PADDING, SMALL_BUTTON, textCells, WAVE_CELLS } from './layout'
 import type { Fit } from './layout'
+import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
+import type { Language } from './i18n'
 import { marqueeSvg, MARQUEE_HEIGHT } from './marquee'
 
 // The Dictée tool runs as one instance; starting it again with --toggle only passes the
@@ -60,18 +62,21 @@ export function microphoneSvg(level: number | null, isOnFilledButton: boolean): 
   )
 }
 
-// "Dictée" is the tool's name and "stop" reads the same in English and French.
-const LABELS: Record<Phase, string> = {
-  idle: 'Dictée',
-  recording: '● Dictée · stop',
-  transcribing: 'Dictée…',
-  reviewing: 'Dictée…',
-  stopped: 'Dictée',
+// The button's label, by phase: the key of its text ("Dictée" is the tool's name, "stop" reads the same in both languages).
+const LABEL_KEYS: Record<Phase, string> = {
+  idle: 'button.idle',
+  recording: 'button.recording',
+  transcribing: 'button.busy',
+  reviewing: 'button.busy',
+  stopped: 'button.idle',
 }
 
 const status = atom({ plugin: 'dictee-button', key: 'status' } as const, STOPPED)
 const meter = atom({ plugin: 'dictee-button', key: 'meter' } as const, null as Meter)
 const gauges = atom({ plugin: 'dictee-button', key: 'gauges' } as const, null as Gauges)
+// The language of the texts, chosen as the other mods do (the regie mod's, else the Dictée's saved one, else the system's).
+const language = atom({ plugin: 'dictee-button', key: 'language' } as const, 'en' as Language)
+const LANGUAGE_EVERY_POLLS = 20
 
 // The Régie meter is read from the regie mod every few polls: its status changes once a second.
 const METER_EVERY_POLLS = 3
@@ -213,10 +218,12 @@ function waveSvg(levels: readonly number[]): string {
 }
 
 // The gauges: three boxes between the button and the dial, each filling from the left with its percentage.
-// Pale colours, so that the text reads over them on a light or a dark theme: the theme's own pale accent
-// for a gauge in order, a pale warning (the theme's warning amber at about a seventh) from 80 %.
-export const GAUGE_FILL = 'selectionBg'
-export const GAUGE_FILL_WARNING = '#f2a60024'
+// Colours that show a gauge's fill plainly, light or dark, with the text still reading over it (contrast of 4.5 or
+// more on the filled and on the empty part, a luminance ratio of 1.4 or more between the two: see contrast.test.tsx).
+// A gauge in order is filled with the theme's border colour, which is the text colour at a fifth (so it follows the
+// theme); in warning (80 % and more) with a brown amber at 30 %, over which the warning colour is still readable.
+export const GAUGE_FILL = 'promptBorder'
+export const GAUGE_FILL_WARNING = '#b36b004d'
 export const GAUGE_BORDER = 'promptBorder'
 export const GAUGE_BORDER_WARNING = '#f2a60099'
 
@@ -287,7 +294,7 @@ function gaugeBox(ui: Elements, cell: GaugeCell, width: number, isScrolling: boo
         {cell.detail === '' ? null : isScrolling && 'Svg' in ui ? (
           h(ui.Svg, { source: marqueeSvg(cell.detail, textPx), alt: cell.detail, width: textPx, height: MARQUEE_HEIGHT, isInteractive: true })
         ) : (
-          <Text size="caption" dimColor wrap="truncate-end">
+          <Text size="caption" wrap="truncate-end">
             {cell.detail}
           </Text>
         )}
@@ -304,6 +311,7 @@ export const register: Register = on => {
   let refreshMeter: () => Promise<void> = async () => {}
   let knownGauges = JSON.stringify(null)
   let refreshGauges: () => Promise<void> = async () => {}
+  let refreshLanguage: () => Promise<void> = async () => {}
   let polls = 0
   let isWorking = false
 
@@ -374,8 +382,50 @@ export const register: Register = on => {
       }
     }
 
+    // The language is asked from the regie mod; without it, from the Dictée's own file, then from the system (once).
+    let system: unknown = null
+    let isSystemAsked = false
+
+    refreshLanguage = async () => {
+      let chosen: unknown = null
+      let shared: unknown = null
+
+      try {
+        chosen = await ($ as unknown as { regie: { language: () => Promise<string> } }).regie.language()
+      } catch {
+        try {
+          shared = await $.fs.read(sharedLanguagePath($.plugin.root))
+        } catch {
+          shared = null
+        }
+
+        if (!isLanguage(String(shared).trim().toLowerCase()) && !isSystemAsked) {
+          isSystemAsked = true
+
+          try {
+            const { exitCode, stdout } = await $.process.run(['powershell', '-NoProfile', '-Command', '(Get-UICulture).TwoLetterISOLanguageName'])
+            system = exitCode === 0 ? stdout : null
+          } catch {
+            system = null
+          }
+        }
+      }
+
+      const picked = pickLanguage(chosen, shared, system)
+
+      if (picked !== (await read($, language))) {
+        await update($, language, () => picked)
+      }
+    }
+
+    void refreshLanguage()
+
     $.clock.every(POLL_MS, () => {
       void refresh()
+
+      if (polls % LANGUAGE_EVERY_POLLS === 0) {
+        void refreshLanguage()
+      }
 
       if (polls % GAUGES_EVERY_POLLS === 0) {
         void refreshGauges()
@@ -410,6 +460,9 @@ export const register: Register = on => {
     const current = await read($, status)
     const shownMeter = await read($, meter)
     const shownGauges = await read($, gauges)
+    const stored = await read($, language)
+    // A value another version stored, or none: English.
+    const t = createTranslator(isLanguage(stored) ? stored : 'en')
     isWorking = e.props.isWorking
     const isDimmed = isWorking && (await read($, blink))
     const ui = $.ui.resolve(e)
@@ -424,7 +477,7 @@ export const register: Register = on => {
 
     // The terminal draws no picture: one short line of text there, whatever its table of elements says.
     if (hasGauge && 'Svg' in ui && e.surface !== 'terminal') {
-      const label = LABELS[current.phase]
+      const label = t(LABEL_KEYS[current.phase])
       const message = `${level}${current.message}`
       plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording, message, meter: shownMeter }))
     }
@@ -436,14 +489,14 @@ export const register: Register = on => {
         <Box key="dictate-frame" position="relative" flexDirection="row" alignItems="center">
           <Button
             key="dictate"
-            label={LABELS[current.phase] + ('Svg' in ui ? MICROPHONE_ROOM : '')}
+            label={t(LABEL_KEYS[current.phase]) + ('Svg' in ui ? MICROPHONE_ROOM : '')}
             variant={isRecording ? 'primary' : 'secondary'}
             onPress={async () => {
               const { root, electron } = toolPaths($.plugin.root)
               const { exitCode } = await $.process.run([electron, root, '--toggle', `--owner=${me}`])
 
               if (exitCode !== 0) {
-                $.ui.toast('Dictée did not answer')
+                $.ui.toast(t('toast.noAnswer'))
               }
 
               await refresh()
@@ -453,7 +506,7 @@ export const register: Register = on => {
             <Box position="absolute" top={0} bottom={0} right={MICROPHONE_RIGHT} flexDirection="row" alignItems="center">
               {h(ui.Svg, {
                 source: microphoneSvg(isRecording ? (current.levels.at(-1) ?? 0) : null, isRecording),
-                alt: 'Microphone',
+                alt: t('alt.microphone'),
                 width: MICROPHONE_SIZE,
                 height: MICROPHONE_SIZE,
               })}
@@ -461,7 +514,7 @@ export const register: Register = on => {
           ) : null}
         </Box>
         {wave ? <Text>{'  '}</Text> : null}
-        {wave ? h(wave, { source: waveSvg(current.levels), alt: 'Microphone level', width: WAVE_WIDTH, height: WAVE_HEIGHT }) : null}
+        {wave ? h(wave, { source: waveSvg(current.levels), alt: t('alt.level'), width: WAVE_WIDTH, height: WAVE_HEIGHT }) : null}
         {level || current.message ? <Text dimColor>{`  ${level}${current.message}`}</Text> : null}
         {hasGauge && plan !== null ? (
           <Box key="gauge" flexGrow={1} flexDirection="row" alignItems="center" justifyContent="center" gap={GAUGE_GAP} marginX={GAUGE_MARGIN} overflow="hidden">
