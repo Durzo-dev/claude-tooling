@@ -1,6 +1,0 @@
-node_modules/
-engines/
-models/
-data/
-claude-mod/*/.claude-plugin/types/
-claude-mod/*/tsconfig.json
