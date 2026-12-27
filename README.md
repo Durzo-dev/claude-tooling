@@ -156,30 +156,42 @@ less motion; `npm run readme-mockups` draws them again.</sub>
 
 ## 🧰 Install
 
-You need Windows 11, a recent Node.js (24 was used), and the Claude desktop app.
+You need Windows 11, [Node.js](https://nodejs.org) 22 or later, [Git](https://git-scm.com) and the Claude desktop
+app. Then, in PowerShell:
 
-1. Clone the repository.
-2. Dictée: run `npm install` in `dictee/`, then place the engines and models, which are not in the repository (see [`dictee/README.md`](dictee/README.md#setup)):
-   - `dictee/models/stt/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/`: the Parakeet TDT 0.6B V3 speech model, from the sherpa-onnx `asr-models` release;
-   - `dictee/engines/llama/`: a llama.cpp `bin-win-vulkan-x64` release;
-   - `dictee/models/llm/gemma-4-12b-it-qat-q4_0.gguf`: the Gemma model, from the Google repository on Hugging Face.
-3. Régie: run `regie\regulator\build.ps1` in PowerShell (the C# compiler of Windows, nothing to install).
-4. Load the mods: in `~/.claude/settings.json`, name their folders in `CLAUDE_CODE_PLUGIN_DIRS`, separated by `;`, in the `env` block:
+```powershell
+git clone https://github.com/Durzo-dev/claude-tooling.git
+cd claude-tooling
+npm run setup
+```
 
-   ```json
-   {
-     "env": {
-       "CLAUDE_CODE_PLUGIN_DIRS": "<clone>\\dictee\\claude-mod\\dictee-button;<clone>\\regie\\claude-mod\\regie;<clone>\\mods\\agents;<clone>\\mods\\highlights;<clone>\\mods\\gauge",
-       "CLAUDE_CODE_PLUGIN_DIR_WATCH": "1"
-     }
-   }
-   ```
+The setup says what it is about to do and asks once. Then open a **new conversation** in the Code tab of
+Claude: the mods load there.
 
-   (replace `<clone>` with the folder you cloned into). The mods load in the conversations opened afterwards.
+What it does, and what it keeps from a run to the next:
 
-5. Start Dictée with `npm start` in `dictee/` (or `npm run autostart` to start it at logon).
+- installs the Dictée app's dependencies;
+- downloads what the Dictée needs and the repository does not hold (below), skipping what is already there and
+  resuming a download that was cut;
+- builds the Régie regulator with the C# compiler of Windows (nothing to install);
+- names the five mods in `~/.claude/settings.json`, leaving your other settings and mods as they are, and keeps
+  the previous file beside it;
+- starts the Dictée, now and at each logon.
 
-`npm test` at the root runs the tests of the repository and of Dictée; each mod's own tests run with
+| Downloaded by the setup | Size | License |
+|---|---|---|
+| [Parakeet TDT 0.6B V3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), speech recognition (NVIDIA, int8 by sherpa-onnx) | 488 MB | CC-BY-4.0 |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) b12864, Vulkan build for Windows | 39 MB | MIT |
+| [Gemma 4 12B QAT Q4_0](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf), language model (Google) | 7.0 GB | Apache 2.0 |
+
+| Command | What it does |
+|---|---|
+| `npm run setup -- --light` | Only **Agents** and **Highlights**, the two mods that need nothing on the PC: no download. |
+| `git pull`, then `npm run setup` | Updates everything; what is there stays. |
+| `npm run setup -- --remove` | Takes the mods out of Claude and stops starting the Dictée at logon; the files stay. |
+| `--yes`, `--no-autostart`, `--dry-run` | No question; leave the logon start as it is; show the plan and change nothing. |
+
+`npm test` runs the tests of the repository and of the Dictée; each mod's own tests run with
 `claude plugin test <mod folder>`.
 
 ## 📂 Under the hood
@@ -195,7 +207,7 @@ claude-tooling/
 │   ├── highlights/          # the box of points to check
 │   └── gauge/               # the figures of the three gauges
 ├── tests/                   # repository guards: texts in both languages, no private data, README images
-├── tools/                   # readme-mockups.cjs, which draws the images of this page; apng.cjs, their encoder
+├── tools/                   # setup.mjs (npm run setup); readme-mockups.cjs and apng.cjs, the images of this page
 └── docs/readme/             # those images, still and animated, English and French, dark and light
 ```
 
@@ -208,20 +220,10 @@ claude-tooling/
 | C# and Windows Job Objects | The Régie's CPU caps, weights and GPU pauses |
 | `node:test`, `claude plugin test` | Tests, no framework |
 
-## 📄 Licenses
+## 📄 License
 
-The code of this repository is under the [MIT license](LICENSE).
-
-What the repository does not provide, and that you download yourself, has its own license:
-
-| Component | License |
-|---|---|
-| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (speech recognition engine, `sherpa-onnx-node`) | Apache 2.0 |
-| Parakeet TDT 0.6B V3 (speech model, NVIDIA, in its sherpa-onnx int8 form) | CC-BY-4.0, as stated in the model's own files; see the model page |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) (language model engine) | MIT |
-| Gemma (language model, Google) | The Gemma license of the model's version; see the model page, and the license the model file itself links to |
-
-Check the license of each download before you use or redistribute it.
+[MIT](LICENSE). The engines and models the setup downloads are not part of this repository: each keeps its own
+license, listed under [Install](#-install).
 
 ## 👤 Author
 

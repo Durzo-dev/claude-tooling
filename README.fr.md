@@ -160,31 +160,43 @@ restent fixes quand le système demande moins d'animations ; `npm run readme-moc
 
 ## 🧰 Installation
 
-Il faut Windows 11, un Node.js récent (le 24 a servi), et l'application Claude de bureau.
+Il faut Windows 11, [Node.js](https://nodejs.org) 22 ou plus récent, [Git](https://git-scm.com) et l'application
+Claude de bureau. Puis, dans PowerShell :
 
-1. Cloner le dépôt.
-2. Dictée : lancer `npm install` dans `dictee/`, puis placer les moteurs et les modèles, qui ne sont pas dans le dépôt (voir [`dictee/README.fr.md`](dictee/README.fr.md)) :
-   - `dictee/models/stt/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/` : le modèle de reconnaissance vocale Parakeet TDT 0.6B V3, de la publication `asr-models` de sherpa-onnx ;
-   - `dictee/engines/llama/` : une publication `bin-win-vulkan-x64` de llama.cpp ;
-   - `dictee/models/llm/gemma-4-12b-it-qat-q4_0.gguf` : le modèle Gemma, du dépôt de Google sur Hugging Face.
-3. Régie : lancer `regie\regulator\build.ps1` dans PowerShell (le compilateur C# de Windows, rien à installer).
-4. Charger les mods : dans `~/.claude/settings.json`, nommer leurs dossiers dans `CLAUDE_CODE_PLUGIN_DIRS`, séparés par `;`, dans le bloc `env` :
+```powershell
+git clone https://github.com/Durzo-dev/claude-tooling.git
+cd claude-tooling
+npm run setup
+```
 
-   ```json
-   {
-     "env": {
-       "CLAUDE_CODE_PLUGIN_DIRS": "<clone>\\dictee\\claude-mod\\dictee-button;<clone>\\regie\\claude-mod\\regie;<clone>\\mods\\agents;<clone>\\mods\\highlights;<clone>\\mods\\gauge",
-       "CLAUDE_CODE_PLUGIN_DIR_WATCH": "1"
-     }
-   }
-   ```
+L'installation dit ce qu'elle va faire et pose une seule question. Ouvre ensuite une **nouvelle conversation**
+dans l'onglet Code de Claude : les mods s'y chargent.
 
-   (remplacer `<clone>` par le dossier du clone). Les mods se chargent dans les conversations ouvertes ensuite.
+Ce qu'elle fait, et ce qu'elle garde d'un passage à l'autre :
 
-5. Lancer la Dictée avec `npm start` dans `dictee/` (ou `npm run autostart` pour qu'elle démarre à l'ouverture de session).
+- installe les dépendances de l'application Dictée ;
+- télécharge ce dont la Dictée a besoin et que le dépôt ne contient pas (ci-dessous), en sautant ce qui est déjà
+  là et en reprenant un téléchargement interrompu ;
+- compile le régulateur de la Régie avec le compilateur C# de Windows (rien à installer) ;
+- nomme les cinq mods dans `~/.claude/settings.json`, sans toucher à tes autres réglages ni à tes autres mods,
+  et garde l'ancien fichier à côté ;
+- lance la Dictée, tout de suite et à chaque ouverture de session.
 
-`npm test` à la racine lance les tests du dépôt et ceux de la Dictée ; les tests propres à chaque mod se lancent
-avec `claude plugin test <dossier du mod>`.
+| Téléchargé par l'installation | Taille | Licence |
+|---|---|---|
+| [Parakeet TDT 0.6B V3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), reconnaissance vocale (NVIDIA, int8 par sherpa-onnx) | 488 Mo | CC-BY-4.0 |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) b12864, version Vulkan pour Windows | 39 Mo | MIT |
+| [Gemma 4 12B QAT Q4_0](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf), modèle de langage (Google) | 7,0 Go | Apache 2.0 |
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `npm run setup -- --light` | Seulement **Agents** et **Points à voir**, les deux mods qui ne demandent rien sur le PC : aucun téléchargement. |
+| `git pull`, puis `npm run setup` | Met tout à jour ; ce qui est là reste. |
+| `npm run setup -- --remove` | Retire les mods de Claude et ne lance plus la Dictée à l'ouverture de session ; les fichiers restent. |
+| `--yes`, `--no-autostart`, `--dry-run` | Aucune question ; ne pas toucher au lancement à l'ouverture de session ; montrer le plan sans rien changer. |
+
+`npm test` lance les tests du dépôt et ceux de la Dictée ; les tests propres à chaque mod se lancent avec
+`claude plugin test <dossier du mod>`.
 
 ## 📂 Sous le capot
 
@@ -199,7 +211,7 @@ claude-tooling/
 │   ├── highlights/          # l'encart des points à voir
 │   └── gauge/               # les chiffres des trois jauges
 ├── tests/                   # gardes du dépôt : textes dans les deux langues, aucune donnée privée, images du README
-├── tools/                   # readme-mockups.cjs, qui dessine les images de cette page ; apng.cjs, leur encodeur
+├── tools/                   # setup.mjs (npm run setup) ; readme-mockups.cjs et apng.cjs, les images de cette page
 └── docs/readme/             # ces images, fixes et animées, en anglais et en français, sombres et claires
 ```
 
@@ -212,20 +224,10 @@ claude-tooling/
 | C# et Job Objects de Windows | Les plafonds, poids et pauses de la Régie |
 | `node:test`, `claude plugin test` | Les tests, sans framework |
 
-## 📄 Licences
+## 📄 Licence
 
-Le code de ce dépôt est sous [licence MIT](LICENSE).
-
-Ce que le dépôt ne fournit pas, et que l'on télécharge soi-même, a sa propre licence :
-
-| Composant | Licence |
-|---|---|
-| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (moteur de reconnaissance vocale, `sherpa-onnx-node`) | Apache 2.0 |
-| Parakeet TDT 0.6B V3 (modèle vocal, NVIDIA, dans sa forme int8 de sherpa-onnx) | CC-BY-4.0, d'après les fichiers du modèle lui-même ; voir la page du modèle |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) (moteur du modèle de langage) | MIT |
-| Gemma (modèle de langage, Google) | La licence Gemma de la version du modèle ; voir la page du modèle et la licence vers laquelle le fichier du modèle renvoie |
-
-Vérifier la licence de chaque téléchargement avant de l'utiliser ou de le redistribuer.
+[MIT](LICENSE). Les moteurs et modèles que l'installation télécharge ne font pas partie du dépôt : chacun garde
+sa propre licence, indiquée dans [Installation](#-installation).
 
 ## 👤 Auteur
 

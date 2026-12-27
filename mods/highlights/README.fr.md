@@ -55,7 +55,7 @@ Langue : celle que le mod `regie` a retenue (`$.regie.language()`), sinon le `da
 
 ## Le charger
 
-Ajouter le dossier à `CLAUDE_CODE_PLUGIN_DIRS` (voir le [README principal](../../README.fr.md)), puis ouvrir une nouvelle session.
+`npm run setup` à la racine du dépôt le charge (voir le [README principal](../../README.fr.md#-installation)), puis ouvrir une nouvelle session. À la main : ajouter le dossier à `CLAUDE_CODE_PLUGIN_DIRS`.
 
 ## Étendre
 

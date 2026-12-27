@@ -55,7 +55,7 @@ Language: the one the `regie` mod settled on (`$.regie.language()`), else the Di
 
 ## Load it
 
-Add the folder to `CLAUDE_CODE_PLUGIN_DIRS` (see the [main README](../../README.md)), then open a new session.
+`npm run setup` at the root of the repository loads it (see the [main README](../../README.md#-install)), then open a new session. By hand: add the folder to `CLAUDE_CODE_PLUGIN_DIRS`.
 
 ## Extend it
 

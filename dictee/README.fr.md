@@ -27,11 +27,9 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 
 ## Installation
 
-`npm install`, puis placer les moteurs, qui ne sont pas versionnés :
-
-- `models/stt/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/` depuis la release `asr-models` de sherpa-onnx ;
-- `engines/llama/` depuis une release `bin-win-vulkan-x64` de llama.cpp ;
-- `models/llm/gemma-4-12b-it-qat-q4_0.gguf` depuis le dépôt Google sur Hugging Face.
+`npm run setup` à la racine du dépôt fait tout : les dépendances, les moteurs et les modèles, qui ne sont
+pas versionnés (`models/stt/`, `engines/llama/`, `models/llm/`), et le lancement à l'ouverture de session.
+Voir le [README racine](../README.fr.md#-installation).
 
 ## Utilisation
 

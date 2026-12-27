@@ -27,11 +27,9 @@ The tool learns from your edits: a word you correct in the review window is reme
 
 ## Setup
 
-`npm install`, then place the engines, which are not versioned:
-
-- `models/stt/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/` from the sherpa-onnx `asr-models` release;
-- `engines/llama/` from a llama.cpp `bin-win-vulkan-x64` release;
-- `models/llm/gemma-4-12b-it-qat-q4_0.gguf` from the Google repository on Hugging Face.
+`npm run setup` at the root of the repository does it all: the dependencies, the engines and models,
+which are not versioned (`models/stt/`, `engines/llama/`, `models/llm/`), and the start at logon. See the
+[root README](../README.md#-install).
 
 ## Use
 
