@@ -33,7 +33,7 @@ test('the sliding picture follows the theme and the system\'s wish for less moti
   // With less motion asked, the sliding text is hidden and the same text cut by "…" is shown.
   expect(svg).toContain('@media (prefers-reduced-motion: reduce){.slide{display:none}.cut{display:inline}}')
   expect(svg).toContain('.cut{display:none}')
-  expect(svg).toContain(`<g class="slide"><text x="0" y="11.5">${LONG}</text><text x="`)
+  expect(svg).toMatch(new RegExp(`<g class="slide"><text x="0" y="11.5" textLength="\\d+" lengthAdjust="spacing">${LONG}</text><text x="`))
   expect(svg).toMatch(/<text class="cut" x="0" y="11.5">[^<]*…<\/text>/)
 })
 
@@ -43,10 +43,21 @@ test('the loop restarts without a jump: the copy stands exactly where the slide 
   const copyAt = Number(/<\/text><text x="(\d+)"/.exec(svg)?.[1])
 
   expect(copyAt).toBe(distance)
-  // The copy comes after the whole text and the gap, never over it.
-  expect(distance).toBeGreaterThanOrEqual(Math.ceil(textPixels(LONG) + MARQUEE_GAP))
-  expect(distance).toBeLessThan(textPixels(LONG) + MARQUEE_GAP + 1)
   expect([...svg.matchAll(new RegExp(LONG, 'g'))]).toHaveLength(2)
+})
+
+test('the gap between the end of the text and its copy is MARQUEE_GAP exactly, whatever the face draws', () => {
+  const svg = marqueeSvg(LONG, 160)
+  const lengths = [...svg.matchAll(/textLength="(\d+)" lengthAdjust="spacing"/g)].map((match) => Number(match[1]))
+  const copyAt = Number(/<\/text><text x="(\d+)"/.exec(svg)?.[1])
+
+  // Both copies are set to the same width, the estimated one rounded up: the face's own width does not matter.
+  expect(lengths).toHaveLength(2)
+  expect(lengths[0]).toBe(lengths[1])
+  expect(lengths[0]).toBe(Math.ceil(textPixels(LONG)))
+  // The copy starts right after that width and the gap: 32 px between the two.
+  expect(copyAt - (lengths[0] ?? 0)).toBe(MARQUEE_GAP)
+  expect(MARQUEE_GAP).toBe(32)
 })
 
 test('the speed is steady: a longer text takes longer, the width of the gauge does not change the loop', () => {

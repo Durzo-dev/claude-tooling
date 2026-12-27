@@ -42,14 +42,17 @@ export function cutText(text: string, widthPx: number): string {
 /**
  * A second line too long for its gauge, as an SVG document that slides it sideways in one direction only, round and round:
  * the text is drawn twice, the copy `period` pixels after it, and the pair slides left by exactly `period` before the loop
- * starts again, so the copy stands where the text stood and the restart shows no jump (whatever the error of the width
- * estimate, which only widens or narrows the gap). Each loop rests a moment with the text at its start.
+ * starts again, so the copy stands where the text stood and the restart shows no jump. Each loop rests a moment with the
+ * text at its start. The picture's system face is not the one the width is estimated on (it is 0 to 7 % narrower, measured
+ * on the gauges' second lines): each copy is set to the estimated width with `textLength`, the difference spread between
+ * the letters (a fraction of a pixel each), so that the gap between the end of the text and its copy is MARQUEE_GAP exactly.
  * The animation is CSS in the picture, so the mod redraws nothing; under `prefers-reduced-motion` the sliding text is hidden
  * and the same text cut by "…" is shown. The colours follow the theme with `prefers-color-scheme`, as the microphone does.
  */
 export function marqueeSvg(text: string, widthPx: number): string {
   const width = Math.max(1, Math.floor(widthPx))
-  const period = Math.ceil(textPixels(text) + MARQUEE_GAP)
+  const length = Math.max(1, Math.ceil(textPixels(text)))
+  const period = length + MARQUEE_GAP
   const seconds = Number((period / MARQUEE_SPEED / (1 - PAUSE_SHARE)).toFixed(1))
   const pause = Math.round(PAUSE_SHARE * 100)
   const baseline = MARQUEE_HEIGHT - 4.5
@@ -65,7 +68,10 @@ export function marqueeSvg(text: string, widthPx: number): string {
     '.cut{display:none}' +
     '@media (prefers-reduced-motion: reduce){.slide{display:none}.cut{display:inline}}' +
     '</style>' +
-    `<g class="slide"><text x="0" y="${baseline}">${escaped}</text><text x="${period}" y="${baseline}">${escaped}</text></g>` +
+    `<g class="slide">` +
+    `<text x="0" y="${baseline}" textLength="${length}" lengthAdjust="spacing">${escaped}</text>` +
+    `<text x="${period}" y="${baseline}" textLength="${length}" lengthAdjust="spacing">${escaped}</text>` +
+    '</g>' +
     `<text class="cut" x="0" y="${baseline}">${escapeText(cutText(text, width))}</text>` +
     '</svg>'
   )

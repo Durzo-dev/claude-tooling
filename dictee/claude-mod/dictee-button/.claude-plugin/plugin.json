@@ -1,6 +1,6 @@
 {
   "name": "dictee-button",
-  "version": "0.6.16",
+  "version": "0.6.17",
   "description": "A button above the prompt that starts or stops a dictation in the local Dictée tool and shows, in the session that asked for it, its status and a sound wave; on the same row, the three gauges (context, 5-hour and weekly quota) when the gauge mod is loaded and the Régie meter when the regie mod is loaded",
   "types": "./types/index.d.ts",
   "dependencies": ["regie"]
