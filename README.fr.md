@@ -9,6 +9,7 @@ Des outils locaux autour de l'onglet Code de l'application Claude, pour Windows.
 | Dictée | Dictée vocale locale avec une passe de réécriture automatique et une fenêtre de relecture ; un bouton « Dictée » au-dessus du prompt dans Claude. | [`dictee/`](dictee/README.fr.md) |
 | Régie | Un régulateur de ressources : un score de 1 à 10 par conversation, transformé en plafonds CPU et en pauses GPU, avec un compteur au-dessus du prompt. | [`regie/`](regie/README.fr.md) |
 | Agents | Un bandeau au-dessus de la saisie qui suit les sous-agents de la session : état, tâche, modèle, dernière action, durée et remplissage du contexte. | [`mods/agents/`](mods/agents/README.fr.md) |
+| Highlights | Sur une réponse longue, un encart en tête liste jusqu'à 5 phrases à regarder (échecs, travail non vérifié, questions ouvertes) et ces phrases passent en gras dans le texte. | [`mods/highlights/`](mods/highlights/README.fr.md) |
 
 Chaque outil a un mod Claude Code (`claude-mod/`) qui dessine sa part de l'interface dans l'onglet Code.
 
@@ -27,7 +28,7 @@ Il faut Windows 11, un Node.js récent (le 24 a servi), et l'application Claude 
    ```json
    {
      "env": {
-       "CLAUDE_CODE_PLUGIN_DIRS": "<clone>\\dictee\\claude-mod\\dictee-button;<clone>\\regie\\claude-mod\\regie;<clone>\\mods\\agents",
+       "CLAUDE_CODE_PLUGIN_DIRS": "<clone>\\dictee\\claude-mod\\dictee-button;<clone>\\regie\\claude-mod\\regie;<clone>\\mods\\agents;<clone>\\mods\\highlights",
        "CLAUDE_CODE_PLUGIN_DIR_WATCH": "1"
      }
    }

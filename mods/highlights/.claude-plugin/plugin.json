@@ -1,0 +1,5 @@
+{
+  "name": "highlights",
+  "version": "0.1.0",
+  "description": "On a long reply, a box at the top lists up to 5 sentences worth a look (failures, unverified work, set-aside items, open questions) and those sentences are bold in the text, in English or French"
+}
