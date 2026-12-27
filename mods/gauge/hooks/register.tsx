@@ -1,0 +1,126 @@
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
+
+import type { Gauge, GaugeView, Snapshot } from '../types'
+import { buildView, snapshotOf } from './gauge'
+import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
+import type { Language, Translate } from './i18n'
+
+const EMPTY: Snapshot = { context: null, limits: [] }
+
+const snapshot = atom({ plugin: 'gauge', key: 'snapshot' } as const, EMPTY)
+
+/** How long a language found is kept before the sources are asked again. */
+export const LANGUAGE_EVERY_MS = 5000
+
+// What the module keeps between two calls; a reload starts it over, what must last is in $.state.
+const run = {
+  language: 'en' as Language,
+  t: createTranslator('en') as Translate,
+  askedAt: -Infinity,
+  isSystemAsked: false,
+  system: null as unknown,
+}
+
+// The language every mod follows: the regie mod's choice, else the Dictée's saved one, else the system's.
+async function refreshLanguage($: EngineInterface): Promise<void> {
+  const now = await $.clock.now()
+
+  if (now - run.askedAt < LANGUAGE_EVERY_MS) {
+    return
+  }
+
+  run.askedAt = now
+  let chosen: unknown = null
+  let shared: unknown = null
+
+  try {
+    chosen = await ($ as unknown as { regie: { language: () => Promise<string> } }).regie.language()
+  } catch {
+    // No regie mod in this session: the Dictée's choice, then the system's.
+    try {
+      shared = await $.fs.read(sharedLanguagePath($.plugin.root))
+    } catch {
+      shared = null
+    }
+
+    if (!isLanguage(String(shared).trim().toLowerCase()) && !run.isSystemAsked) {
+      run.isSystemAsked = true
+
+      try {
+        const { exitCode, stdout } = await $.process.run(['powershell', '-NoProfile', '-Command', '(Get-UICulture).TwoLetterISOLanguageName'])
+        run.system = exitCode === 0 ? stdout : null
+      } catch {
+        run.system = null
+      }
+    }
+  }
+
+  const picked = pickLanguage(chosen, shared, run.system)
+
+  if (picked !== run.language) {
+    run.language = picked
+    run.t = createTranslator(picked)
+  }
+}
+
+/** The gauges from the figures kept at the last measure: nothing is read from the engine. */
+export async function currentView($: EngineInterface): Promise<GaugeView> {
+  await refreshLanguage($)
+
+  return buildView(await read($, snapshot), await $.clock.now(), run.t)
+}
+
+export const register: Register = on => {
+  // The view is built from the figures kept at the last measure, never from a new reading.
+  // Until the session starts it is the one of a session with no reading yet.
+  let view: () => Promise<GaugeView> = async () => buildView(EMPTY, Date.now(), run.t)
+  const gauge: Gauge = { view: () => view() }
+
+  on('engine.create', async (_, e, next) => ({ ...(await next(e)), gauge }))
+
+  on('session.start', async ($, e, next) => {
+    view = () => currentView($)
+    await refreshLanguage($)
+    await $.command.register({ name: 'gauge', description: run.t('command.description') })
+
+    return next(e)
+  })
+
+  // `/gauge` writes the gauges as text: the first line and the second of each, one gauge a line.
+  on('command.run', { command: 'gauge' }, async ($, e) => {
+    const { cells } = await currentView($)
+
+    return { text: cells.map(cell => [cell.long, cell.detail].filter(part => part !== '').join(' · ')).join('\n') }
+  })
+
+  // The engine measures the session after each turn and when a quota moves a whole point:
+  // the only moment the usage is read. The breakdown is asked (a local estimate, nothing is
+  // sent) only when the context moved: it is what /context shows, and it knows the auto-compact threshold.
+  on('session.measure', async ($, e, next) => {
+    try {
+      let context = e.context as Parameters<typeof snapshotOf>[0]
+
+      if (e.changed.includes('context') && e.context.tokens !== undefined) {
+        try {
+          context = { ...context, breakdown: (await $.session.usage({ breakdown: 'summary' })).context.breakdown }
+        } catch {
+          // The breakdown is unavailable: the status line's figures stand.
+        }
+      }
+
+      const kept = await read($, snapshot)
+      const fresh = snapshotOf(context, e.rateLimits)
+      // A measure where the context did not move keeps the context figures already read.
+      const merged: Snapshot = e.changed.includes('context') ? fresh : { ...fresh, context: kept.context ?? fresh.context }
+
+      if (JSON.stringify(merged) !== JSON.stringify(kept)) {
+        await update($, snapshot, () => merged)
+      }
+    } catch (error) {
+      $.ui.log(`${$.plugin.name}: ${String(error)}`)
+    }
+
+    return next(e)
+  })
+}

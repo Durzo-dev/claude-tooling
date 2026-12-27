@@ -1,0 +1,56 @@
+import { expect, test } from 'claude-code/testing'
+
+import { CELL_PX } from '../hooks/layout'
+import { cutText, MARQUEE_HEIGHT, marqueeSvg, textPixels } from '../hooks/marquee'
+
+const LONG = '164k / 200k tokens · résumé auto à 180k'
+
+test('a text that fits is kept whole, a longer one is cut by "…" within the width', () => {
+  const whole = textPixels(LONG)
+
+  expect(cutText(LONG, whole + 1)).toBe(LONG)
+
+  const cut = cutText(LONG, 100)
+
+  expect(cut.endsWith('…')).toBe(true)
+  expect(textPixels(cut)).toBeLessThanOrEqual(100)
+  expect(cut.length).toBeLessThan(LONG.length)
+  expect(cutText(LONG, 1)).toBe('…')
+})
+
+test('the sliding picture follows the theme and the system\'s wish for less motion', () => {
+  const svg = marqueeSvg(LONG, 160)
+
+  expect(svg.startsWith('<svg')).toBe(true)
+  expect(svg).toContain('width="160" height="' + MARQUEE_HEIGHT + '"')
+  // Dark ground first, light ground by a rule in the picture (as the microphone does).
+  expect(svg).toContain('@media (prefers-color-scheme: light){text{fill:#515151}}')
+  expect(svg).toContain('fill:#a4a4a4')
+  // The text slides there and back, by CSS: nothing is redrawn by the mod.
+  expect(svg).toMatch(/\.slide\{animation:slide [\d.]+s ease-in-out infinite alternate\}/)
+  expect(svg).toMatch(/@keyframes slide\{0%,20%\{transform:translateX\(0\)\}80%,100%\{transform:translateX\(-\d+px\)\}\}/)
+  // With less motion asked, the sliding text is hidden and the same text cut by "…" is shown.
+  expect(svg).toContain('@media (prefers-reduced-motion: reduce){.slide{display:none}.cut{display:inline}}')
+  expect(svg).toContain('.cut{display:none}')
+  expect(svg).toContain(`<text class="slide" x="0" y="11.5">${LONG}</text>`)
+  expect(svg).toMatch(/<text class="cut" x="0" y="11.5">[^<]*…<\/text>/)
+})
+
+test('the text slides by what it lacks of room, a little more, and the speed is steady', () => {
+  const distance = (width: number) => Number(/translateX\(-(\d+)px\)/.exec(marqueeSvg(LONG, width))?.[1])
+  const seconds = (width: number) => Number(/slide ([\d.]+)s/.exec(marqueeSvg(LONG, width))?.[1])
+
+  expect(distance(160)).toBeGreaterThanOrEqual(Math.ceil(textPixels(LONG) - 160))
+  expect(distance(160)).toBeLessThan(textPixels(LONG) - 160 + 10)
+  expect(distance(100)).toBeGreaterThan(distance(160))
+  expect(seconds(100)).toBeGreaterThan(seconds(160))
+  expect(textPixels('a')).toBeGreaterThan(0)
+  expect(CELL_PX).toBeGreaterThan(7)
+})
+
+test('a text with markup characters is escaped in the picture', () => {
+  const svg = marqueeSvg('a < b & c > d', 40)
+
+  expect(svg).toContain('a &lt; b &amp; c &gt; d')
+  expect(svg).not.toContain('a < b')
+})

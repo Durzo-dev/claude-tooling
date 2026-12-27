@@ -48,7 +48,8 @@ language, which is why the system is asked through PowerShell. The description a
 `/regie` are fixed when the session starts, in the language of that moment.
 
 The dial is drawn by `dictee-button` with the texts `$.regie.view()` gives it (`detail`, `label`): it has no
-Régie text of its own.
+Régie text of its own. When the `gauge` mod puts its gauges on the same row and the row is too narrow for them,
+`dictee-button` drops the text on the right (`detail`) first; the dial, `−`, the score and `+` always stay.
 
 ## The meter's text
 

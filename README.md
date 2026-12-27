@@ -10,8 +10,9 @@ Local tools around the Code tab of the Claude app, for Windows. Nothing leaves t
 | Régie | A resource regulator: a score from 1 to 10 per conversation, turned into CPU caps and GPU pauses, with a meter above the prompt. | [`regie/`](regie/README.md) |
 | Agents | A band above the prompt that follows the session's subagents: state, task, model, last action, time and context fill. | [`mods/agents/`](mods/agents/README.md) |
 | Highlights | On a long reply, a box at the top lists up to 5 sentences worth a look (failures, unverified work, open questions) and those sentences are bold in the text. | [`mods/highlights/`](mods/highlights/README.md) |
+| Gauge | Three gauges before a message is sent, on the row of the Dictée button: the context fill, the 5-hour quota and the weekly quota. | [`mods/gauge/`](mods/gauge/README.md) |
 
-Each tool has a Claude Code mod (`claude-mod/`; Agents and Highlights are such mods) that draws its part of the interface in the Code tab.
+Each tool has a Claude Code mod (`claude-mod/`; Agents, Highlights and Gauge are such mods) that draws its part of the interface in the Code tab.
 
 ## Install
 
@@ -28,7 +29,7 @@ You need Windows 11, a recent Node.js (24 was used), and the Claude desktop app.
    ```json
    {
      "env": {
-       "CLAUDE_CODE_PLUGIN_DIRS": "<clone>\\dictee\\claude-mod\\dictee-button;<clone>\\regie\\claude-mod\\regie;<clone>\\mods\\agents;<clone>\\mods\\highlights",
+       "CLAUDE_CODE_PLUGIN_DIRS": "<clone>\\dictee\\claude-mod\\dictee-button;<clone>\\regie\\claude-mod\\regie;<clone>\\mods\\agents;<clone>\\mods\\highlights;<clone>\\mods\\gauge",
        "CLAUDE_CODE_PLUGIN_DIR_WATCH": "1"
      }
    }

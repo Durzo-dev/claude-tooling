@@ -1,7 +1,10 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
-import type { Meter, Phase, Status } from '../types'
+import type { GaugeCell, Gauges, Meter, Phase, Status } from '../types'
+import { BUTTON_CHROME, BUTTON_MARGIN, CELL_PX, DIAL_CELLS, fitRow, FRAME, GAUGE_GAP, GAUGE_MARGIN, PADDING, SMALL_BUTTON, textCells, WAVE_CELLS } from './layout'
+import type { Fit } from './layout'
+import { marqueeSvg, MARQUEE_HEIGHT } from './marquee'
 
 // The Dictée tool runs as one instance; starting it again with --toggle only passes the
 // request on to that instance and exits. The tool publishes its phase, the recent
@@ -68,9 +71,13 @@ const LABELS: Record<Phase, string> = {
 
 const status = atom({ plugin: 'dictee-button', key: 'status' } as const, STOPPED)
 const meter = atom({ plugin: 'dictee-button', key: 'meter' } as const, null as Meter)
+const gauges = atom({ plugin: 'dictee-button', key: 'gauges' } as const, null as Gauges)
 
 // The Régie meter is read from the regie mod every few polls: its status changes once a second.
 const METER_EVERY_POLLS = 3
+
+// The gauges come from the gauge mod the same way; its figures change once a turn, so a reading every few polls is plenty.
+const GAUGES_EVERY_POLLS = 3
 
 // The dial blinks while a turn runs: dimmed every other half-period.
 const blink = atom({ plugin: 'dictee-button', key: 'blink' } as const, false)
@@ -205,12 +212,98 @@ function waveSvg(levels: readonly number[]): string {
   )
 }
 
+// The gauges: three boxes between the button and the dial, each filling from the left with its percentage.
+// Pale colours, so that the text reads over them on a light or a dark theme: the theme's own pale accent
+// for a gauge in order, a pale warning (the theme's warning amber at about a seventh) from 80 %.
+export const GAUGE_FILL = 'selectionBg'
+export const GAUGE_FILL_WARNING = '#f2a60024'
+export const GAUGE_BORDER = 'promptBorder'
+export const GAUGE_BORDER_WARNING = '#f2a60099'
+
+/**
+ * The room, in cells, of what the row holds apart from the gauges, with and without the Régie's text on the right.
+ * What the desktop draws: a button is its label with some room around, plus a margin on each side; a text keeps
+ * its spaces; nothing else is spaced, so the gauges bring a small margin of their own.
+ */
+export function rowFixed(args: { label: string; hasSvg: boolean; isRecording: boolean; message: string; meter: Meter }): { withDetail: number; withoutDetail: number } {
+  const button = (labelCells: number) => labelCells + 2 * BUTTON_MARGIN
+  let sum = button(textCells(args.label + (args.hasSvg ? MICROPHONE_ROOM : '')) + BUTTON_CHROME) + 2 * GAUGE_MARGIN
+
+  if (args.isRecording && args.hasSvg) {
+    sum += textCells('  ') + WAVE_CELLS
+  }
+
+  if (args.message !== '') {
+    sum += textCells(`  ${args.message}`)
+  }
+
+  const { meter: shown } = args
+
+  if (shown !== null) {
+    sum += DIAL_CELLS + textCells(' ') + button(SMALL_BUTTON) + textCells(` P${shown.score} `) + button(SMALL_BUTTON)
+  }
+
+  return { withDetail: sum + (shown === null ? 0 : textCells(` · ${shown.detail}`)), withoutDetail: sum }
+}
+
+/** How the three gauges are shared in a row of `columns` cells. */
+export function planGauges(columns: number, cells: readonly GaugeCell[], fixed: { withDetail: number; withoutDetail: number }): Fit {
+  return fitRow(columns, fixed, cells)
+}
+
+const DEFAULT_COLUMNS = 100
+
+type Elements = ReturnType<EngineInterface['ui']['resolve']>
+
+/** One gauge box: a frame, a pale fill from the left, the first line, the second one (it slides when it does not fit). */
+function gaugeBox(ui: Elements, cell: GaugeCell, width: number, isScrolling: boolean, isShort: boolean) {
+  const { Box, Text } = ui
+  const isWarning = cell.level === 'warning'
+  const fill = Math.round(cell.fill)
+  const textPx = Math.max(8, Math.floor((width - 2 * PADDING - FRAME) * CELL_PX))
+  const label = isShort ? cell.short : cell.long
+
+  return (
+    <Box
+      key={`gauge-${cell.kind}`}
+      position="relative"
+      flexDirection="column"
+      width={width}
+      overflow="hidden"
+      borderStyle="round"
+      borderColor={isWarning ? GAUGE_BORDER_WARNING : GAUGE_BORDER}
+      paddingX={PADDING}
+      paddingY={0}
+    >
+      {fill > 0 ? (
+        <Box key="fill" position="absolute" top={0} bottom={0} left={0} width={`${fill}%`} backgroundColor={isWarning ? GAUGE_FILL_WARNING : GAUGE_FILL} />
+      ) : null}
+      {/* A box with a floating child is positioned, so that the text is drawn over the fill and not under it. */}
+      <Box key="text" flexDirection="column">
+        <Box key="anchor" position="absolute" top={0} left={0} width={0} height={0} />
+        <Text color={isWarning ? 'warning' : undefined} wrap="truncate-end">
+          {label}
+        </Text>
+        {cell.detail === '' ? null : isScrolling && 'Svg' in ui ? (
+          h(ui.Svg, { source: marqueeSvg(cell.detail, textPx), alt: cell.detail, width: textPx, height: MARQUEE_HEIGHT, isInteractive: true })
+        ) : (
+          <Text size="caption" dimColor wrap="truncate-end">
+            {cell.detail}
+          </Text>
+        )}
+      </Box>
+    </Box>
+  )
+}
+
 export const register: Register = on => {
   let known = JSON.stringify(STOPPED)
   let me = ''
   let refresh: () => Promise<void> = async () => {}
   let knownMeter = JSON.stringify(null)
   let refreshMeter: () => Promise<void> = async () => {}
+  let knownGauges = JSON.stringify(null)
+  let refreshGauges: () => Promise<void> = async () => {}
   let polls = 0
   let isWorking = false
 
@@ -262,8 +355,31 @@ export const register: Register = on => {
       }
     }
 
+    // Without the gauge mod, $.gauge is missing and the row has no gauge.
+    refreshGauges = async () => {
+      let found: Gauges = null
+
+      try {
+        const { cells, line } = await ($ as unknown as { gauge: { view: () => Promise<NonNullable<Gauges>> } }).gauge.view()
+        found = { cells, line }
+      } catch {
+        // No gauge mod in this session.
+      }
+
+      const serialized = JSON.stringify(found)
+
+      if (serialized !== knownGauges) {
+        knownGauges = serialized
+        await update($, gauges, () => found)
+      }
+    }
+
     $.clock.every(POLL_MS, () => {
       void refresh()
+
+      if (polls % GAUGES_EVERY_POLLS === 0) {
+        void refreshGauges()
+      }
 
       if (polls % METER_EVERY_POLLS === 0) {
         void refreshMeter()
@@ -293,6 +409,7 @@ export const register: Register = on => {
 
     const current = await read($, status)
     const shownMeter = await read($, meter)
+    const shownGauges = await read($, gauges)
     isWorking = e.props.isWorking
     const isDimmed = isWorking && (await read($, blink))
     const ui = $.ui.resolve(e)
@@ -300,6 +417,19 @@ export const register: Register = on => {
     const isRecording = current.phase === 'recording'
     const wave = isRecording && 'Svg' in ui ? ui.Svg : null
     const level = isRecording && !wave ? `${current.levels.at(-1) ?? 0}/${MAX_LEVEL}  ` : ''
+    const cells = shownGauges?.cells ?? []
+    const hasGauge = cells.length > 0
+    // The room is shared by the unit the desktop lays the tree out in; the terminal shows one short line instead.
+    let plan: Fit | null = null
+
+    // The terminal draws no picture: one short line of text there, whatever its table of elements says.
+    if (hasGauge && 'Svg' in ui && e.surface !== 'terminal') {
+      const label = LABELS[current.phase]
+      const message = `${level}${current.message}`
+      plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording, message, meter: shownMeter }))
+    }
+
+    const showDetail = plan === null || plan.stage === 'full'
 
     return (
       <Box flexDirection="row" alignItems="center">
@@ -333,7 +463,19 @@ export const register: Register = on => {
         {wave ? <Text>{'  '}</Text> : null}
         {wave ? h(wave, { source: waveSvg(current.levels), alt: 'Microphone level', width: WAVE_WIDTH, height: WAVE_HEIGHT }) : null}
         {level || current.message ? <Text dimColor>{`  ${level}${current.message}`}</Text> : null}
-        {shownMeter ? <Box key="spacer" flexGrow={1} /> : null}
+        {hasGauge && plan !== null ? (
+          <Box key="gauge" flexGrow={1} flexDirection="row" alignItems="center" justifyContent="center" gap={GAUGE_GAP} marginX={GAUGE_MARGIN} overflow="hidden">
+            {cells.map((cell, index) => gaugeBox(ui, cell, plan.widths[index] ?? 0, plan.scrolls[index] === true, plan.stage === 'short'))}
+          </Box>
+        ) : hasGauge ? (
+          <Box key="gauge" flexGrow={1} flexDirection="row" justifyContent="center">
+            <Text dimColor wrap="truncate-end">
+              {shownGauges?.line ?? ''}
+            </Text>
+          </Box>
+        ) : shownMeter ? (
+          <Box key="spacer" flexGrow={1} />
+        ) : null}
         {shownMeter && 'Svg' in ui
           ? h(ui.Svg, {
               source: dialSvg(shownMeter.used, DIAL_COLORS[shownMeter.state], isDimmed),
@@ -371,7 +513,7 @@ export const register: Register = on => {
             }}
           />
         ) : null}
-        {shownMeter ? <Text dimColor>{` · ${shownMeter.detail}`}</Text> : null}
+        {shownMeter && showDetail ? <Text dimColor>{` · ${shownMeter.detail}`}</Text> : null}
       </Box>
     )
   })

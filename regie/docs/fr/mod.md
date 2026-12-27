@@ -49,7 +49,9 @@ c'est pourquoi le système est interrogé par PowerShell. Le texte de descriptio
 `/regie` sont fixés au démarrage de la session, dans la langue d'alors.
 
 Le cadran est dessiné par `dictee-button` avec les textes que lui donne `$.regie.view()` (`detail`,
-`label`) : il n'a aucun texte de la Régie à lui.
+`label`) : il n'a aucun texte de la Régie à lui. Quand le mod `gauge` met ses jauges sur la même rangée et que
+la rangée est trop étroite pour elles, `dictee-button` retire d'abord le texte de droite (`detail`) ; le
+cadran, `−`, le score et `+` restent toujours.
 
 ## Le texte du compteur
 

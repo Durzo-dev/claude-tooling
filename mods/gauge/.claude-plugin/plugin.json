@@ -1,0 +1,6 @@
+{
+  "name": "gauge",
+  "version": "0.1.0",
+  "description": "Gives the figures of three gauges before a message is sent (context fill, 5-hour quota, weekly quota) as $.gauge, for the dictee-button mod to draw on its row, in English or French",
+  "types": "./types/index.d.ts"
+}
