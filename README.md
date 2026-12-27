@@ -1,7 +1,9 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero.en.dark.png">
-    <img src="docs/readme/hero.en.light.png" alt="The Code tab of Claude with the mods: a box of points to check on a reply, the subagents band, then the Dictée row with its three gauges and the Régie meter" width="100%">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/hero.en.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/hero.en.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero.en.dark.anim.png">
+    <img src="docs/readme/hero.en.light.anim.png" alt="The Code tab of Claude with the mods: a box of points to check on a reply, the subagents band, then the Dictée row with its three gauges and the Régie meter" width="100%">
   </picture>
 </p>
 
@@ -48,8 +50,10 @@ open beside Claude.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/dictation.en.dark.png">
-    <img src="docs/readme/dictation.en.light.png" alt="The Dictée row while recording: the stop button, the green sound wave, the gauges and the Régie meter" width="100%">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/dictation.en.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/dictation.en.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/dictation.en.dark.anim.png">
+    <img src="docs/readme/dictation.en.light.anim.png" alt="The Dictée row while recording: the stop button, the green sound wave, the gauges and the Régie meter" width="100%">
   </picture>
 </p>
 
@@ -81,8 +85,10 @@ Details: [`regie/`](regie/README.md).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.png">
-    <img src="docs/readme/agents.en.light.png" alt="The agents band: one row per subagent with its state, task, model, last action, time, context bar and tokens" width="100%">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/agents.en.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.anim.png">
+    <img src="docs/readme/agents.en.light.anim.png" alt="The agents band: one row per subagent with its state, task, model, last action, time, context bar and tokens" width="100%">
   </picture>
 </p>
 
@@ -120,8 +126,10 @@ Details: [`mods/highlights/`](mods/highlights/README.md).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/gauges.en.dark.png">
-    <img src="docs/readme/gauges.en.light.png" alt="Three gauges on the Dictée row: Context 82 % in orange, 5 h quota 41 %, Week 18 %" width="100%">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/gauges.en.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/gauges.en.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/gauges.en.dark.anim.png">
+    <img src="docs/readme/gauges.en.light.anim.png" alt="Three gauges on the Dictée row: Context 82 % in orange, 5 h quota 41 %, Week 18 %" width="100%">
   </picture>
 </p>
 
@@ -141,7 +149,8 @@ Three boxes on the Dictée row, always there, each filling from left to right li
 Details: [`mods/gauge/`](mods/gauge/README.md).
 
 <sub>The images above are mock-ups: the mods are drawn only inside the Claude app. Their texts, icons, colours and
-layout come from the mods' code, the figures are an example; `npm run readme-mockups` draws them again.</sub>
+layout come from the mods' code, the figures are an example. They move (animated PNG), and stay still when your system asks for
+less motion; `npm run readme-mockups` draws them again.</sub>
 
 ---
 
@@ -186,8 +195,8 @@ claude-tooling/
 │   ├── highlights/          # the box of points to check
 │   └── gauge/               # the figures of the three gauges
 ├── tests/                   # repository guards: texts in both languages, no private data, README images
-├── tools/                   # readme-mockups.cjs, which draws the images of this page
-└── docs/readme/             # those images, English and French, dark and light
+├── tools/                   # readme-mockups.cjs, which draws the images of this page; apng.cjs, their encoder
+└── docs/readme/             # those images, still and animated, English and French, dark and light
 ```
 
 | Technology | Role |

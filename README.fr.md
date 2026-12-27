@@ -1,7 +1,9 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero.fr.dark.png">
-    <img src="docs/readme/hero.fr.light.png" alt="L'onglet Code de Claude avec les mods : un encart de points à voir sur une réponse, le bandeau des sous-agents, puis la rangée Dictée avec ses trois jauges et le cadran Régie" width="100%">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/hero.fr.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/hero.fr.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero.fr.dark.anim.png">
+    <img src="docs/readme/hero.fr.light.anim.png" alt="L'onglet Code de Claude avec les mods : un encart de points à voir sur une réponse, le bandeau des sous-agents, puis la rangée Dictée avec ses trois jauges et le cadran Régie" width="100%">
   </picture>
 </p>
 
@@ -48,8 +50,10 @@ côté de Claude.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/dictation.fr.dark.png">
-    <img src="docs/readme/dictation.fr.light.png" alt="La rangée Dictée pendant l'enregistrement : le bouton stop, l'onde sonore verte, les jauges et le cadran Régie" width="100%">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/dictation.fr.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/dictation.fr.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/dictation.fr.dark.anim.png">
+    <img src="docs/readme/dictation.fr.light.anim.png" alt="La rangée Dictée pendant l'enregistrement : le bouton stop, l'onde sonore verte, les jauges et le cadran Régie" width="100%">
   </picture>
 </p>
 
@@ -84,8 +88,10 @@ Détails : [`regie/`](regie/README.fr.md).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.png">
-    <img src="docs/readme/agents.fr.light.png" alt="Le bandeau des agents : une ligne par sous-agent avec son état, sa tâche, son modèle, sa dernière action, sa durée, sa barre de contexte et ses tokens" width="100%">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/agents.fr.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.anim.png">
+    <img src="docs/readme/agents.fr.light.anim.png" alt="Le bandeau des agents : une ligne par sous-agent avec son état, sa tâche, son modèle, sa dernière action, sa durée, sa barre de contexte et ses tokens" width="100%">
   </picture>
 </p>
 
@@ -124,8 +130,10 @@ Détails : [`mods/highlights/`](mods/highlights/README.fr.md).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/gauges.fr.dark.png">
-    <img src="docs/readme/gauges.fr.light.png" alt="Trois jauges sur la rangée Dictée : Conversation 82 % en orange, Quota 5 h 41 %, Semaine 18 %" width="100%">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/gauges.fr.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/gauges.fr.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/gauges.fr.dark.anim.png">
+    <img src="docs/readme/gauges.fr.light.anim.png" alt="Trois jauges sur la rangée Dictée : Conversation 82 % en orange, Quota 5 h 41 %, Semaine 18 %" width="100%">
   </picture>
 </p>
 
@@ -145,8 +153,8 @@ Trois cases sur la rangée Dictée, toujours là, qui se remplissent chacune de 
 Détails : [`mods/gauge/`](mods/gauge/README.fr.md).
 
 <sub>Les images de cette page sont des maquettes : les mods ne se dessinent que dans l'application Claude. Leurs textes,
-icônes, couleurs et mise en page viennent du code des mods, les chiffres sont un exemple ; `npm run readme-mockups`
-les redessine.</sub>
+icônes, couleurs et mise en page viennent du code des mods, les chiffres sont un exemple. Elles bougent (PNG animés), et
+restent fixes quand le système demande moins d'animations ; `npm run readme-mockups` les redessine.</sub>
 
 ---
 
@@ -191,8 +199,8 @@ claude-tooling/
 │   ├── highlights/          # l'encart des points à voir
 │   └── gauge/               # les chiffres des trois jauges
 ├── tests/                   # gardes du dépôt : textes dans les deux langues, aucune donnée privée, images du README
-├── tools/                   # readme-mockups.cjs, qui dessine les images de cette page
-└── docs/readme/             # ces images, en anglais et en français, sombres et claires
+├── tools/                   # readme-mockups.cjs, qui dessine les images de cette page ; apng.cjs, leur encodeur
+└── docs/readme/             # ces images, fixes et animées, en anglais et en français, sombres et claires
 ```
 
 | Technologie | Rôle |
