@@ -31,6 +31,7 @@ export const register: Register = on => {
   const regie: Regie = {
     view: () => view(),
     step: async delta => change(stepScore(await currentScore(), delta)),
+    language: async () => language,
   }
 
   on('engine.create', async ($, e, next) => ({ ...(await next(e)), regie }))

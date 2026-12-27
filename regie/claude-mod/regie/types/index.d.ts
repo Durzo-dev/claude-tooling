@@ -23,6 +23,8 @@ export type Regie = {
   view(): Promise<RegieView>
   /** Moves the score one step, within 1 to 10. */
   step(delta: 1 | -1): Promise<RegieView>
+  /** The language of the mod's texts (`/regie lang`, else the Dictée's, else the system's), for the mods that follow it. */
+  language(): Promise<'en' | 'fr'>
 }
 
 declare module 'claude-code' {
