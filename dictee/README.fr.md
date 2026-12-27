@@ -1,0 +1,57 @@
+[English](README.md)
+
+# Dictée
+
+Dictée vocale locale pour Windows, avec une passe de reformulation automatique. Rien ne quitte l'ordinateur.
+
+1. Cliquez sur le bouton « Dictée » au-dessus de la zone de saisie de Claude, ou appuyez sur le raccourci (`Ctrl+Alt+D`), et parlez ; cliquez ou appuyez de nouveau pour terminer.
+2. L'enregistrement est transcrit, puis reformulé : hésitations et redites retirées, texte plus court et plus clair.
+3. Une fenêtre de relecture montre la dictée brute à côté du texte reformulé, que vous pouvez modifier.
+4. Joignez des fichiers si besoin : choisissez-les, déposez-les sur la fenêtre, ou collez une capture d'écran.
+5. Entrée colle les pièces jointes et le texte là où vous écriviez et les envoie. Échap annule.
+
+L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relecture est retenu et corrigé dans les dictées suivantes, et vos textes validés servent d'exemples de style. Tout ce qui est appris est dans `data/learning.json`, que vous pouvez modifier.
+
+## Fichiers
+
+| Chemin | Rôle |
+|---|---|
+| `src/core/` | Logique pure : comparaison de mots, apprentissage, consigne, garde des chiffres et noms de fichiers, découpe audio, suivi de la fenêtre Claude, pièces jointes |
+| `src/engines/` | Reconnaissance vocale (sherpa-onnx, Parakeet), modèle de langage (llama.cpp), collage (PowerShell) |
+| `src/ui/` | Pastille d'état, fenêtre de relecture, jetons de design, textes (`locales/`) |
+| `src/main.mjs` | Déroulé de l'application |
+| `tools/bench.mjs` | Passe des dictées d'exemple dans les moteurs, avec les temps |
+| `tools/autostart.mjs` | Ajoute ou retire le raccourci de démarrage de Windows |
+| `claude-mod/dictee-button/` | Mod Claude Code : le bouton au-dessus de la zone de saisie |
+| `data/` | Vos réglages, le fichier d'apprentissage et l'historique (non versionnés) |
+
+## Installation
+
+`npm install`, puis placer les moteurs, qui ne sont pas versionnés :
+
+- `models/stt/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/` depuis la release `asr-models` de sherpa-onnx ;
+- `engines/llama/` depuis une release `bin-win-vulkan-x64` de llama.cpp ;
+- `models/llm/gemma-4-12b-it-qat-q4_0.gguf` depuis le dépôt Google sur Hugging Face.
+
+## Utilisation
+
+`npm start` lance l'outil dans la zone de notification. `npm test` lance les tests. Les réglages vont dans `data/config.json` (`hotkey`, `autoSend`, `language`, `stt`, `llm`) ; les valeurs par défaut sont dans `src/config.mjs`.
+
+## Le bouton dans Claude
+
+`claude-mod/dictee-button/` est un mod Claude Code : il dessine un bouton « Dictée » au-dessus de la zone de saisie de chaque session de l'onglet Code. Un clic relance l'outil avec `--toggle` ; ce second lancement ne fait que passer la demande à l'instance en cours, puis s'arrête. Claude charge le mod parce que son dossier est nommé dans `CLAUDE_CODE_PLUGIN_DIRS`, dans le bloc `env` de `~/.claude/settings.json`. `CLAUDE_CODE_PLUGIN_DIR_WATCH=1`, dans le même bloc, fait recharger le mod par les sessions ouvertes quand ses fichiers changent ; sans lui, une session garde la version avec laquelle elle a démarré. Le mod contient le chemin de ce dépôt : à changer là si le dépôt déménage.
+
+Sur la même rangée, à droite du bouton, le mod dessine le compteur Régie (score de consommation CPU et GPU de la session, ses deux boutons et ce que le régulateur applique) quand le mod `regie` est chargé lui aussi : il le lit par `$.regie`, que ce mod ajoute. Son cadran est vert quand le régulateur applique le score, orange pendant qu'un nouveau score s'applique, gris quand aucun régulateur ne répond ; il est rempli de la part de toute la machine que la session utilise, et clignote pendant que Claude travaille sur un message. Sans le mod `regie`, la rangée montre le bouton seul.
+
+## Suivre Claude
+
+L'outil publie son état dans `data/state.json` : phase, niveaux récents du micro (0 à 8), un court message dans la langue de l'interface, et la session qui a demandé la dictée (`--owner=<id>` à côté de `--toggle`). Le bouton dans Claude le lit et affiche, à sa droite et seulement dans la session qui a demandé, une onde sonore pendant que vous parlez et le message (écoute, transcription, envoi des pièces jointes, erreurs). Aucune fenêtre ne s'ouvre pour cela ; `"statusWindow": true` dans `data/config.json` ramène une petite fenêtre d'état, dans le coin bas droit de la fenêtre Claude. Avec `"micButton": true` dans `data/config.json`, une tuile micro flottante s'ajoute à la fenêtre de l'application Claude : elle se place à un décalage fixe du coin bas droit de cette fenêtre, sur l'écran où elle se trouve, et ne s'affiche que lorsqu'elle est au premier plan (ou pendant une dictée). Réduisez ou fermez Claude et le bouton disparaît. Faites glisser le bouton pour changer le décalage.
+
+`npm run autostart` ajoute un raccourci de démarrage de Windows (`npm run autostart -- --remove` le retire). L'outil démarre alors à l'ouverture de session et attend, au repos : le modèle vocal et le modèle de langage se chargent au lancement de Claude, et le modèle de langage est libéré à sa fermeture.
+
+## Pièges
+
+- Avec des pièces jointes, le texte est collé d'abord, puis les fichiers, puis l'outil attend (1,5 s plus 0,7 s par fichier) avant d'appuyer sur Entrée : une application plus lente à accepter un fichier peut ne pas envoyer.
+
+- Le modèle de langage reste chargé tant que Claude tourne, même dans la zone de notification, et occupe environ 7 Go de mémoire vidéo.
+- Le collage vise la fenêtre qui avait le focus au début de l'enregistrement.

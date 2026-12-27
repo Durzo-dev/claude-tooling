@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="review.css">
+</head>
+<body>
+<main>
+  <header>
+    <span id="title" data-text="review.title"></span>
+    <span id="timing"></span>
+  </header>
+  <section id="columns">
+    <div class="column">
+      <p class="caption" data-text="review.raw"></p>
+      <div id="raw"></div>
+    </div>
+    <div class="column">
+      <p class="caption" data-text="review.rewritten"></p>
+      <textarea id="rewritten" spellcheck="false"></textarea>
+    </div>
+  </section>
+  <div id="attachments">
+    <button id="attach" data-text="review.attach"></button>
+    <span id="attach-hint" class="note" data-text="review.attachHint"></span>
+  </div>
+  <p id="known" class="note" data-text="review.known" hidden></p>
+  <p id="warning" class="note warning" hidden></p>
+  <footer>
+    <div class="group">
+      <button id="cancel" data-text="review.cancel"></button>
+      <button id="keep-raw" data-text="review.keepRaw"></button>
+      <button id="retry" data-text="review.retry"></button>
+    </div>
+    <div class="group">
+      <span id="hint" class="note" data-text="review.hint"></span>
+      <button id="validate" class="primary"></button>
+    </div>
+  </footer>
+</main>
+<script src="review.js"></script>
+</body>
+</html>

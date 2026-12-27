@@ -1,0 +1,57 @@
+[Français](README.fr.md)
+
+# Dictée
+
+Local voice dictation for Windows with an automatic rewriting pass. Nothing leaves the computer.
+
+1. Click the "Dictée" button above the prompt in Claude, or press the hotkey (`Ctrl+Alt+D`), and speak; click or press again to finish.
+2. The recording is transcribed, then rewritten: hesitations and repetitions removed, text made shorter and clearer.
+3. A review window shows the raw dictation next to the rewritten text, which you can edit.
+4. Optionally attach files: pick them, drop them on the window, or paste a screenshot.
+5. Enter pastes the attachments and the text where you were typing and sends them. Esc cancels.
+
+The tool learns from your edits: a word you correct in the review window is remembered and fixed in later dictations, and your validated texts serve as style examples. Everything learned is in `data/learning.json`, which you can edit.
+
+## Files
+
+| Path | Role |
+|---|---|
+| `src/core/` | Pure logic: word diff, learning store, prompt, guard for numbers and file names, audio splitting, following the Claude window, attachments |
+| `src/engines/` | Speech recognition (sherpa-onnx, Parakeet), language model (llama.cpp), paste helper (PowerShell) |
+| `src/ui/` | Status pill, review window, design tokens, texts (`locales/`) |
+| `src/main.mjs` | Application flow |
+| `tools/bench.mjs` | Runs sample dictations through the engines with timings |
+| `tools/autostart.mjs` | Adds or removes the Windows startup shortcut |
+| `claude-mod/dictee-button/` | Claude Code mod: the button above the prompt |
+| `data/` | Your settings, learning file and history (not versioned) |
+
+## Setup
+
+`npm install`, then place the engines, which are not versioned:
+
+- `models/stt/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/` from the sherpa-onnx `asr-models` release;
+- `engines/llama/` from a llama.cpp `bin-win-vulkan-x64` release;
+- `models/llm/gemma-4-12b-it-qat-q4_0.gguf` from the Google repository on Hugging Face.
+
+## Use
+
+`npm start` runs the tool in the notification area. `npm test` runs the tests. Settings go in `data/config.json` (`hotkey`, `autoSend`, `language`, `stt`, `llm`); the defaults are in `src/config.mjs`.
+
+## The button inside Claude
+
+`claude-mod/dictee-button/` is a Claude Code mod: it draws a "Dictée" button above the prompt of every session of the Code tab. A click starts the tool again with `--toggle`; that second start only hands the request to the running instance and exits. Claude loads the mod because its folder is named in `CLAUDE_CODE_PLUGIN_DIRS`, in the `env` block of `~/.claude/settings.json`. `CLAUDE_CODE_PLUGIN_DIR_WATCH=1`, in the same block, makes open sessions reload the mod when its files change; without it a session keeps the version it started with. The mod holds the path of this repository: change it there if the repository moves.
+
+On the same row, right of the button, the mod draws the Régie meter (score of the session's CPU and GPU use, its two buttons and what the regulator applied) when the `regie` mod is loaded too: it reads it through `$.regie`, which that mod adds. Its dial is green when the regulator applies the score, orange while a new score is being applied, gray when no regulator answers; it is filled with the share of the whole machine the session uses, and blinks while Claude works on a turn. Without the `regie` mod, the row shows the button alone.
+
+## Following Claude
+
+The tool publishes its state in `data/state.json`: phase, recent microphone levels (0 to 8), a short message in the interface language, and the session that asked for the dictation (`--owner=<id>` beside `--toggle`). The button inside Claude reads it and shows, to its right and only in the session that asked, a sound wave while you speak and the message (listening, transcription, attachments being sent, errors). No window is opened for that; `"statusWindow": true` in `data/config.json` brings back a small status window, in the bottom right corner of the Claude window. With `"micButton": true` in `data/config.json`, a floating microphone tile is added to the Claude desktop window: it sits at a fixed offset from the bottom right corner of that window, on whatever screen it is, and shows only while that window is in front (or while a dictation is under way). Minimize or close Claude and the button disappears. Drag the button to change the offset.
+
+`npm run autostart` adds a Windows startup shortcut (`npm run autostart -- --remove` removes it). The tool then starts at logon and waits, idle: the speech model and the language model load when Claude starts, and the language model is released when Claude is closed.
+
+## Pitfalls
+
+- With attachments, the text is pasted first, then the files, then the tool waits (1.5 s plus 0.7 s per file) before it presses Enter: an application that takes longer to accept a file may not send.
+
+- The language model stays loaded while Claude runs, even in the notification area, and holds about 7 GB of video memory.
+- The paste step targets the window that had the focus when the recording started.
