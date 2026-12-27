@@ -1,11 +1,12 @@
-# The rules of each tool's own folder, written from the root. A pattern with
-# no inner slash matches at any depth below its folder, hence the "**/".
+# The rules of each tool's own folder, written from the root. Dependencies are
+# ignored at any depth ("**/"); engines, models and data only at the top of their
+# tool's folder: dictee/src/engines/ is source code.
 
 # Dictée: dependencies, engines, models and user data stay out of the repository.
 dictee/**/node_modules/
-dictee/**/engines/
-dictee/**/models/
-dictee/**/data/
+dictee/engines/
+dictee/models/
+dictee/data/
 dictee/claude-mod/*/.claude-plugin/types/
 dictee/claude-mod/*/tsconfig.json
 
@@ -13,4 +14,4 @@ dictee/claude-mod/*/tsconfig.json
 regie/regulator/bin/
 regie/claude-mod/*/.claude-plugin/types/
 regie/claude-mod/*/tsconfig.json
-regie/**/data/
+regie/data/
