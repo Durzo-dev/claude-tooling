@@ -1,0 +1,16 @@
+# The rules of each tool's own folder, written from the root. A pattern with
+# no inner slash matches at any depth below its folder, hence the "**/".
+
+# Dictée: dependencies, engines, models and user data stay out of the repository.
+dictee/**/node_modules/
+dictee/**/engines/
+dictee/**/models/
+dictee/**/data/
+dictee/claude-mod/*/.claude-plugin/types/
+dictee/claude-mod/*/tsconfig.json
+
+# Régie: the built regulator and its data stay out of the repository.
+regie/regulator/bin/
+regie/claude-mod/*/.claude-plugin/types/
+regie/claude-mod/*/tsconfig.json
+regie/**/data/
