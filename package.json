@@ -1,0 +1,11 @@
+{
+  "name": "claude-tooling",
+  "version": "0.1.0",
+  "description": "Local tools around the Code tab of the Claude app on Windows: Dictée (voice dictation) and Régie (resource regulator)",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\" && npm --prefix dictee test"
+  }
+}

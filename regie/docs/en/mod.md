@@ -1,0 +1,92 @@
+[Français](../fr/mod.md)
+
+# Claude Code mod "regie"
+
+Gives each conversation of the Code tab a score from 1 to 10 (5 by default) that the regulator
+(`regulator/`, see [regulator.md](regulator.md)) turns into a CPU cap and GPU pauses. The meter itself is
+drawn by the `dictee-button` mod (the `dictee/` folder of the same repository), on the row of its button:
+this mod has no row of its own.
+
+## Role
+
+- When a session starts: reads `CLAUDE_CODE_SESSION_ID` and `CLAUDE_PID` (`$.process.hookEnv()`) and runs
+  `regie.exe set <session> <process> <score>`. The score is kept in `$.state` (`regie.score`), so per
+  conversation, and survives a reload of the mod.
+- Every second: reads the regulator's `status.json` again (the folder is given by `regie.exe home`). If the
+  regulator no longer answers or has let the conversation go, it asks for the folder again and runs `set`
+  again (at most every 5 s).
+- Adds `$.regie` to the engine interface: `view()` (score, text, state `applied` / `pending` / `absent`
+  that colors the dial, share of the machine in use `used` that fills it, `label`: the dial's alternative
+  text) and `step(+1 | -1)`. Contract in `types/index.d.ts`.
+- The `/regie` command: with no argument it shows the score and what is applied; `/regie 7` changes the
+  score; `/regie lang en|fr|auto` sets the language. It also runs while a turn is under way.
+
+## Files
+
+| File | Role |
+|---|---|
+| `claude-mod/regie/hooks/register.ts` | The hooks: start, reading the status, language, `$.regie`, `/regie`. |
+| `claude-mod/regie/hooks/view.ts` | Pure functions: reading `status.json`, the meter's text, the score's bounds. |
+| `claude-mod/regie/hooks/i18n.ts` | Choice of the language and the translate function (an unknown key throws). |
+| `claude-mod/regie/hooks/locales/en.ts`, `fr.ts` | Every visible text, one file per language, same keys. |
+| `claude-mod/regie/types/index.d.ts` | Contract of `$.regie` and of the `regie.score` state. |
+| `claude-mod/regie/tests/regie.test.ts` | The mod's tests (`claude plugin test`). |
+| `../tests/regie-texts.test.mjs` (repository root) | Guard test for the texts: same keys in both languages, no text written in the code. |
+
+## Language
+
+The texts of the meter, of the messages and of `/regie` are in English or French. The language is, in order:
+
+1. the one set by `/regie lang en` or `/regie lang fr`, kept in `$.store` (key `language`);
+2. the one the Dictée keeps (`dictee/data/language.txt`, written by the Dictée's language menu), read again
+   every second: one setting for both tools as long as `/regie lang` has chosen nothing;
+3. the system language (`Get-UICulture`, asked once), when it is one of the two;
+4. English.
+
+`/regie lang auto` forgets the choice made with `/regie lang`. A mod has no DOM and no access to the app's
+language, which is why the system is asked through PowerShell. The description and the argument hint of
+`/regie` are fixed when the session starts, in the language of that moment.
+
+The dial is drawn by `dictee-button` with the texts `$.regie.view()` gives it (`detail`, `label`): it has no
+Régie text of its own.
+
+## The meter's text
+
+It says only what the regulator did: "50% max" (own cap), "32% allocated" (share of the shared budget,
+under the own cap), "no cap" (score 10 alone), followed by "· GPU slowed" when one of its processes is
+frozen at intervals. Before the regulator has applied the score: "applying…"; with no regulator answering
+for 5 s: "regulator absent". In French: "50 % max", "32 % alloués", "sans plafond", "GPU ralenti",
+"réglage…", "régulateur absent".
+
+## Install
+
+The mod's folder goes in `CLAUDE_CODE_PLUGIN_DIRS` (the `env` block of `~/.claude/settings.json`), next to
+the one of `dictee-button`, separated by `;`. `regulator\build.ps1` must have built
+`regulator\bin\regie.exe`: the mod finds it from its own folder (`$.plugin.root`, two levels up), with no
+fixed path.
+
+## Extend
+
+- A new text: a key in `en.ts` and in `fr.ts`, called by `t('key')`; never a text in the code.
+- A new language: a file in `locales/`, its code in `LANGUAGES` and `TEXTS` (`i18n.ts`), and in the guard test.
+- A new value of the meter: a field of `RegieView` (`types/index.d.ts`), computed in `viewOf`.
+
+## Test
+
+From the Régie folder:
+
+```
+claude plugin validate claude-mod\regie
+claude plugin test claude-mod\regie
+```
+
+From the repository root, `node --test tests/regie-texts.test.mjs` runs the guard test for the texts (`npm test` runs everything except the mods' own tests, which only `claude plugin test` runs).
+
+## Pitfalls
+
+- The validator refuses to keep `$` in a variable: the functions of `$.regie` are created in the start hook
+  and keep its `$` in a closure.
+- `dictee-button` reads `$.regie` inside a `try`: without this mod the call fails and the row shows the
+  button alone.
+- A mod test that starts a session must answer `store.get`, `fs.read` and `process.run` (including the
+  `powershell` command that asks for the system language).
