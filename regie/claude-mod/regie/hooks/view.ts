@@ -10,6 +10,17 @@ export const DEFAULT_SCORE = 5
 /** A status older than this means no regulator runs. */
 export const STALE_MS = 5000
 
+/**
+ * The regulator, from this mod's own folder (`$.plugin.root`): the mod sits in
+ * `claude-mod/regie` of the Régie folder, beside `regulator/bin/regie.exe`.
+ */
+export function regulatorPath(pluginRoot: string): string {
+  const separator = pluginRoot.includes('\\') ? '\\' : '/'
+  const parts = pluginRoot.replace(/[\\/]+$/, '').split(/[\\/]/)
+
+  return [...parts.slice(0, -2), 'regulator', 'bin', 'regie.exe'].join(separator)
+}
+
 /** One conversation in the regulator's status.json. */
 export type Entry = { score: number; cap: number; ownCap: number; active: boolean; cpu: number; gpuPaused: number }
 export type Status = { updatedMs: number; sessions: Record<string, Entry> }

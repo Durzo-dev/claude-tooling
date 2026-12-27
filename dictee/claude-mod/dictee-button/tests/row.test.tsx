@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { dialGlyph, dialSvg, MICROPHONE_BLACK, MICROPHONE_ROOM, MICROPHONE_WHITE, microphoneSvg } from '../hooks/register'
+import { dialGlyph, dialSvg, MICROPHONE_BLACK, MICROPHONE_ROOM, MICROPHONE_WHITE, microphoneSvg, toolPaths } from '../hooks/register'
 
 const ROW = {
   plugin: 'dictee-button',
@@ -134,4 +134,34 @@ test('the microphone is a plain outline at rest and follows the voice while reco
   expect(opacity(loud, 'fill-opacity')).toBe(1)
   expect(opacity(microphoneSvg(4, true), 'fill-opacity')).toBe(0.5)
   expect(opacity(microphoneSvg(99, true), 'fill-opacity')).toBe(1)
+})
+
+test('the tool is found from the mod folder, wherever the tool is put', () => {
+  expect(toolPaths('D:\\tools\\dictee\\claude-mod\\dictee-button')).toEqual({
+    root: 'D:\\tools\\dictee',
+    electron: 'D:\\tools\\dictee\\node_modules\\electron\\dist\\electron.exe',
+    stateFile: 'D:\\tools\\dictee\\data\\state.json',
+  })
+  // A trailing separator changes nothing; a POSIX path keeps its own separator.
+  expect(toolPaths('D:\\tools\\dictee\\claude-mod\\dictee-button\\').root).toBe('D:\\tools\\dictee')
+  expect(toolPaths('/home/me/dictee/claude-mod/dictee-button').stateFile).toBe('/home/me/dictee/data/state.json')
+})
+
+test('the button starts the tool of the folder the mod was loaded from', async ($, on) => {
+  const runs: string[][] = []
+  on('state.get', stored(null))
+  on('process.run', (_, e) => {
+    runs.push(e.argv)
+    return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+
+  const ui = await $.ui.mount(ROW)
+  await ui.press({ key: 'dictate' })
+  await ui.unmount()
+
+  // The mod is loaded from this folder, the one above tests/: the tool is the folder holding it.
+  const modFolder = String((import.meta as { dir?: string }).dir).replace(/[\\/]tests$/, '')
+  const expected = toolPaths(modFolder)
+  expect(runs).toEqual([[expected.electron, expected.root, '--toggle', '--owner=']])
+  expect(expected.root).not.toMatch(/claude-mod|dictee-button/)
 })

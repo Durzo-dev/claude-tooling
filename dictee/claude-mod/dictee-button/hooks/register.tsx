@@ -7,9 +7,6 @@ import type { Meter, Phase, Status } from '../types'
 // request on to that instance and exits. The tool publishes its phase, the recent
 // microphone levels, a short message already in the user's language, and which session
 // asked for the dictation, in a state file.
-const DICTEE_ROOT = 'C:\\path\\to\\Dictee'
-const ELECTRON = `${DICTEE_ROOT}\\node_modules\\electron\\dist\\electron.exe`
-const STATE_FILE = `${DICTEE_ROOT}\\data\\state.json`
 const POLL_MS = 150
 const MAX_LEVEL = 8
 
@@ -123,6 +120,22 @@ export function dialGlyph(used: number): string {
   return DIAL_GLYPHS[Math.round((Math.max(0, Math.min(100, used)) / 100) * 4)] ?? DIAL_GLYPHS[0]
 }
 
+/**
+ * Where the tool is, from this mod's own folder (`$.plugin.root`): the mod sits in
+ * `claude-mod/dictee-button` of the tool's folder, so the tool follows wherever it is put.
+ */
+export function toolPaths(pluginRoot: string): { root: string; electron: string; stateFile: string } {
+  const separator = pluginRoot.includes('\\') ? '\\' : '/'
+  const parts = pluginRoot.replace(/[\\/]+$/, '').split(/[\\/]/)
+  const root = parts.slice(0, -2).join(separator)
+
+  return {
+    root,
+    electron: [root, 'node_modules', 'electron', 'dist', 'electron.exe'].join(separator),
+    stateFile: [root, 'data', 'state.json'].join(separator),
+  }
+}
+
 /** Reads a published state; anything malformed is refused. */
 function parseStatus(text: string): Status | null {
   let parsed: unknown
@@ -203,13 +216,14 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     me = await $.session.id()
+    const { stateFile } = toolPaths($.plugin.root)
 
     refresh = async () => {
       let found: Status | null = STOPPED
 
       try {
         // A state that does not parse is a file caught mid-write: the last one is kept.
-        found = parseStatus(await $.fs.read(STATE_FILE))
+        found = parseStatus(await $.fs.read(stateFile))
       } catch {
         // No state file: the tool is not running.
       }
@@ -295,7 +309,8 @@ export const register: Register = on => {
             label={LABELS[current.phase] + ('Svg' in ui ? MICROPHONE_ROOM : '')}
             variant={isRecording ? 'primary' : 'secondary'}
             onPress={async () => {
-              const { exitCode } = await $.process.run([ELECTRON, DICTEE_ROOT, '--toggle', `--owner=${me}`])
+              const { root, electron } = toolPaths($.plugin.root)
+              const { exitCode } = await $.process.run([electron, root, '--toggle', `--owner=${me}`])
 
               if (exitCode !== 0) {
                 $.ui.toast('Dictée did not answer')

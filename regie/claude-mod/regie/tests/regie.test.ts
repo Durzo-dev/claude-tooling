@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { parseScoreArgument, parseStatus, stepScore, viewOf } from '../hooks/view'
+import { parseScoreArgument, parseStatus, regulatorPath, stepScore, viewOf } from '../hooks/view'
 
 const NOW = Date.parse('2026-12-07T13:00:00Z')
 const fresh = (sessions: Record<string, unknown>) => JSON.stringify({ updated: '2026-12-07T12:59:59.500Z', sessions })
@@ -53,9 +53,11 @@ test('the score stays from 1 to 10', () => {
 
 test('the conversation is given to the regulator at 5, then at the score asked', async ($, on) => {
   const calls: string[] = []
+  const programs = new Set<string>()
   on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
   on('process.run', (_, e) => {
     calls.push(e.argv.slice(1).join(' '))
+    programs.add(e.argv[0] ?? '')
     return ran(e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n')
   })
   on('fs.read', () => {
@@ -66,6 +68,9 @@ test('the conversation is given to the regulator at 5, then at the score asked',
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   expect(calls).toEqual(['home', 'set conv-1 4242 5'])
+  // The regulator of the folder the mod was loaded from (the one above tests/), never a fixed path.
+  const modFolder = String((import.meta as { dir?: string }).dir).replace(/[\\/]tests$/, '')
+  expect([...programs]).toEqual([regulatorPath(modFolder)])
 
   const { text } = await $.command.run(typed('7'))
   expect(calls.at(-1)).toBe('set conv-1 4242 7')
@@ -85,3 +90,10 @@ test('/regie refuses a bad score without asking the regulator', async ($, on) =>
   expect(runs).toBe(0)
 })
 
+
+test('the regulator is found from the mod folder, wherever the Régie is put', () => {
+  expect(regulatorPath('D:\\tools\\regie\\claude-mod\\regie')).toBe('D:\\tools\\regie\\regulator\\bin\\regie.exe')
+  // A trailing separator changes nothing; a POSIX path keeps its own separator.
+  expect(regulatorPath('D:\\tools\\regie\\claude-mod\\regie\\')).toBe('D:\\tools\\regie\\regulator\\bin\\regie.exe')
+  expect(regulatorPath('/opt/regie/claude-mod/regie')).toBe('/opt/regie/regulator/bin/regie.exe')
+})

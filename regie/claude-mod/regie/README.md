@@ -2,7 +2,7 @@
 
 Donne à chaque conversation de l'onglet Code un score de 1 à 10 (5 par défaut) que le régulateur
 (`regulator/`) transforme en plafond CPU et en pauses GPU. Le compteur lui-même est dessiné par le mod
-`dictee-button` (dépôt Dictée), sur la rangée de son bouton : ce mod-ci n'a pas de rangée à lui.
+`dictee-button` (dossier `dictee/` du même dépôt), sur la rangée de son bouton : ce mod-ci n'a pas de rangée à lui.
 
 ## Rôle
 
@@ -37,7 +37,8 @@ quand un de ses processus est gelé par intervalles. Avant que le régulateur ai
 
 Le dossier du mod va dans `CLAUDE_CODE_PLUGIN_DIRS` (bloc `env` de `~/.claude/settings.json`), à côté
 de celui de `dictee-button`, séparé par `;`. `regulator\build.ps1` doit avoir construit
-`regulator\bin\regie.exe` : le mod en tient le chemin en dur.
+`regulator\bin\regie.exe` : le mod le trouve depuis son propre dossier (`$.plugin.root`, deux niveaux
+au-dessus), sans chemin en dur.
 
 ## Tester
 

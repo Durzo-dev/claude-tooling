@@ -2,13 +2,12 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Regie, RegieView } from '../types'
-import { DEFAULT_SCORE, parseScoreArgument, parseStatus, stepScore, STALE_MS, viewOf } from './view'
+import { DEFAULT_SCORE, parseScoreArgument, parseStatus, regulatorPath, stepScore, STALE_MS, viewOf } from './view'
 import type { Status } from './view'
 
 // The regulator (regie.exe) holds every decision: it validates the score,
 // caps and shares the CPU, pauses GPU-heavy work. This mod gives it the
 // conversation's score and reads back what it applied, from its status file.
-const REGIE_EXE = 'C:\\path\\to\\Regie\\regulator\\bin\\regie.exe'
 const POLL_MS = 1000
 
 const score = atom({ plugin: 'regie', key: 'score' } as const, DEFAULT_SCORE)
@@ -28,6 +27,7 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
+    const regieExe = regulatorPath($.plugin.root)
     const env = await $.process.hookEnv()
     const sessionId = env.CLAUDE_CODE_SESSION_ID ?? ''
     const sessionPid = env.CLAUDE_PID ?? ''
@@ -41,7 +41,7 @@ export const register: Register = on => {
       }
 
       lastSetMs = Date.now()
-      const { exitCode, stderr } = await $.process.run([REGIE_EXE, 'set', sessionId, sessionPid, String(value)])
+      const { exitCode, stderr } = await $.process.run([regieExe, 'set', sessionId, sessionPid, String(value)])
 
       return exitCode === 0 ? null : stderr.trim() || `regie.exe a répondu ${exitCode}`
     }
@@ -62,7 +62,7 @@ export const register: Register = on => {
 
     // Where the regulator writes its status; asked again whenever it does not answer.
     const findStatus = async (): Promise<string | null> => {
-      const home = await $.process.run([REGIE_EXE, 'home'])
+      const home = await $.process.run([regieExe, 'home'])
 
       return home.exitCode === 0 ? `${home.stdout.trim()}\\status.json` : null
     }
