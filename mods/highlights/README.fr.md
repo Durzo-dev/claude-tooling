@@ -40,7 +40,7 @@ Règles des mots :
 - La casse est ignorée ; une espace dans une expression accepte n'importe quelle suite d'espaces.
 - Un mot ne compte qu'entier : `error` ne correspond pas à `terror`, `error_code` ni `src/error.ts`. La ponctuation et le trait d'union sont des frontières (`error:`, `(error)`, `non-error` correspondent).
 - Les accents sont des lettres (`échec` ne correspond pas à `échecté`).
-- Aucun pluriel n'est deviné : `errors` ne correspond pas à `error` sauf si `errors` est listé aussi. Le fichier liste les pluriels de `échec`, `erreur`, `error`, `régression`, `regression`. Ajoutez les formes voulues (par exemple `échoué`, `échouent`, `failure`).
+- Aucun pluriel n'est deviné : `errors` ne correspond pas à `error` sauf si `errors` est listé aussi. Le fichier liste les pluriels de `échec`, `erreur`, `error`, `régression`, `regression`, et les quatre formes de `échoué`. Ajoutez les formes voulues (par exemple `échouent`, `failure`).
 
 ## Déroulé
 

@@ -40,7 +40,7 @@ Rules for the words:
 - Case is ignored; spaces inside a phrase match any run of spaces.
 - A word matches as a whole word only: `error` does not match `terror`, `error_code` or `src/error.ts`. Punctuation and hyphens are boundaries (`error:`, `(error)`, `non-error` match).
 - Accents are letters (`échec` does not match `échecté`).
-- No plural is guessed: `errors` does not match `error` unless `errors` is listed too. The file lists the plurals of `échec`, `erreur`, `error`, `régression`, `regression`. Add the forms you want (for instance `échoué`, `échouent`, `failure`).
+- No plural is guessed: `errors` does not match `error` unless `errors` is listed too. The file lists the plurals of `échec`, `erreur`, `error`, `régression`, `regression`, and the four forms of `échoué`. Add the forms you want (for instance `échouent`, `failure`).
 
 ## How it runs
 

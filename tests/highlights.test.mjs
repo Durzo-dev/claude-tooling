@@ -16,7 +16,7 @@ const matcher = compileWords(WORDS);
 const find = (text) => findHighlights(text, matcher);
 
 // The words of the specification, whatever else the file lists.
-const REQUIRED = ['échec', 'échoue', 'failed', 'non vérifié', 'pas vérifié', 'not verified', 'mis de côté', 'mise de côté', 'set aside', 'erreur', 'error', 'régression', 'regression', 'à valider', 'question pour toi'];
+const REQUIRED = ['échec', 'échoue', 'échoué', 'échouée', 'échoués', 'échouées', 'failed', 'non vérifié', 'pas vérifié', 'not verified', 'mis de côté', 'mise de côté', 'set aside', 'erreur', 'error', 'régression', 'regression', 'à valider', 'question pour toi'];
 
 /** A block of at least MIN_LINES lines holding `body` (one or more lines) among plain lines. */
 let counter = 0;
@@ -44,6 +44,17 @@ test('each listed word is spotted in a long block, and its sentence turns bold',
     assert.ok(found.text.includes(`**${sentence}**`), word);
     assert.equal(found.more, 0);
   }
+});
+
+test('the past participle of échouer is spotted in each of its forms, the accent kept apart from échoue', () => {
+  const sentences = ['Le build a échoué sur Windows.', 'La copie est échouée.', 'Deux essais échoués hier.', 'Les mesures échouées sont refaites.', 'Le test échoue encore.'];
+
+  for (const sentence of sentences) {
+    assert.deepEqual(find(long('Intro line.', sentence)).items, [sentence], sentence);
+  }
+
+  assert.deepEqual(findHighlights(long('Le build a échoué.'), compileWords(['échoue'])).items, []);
+  assert.deepEqual(find(long('Il faut échouer vite.')).items, []);
 });
 
 test('case and several spaces do not matter, a listed phrase is one unit', () => {
