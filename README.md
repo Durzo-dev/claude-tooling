@@ -1,20 +1,151 @@
-[Français](README.fr.md)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero.en.dark.png">
+    <img src="docs/readme/hero.en.light.png" alt="The Code tab of Claude with the mods: a box of points to check on a reply, the subagents band, then the Dictée row with its three gauges and the Régie meter" width="100%">
+  </picture>
+</p>
 
-# claude-tooling
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-11-0078d6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 11">
+  <img src="https://img.shields.io/badge/Claude_Code-mods-d97757?style=for-the-badge&logo=claude&logoColor=white" alt="Claude Code mods">
+  <img src="https://img.shields.io/badge/Electron-45-47848f?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 45">
+  <img src="https://img.shields.io/badge/100%25-local-3fb950?style=for-the-badge" alt="100% local">
+  <img src="https://img.shields.io/badge/license-MIT-2f3a63?style=for-the-badge" alt="MIT license">
+</p>
 
-Local tools around the Code tab of the Claude app, for Windows. Nothing leaves the computer.
+<p align="center">
+  <a href="#-dictée">Dictée</a> ·
+  <a href="#-régie">Régie</a> ·
+  <a href="#-agents">Agents</a> ·
+  <a href="#-highlights">Highlights</a> ·
+  <a href="#-gauge">Gauge</a> ·
+  <a href="#-install">Install</a> ·
+  <a href="#-under-the-hood">Under the hood</a>
+</p>
 
-| Tool | What it does | Folder |
-|---|---|---|
-| Dictée | Local voice dictation with an automatic rewriting pass and a review window; a "Dictée" button above the prompt in Claude. | [`dictee/`](dictee/README.md) |
-| Régie | A resource regulator: a score from 1 to 10 per conversation, turned into CPU caps and GPU pauses, with a meter above the prompt. | [`regie/`](regie/README.md) |
-| Agents | A band above the prompt that follows the session's subagents: state, task, model, last action, time and context fill. | [`mods/agents/`](mods/agents/README.md) |
-| Highlights | On a long reply, a box at the top lists up to 5 sentences worth a look (failures, unverified work, open questions) and those sentences are bold in the text. | [`mods/highlights/`](mods/highlights/README.md) |
-| Gauge | Three gauges before a message is sent, on the row of the Dictée button: the context fill, the 5-hour quota and the weekly quota. | [`mods/gauge/`](mods/gauge/README.md) |
+<p align="center">🇫🇷 <a href="README.fr.md">Version française</a></p>
 
-Each tool has a Claude Code mod (`claude-mod/`; Agents, Highlights and Gauge are such mods) that draws its part of the interface in the Code tab.
+> **Local tools around the Code tab of the Claude app, on Windows.** Speak instead of typing, keep the PC usable
+> while Claude builds, see what the subagents are doing, never miss the sentence that matters in a long reply,
+> and know how full the conversation and the quotas are. Nothing leaves the computer.
 
-## Install
+## ✦ At a glance
+
+|  |  |
+| --- | --- |
+| 🎤 **[Dictée](#-dictée)** | Local voice dictation: the voice is transcribed, a local language model removes the hesitations, you review, Enter sends it to Claude. |
+| 🚦 **[Régie](#-régie)** | A score from 1 to 10 per conversation, turned into CPU caps and GPU pauses for everything it starts: builds, tests, emulators, 3D renders. |
+| 🤖 **[Agents](#-agents)** | A band above the prompt that follows the subagents: state, task, model, last action, time, context fill. |
+| 🔎 **[Highlights](#-highlights)** | On a long reply, a box lists the sentences worth a look (a failure, unverified work, a question) and puts them in bold. |
+| 📊 **[Gauge](#-gauge)** | Three boxes that fill up like gauges: the conversation, the 5-hour quota and the weekly quota. |
+
+Each tool comes with a **Claude Code mod** that draws its part of the interface in the Code tab: nothing to
+open beside Claude.
+
+---
+
+## 🎤 Dictée
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/dictation.en.dark.png">
+    <img src="docs/readme/dictation.en.light.png" alt="The Dictée row while recording: the stop button, the green sound wave, the gauges and the Régie meter" width="100%">
+  </picture>
+</p>
+
+A **Dictée** button above the prompt starts and stops the microphone; the sound wave shows that it hears you.
+
+- **Two passes, both local**: the voice is transcribed by Parakeet TDT on the processor, then Gemma, through
+  llama.cpp on the graphics card, removes the hesitations and repetitions and makes it shorter.
+- **A review window** shows the raw text beside the rewritten one, which you can edit; Enter pastes it into
+  Claude and sends it, attachments included.
+- **It learns from your corrections**: a short replacement becomes a glossary entry for the next dictations.
+- **Figures are guarded**: a number, file name or identifier said aloud but missing from the rewritten text is
+  flagged in red.
+
+Details: [`dictee/`](dictee/README.md).
+
+## 🚦 Régie
+
+A dial from 1 to 10 next to the Dictée button, for each conversation: at 10 it runs free, lower it and every
+process the conversation starts on the PC (and those of its subagents) gets less of the machine.
+
+- **CPU caps and weights** through Windows Job Objects, changed while the processes run.
+- **GPU pauses** for renders and emulators, which a CPU cap does not slow.
+- **A shared budget**: when several conversations work at once, their scores share the machine.
+- **`/regie 1-10`** sets the score from the prompt, `/regie lang` its language.
+
+Details: [`regie/`](regie/README.md).
+
+## 🤖 Agents
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.png">
+    <img src="docs/readme/agents.en.light.png" alt="The agents band: one row per subagent with its state, task, model, last action, time, context bar and tokens" width="100%">
+  </picture>
+</p>
+
+While a subagent runs, a band above the prompt gives it a row, and the band is gone a minute after the last
+one ends.
+
+- **What it is doing**: its task, its model in short, and its last action (the tool and the file).
+- **How long and how full**: the time it has run, and its context fill as a bar that turns orange at 70 % and
+  red at 90 %, with its tokens.
+- **No made-up progress**: Claude Code gives no "percent done" for an agent, so the band shows none.
+- **Four rows at most**, running agents first, then "+ 2 other agents".
+
+Details: [`mods/agents/`](mods/agents/README.md).
+
+## 🔎 Highlights
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/highlights.en.dark.png">
+    <img src="docs/readme/highlights.en.light.png" alt="A long reply with a box of two points to check above it, and those two sentences in bold in the text" width="100%">
+  </picture>
+</p>
+
+A long report hides its one failed test in the fourth paragraph. On a reply of 15 lines or more, a box at the
+top lists the sentences that hold a word worth a look (*failed*, *not verified*, *set aside*, *error*,
+*regression*…), up to five, and those sentences are bold in the text.
+
+- **Deterministic**: a list of words in a file you can edit, in English and French; no model.
+- **Only the drawing changes**: the stored message stays as Claude wrote it. Links, tables, lists and code are
+  left intact.
+
+Details: [`mods/highlights/`](mods/highlights/README.md).
+
+## 📊 Gauge
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/gauges.en.dark.png">
+    <img src="docs/readme/gauges.en.light.png" alt="Three gauges on the Dictée row: Context 82 % in orange, 5 h quota 41 %, Week 18 %" width="100%">
+  </picture>
+</p>
+
+Three boxes on the Dictée row, always there, each filling from left to right like a gauge:
+
+| Box | First line | Second line |
+| --- | --- | --- |
+| Context | how full the conversation is | its tokens, and when Claude summarises it (when the engine says) |
+| 5 h quota | the share of the 5-hour window used | when it resets |
+| Week | the share of the weekly quota used | when it resets |
+
+- **Orange from 80 %**, the time to start a new conversation or to slow down.
+- **Each box takes the room its text needs**; a second line that still does not fit slides by, one way, round
+  and round (cut by "…" when the system asks for less motion).
+- **On a narrow window** the Régie gives up its text first, then the labels go short.
+
+Details: [`mods/gauge/`](mods/gauge/README.md).
+
+<sub>The images above are mock-ups: the mods are drawn only inside the Claude app. Their texts, icons, colours and
+layout come from the mods' code, the figures are an example; `npm run readme-mockups` draws them again.</sub>
+
+---
+
+## 🧰 Install
 
 You need Windows 11, a recent Node.js (24 was used), and the Claude desktop app.
 
@@ -35,13 +166,40 @@ You need Windows 11, a recent Node.js (24 was used), and the Claude desktop app.
    }
    ```
 
-   (replace `<clone>` with the folder you cloned into).
+   (replace `<clone>` with the folder you cloned into). The mods load in the conversations opened afterwards.
 
 5. Start Dictée with `npm start` in `dictee/` (or `npm run autostart` to start it at logon).
 
-`npm test` at the root runs the tests of the repository and of Dictée; each mod's own tests run with `claude plugin test <mod folder>`.
+`npm test` at the root runs the tests of the repository and of Dictée; each mod's own tests run with
+`claude plugin test <mod folder>`.
 
-## Licenses
+## 📂 Under the hood
+
+```
+claude-tooling/
+├── dictee/                  # Dictée: the Electron app (src/), its tests, and its mod
+│   └── claude-mod/dictee-button/   # the button, the sound wave, the gauges and the Régie meter
+├── regie/                   # Régie: the regulator (C#, Job Objects), its mod, its experiments
+│   └── claude-mod/regie/    # the score per conversation, /regie
+├── mods/
+│   ├── agents/              # the subagents band
+│   ├── highlights/          # the box of points to check
+│   └── gauge/               # the figures of the three gauges
+├── tests/                   # repository guards: texts in both languages, no private data, README images
+├── tools/                   # readme-mockups.cjs, which draws the images of this page
+└── docs/readme/             # those images, English and French, dark and light
+```
+
+| Technology | Role |
+|---|---|
+| Claude Code mods (TypeScript) | The parts of the interface drawn in the Code tab |
+| [Electron](https://www.electronjs.org/) 45 | The Dictée app and its review window |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) + Parakeet TDT | Speech recognition, on the processor |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) (Vulkan) + Gemma | The rewriting pass, on the graphics card |
+| C# and Windows Job Objects | The Régie's CPU caps, weights and GPU pauses |
+| `node:test`, `claude plugin test` | Tests, no framework |
+
+## 📄 Licenses
 
 The code of this repository is under the [MIT license](LICENSE).
 
@@ -55,3 +213,7 @@ What the repository does not provide, and that you download yourself, has its ow
 | Gemma (language model, Google) | The Gemma license of the model's version; see the model page, and the license the model file itself links to |
 
 Check the license of each download before you use or redistribute it.
+
+## 👤 Author
+
+**Durzo**, [@Durzo-dev](https://github.com/Durzo-dev)
