@@ -224,6 +224,12 @@ claude-tooling/
 | C# et Job Objects de Windows | Les plafonds, poids et pauses de la Régie |
 | `node:test`, `claude plugin test` | Les tests, sans framework |
 
+## ☕ Soutenir le projet
+
+Si ces outils te sont utiles et que tu veux dire merci, un petit don est toujours apprécié !
+
+[![Faire un don via PayPal](https://img.shields.io/badge/Faire_un_don-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/valentinP34)
+
 ## 📄 Licence
 
 [MIT](LICENSE). Les moteurs et modèles que l'installation télécharge ne font pas partie du dépôt : chacun garde

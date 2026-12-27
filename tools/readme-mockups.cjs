@@ -27,15 +27,19 @@ const MARQUEE_SPEED = 24
 const MARQUEE_GAP = 32
 const MARQUEE_PAUSE = 0.15
 
+// The Code tab's own colours, read on a capture of the real app (dark); light: the same roles in the light theme.
+// page: the conversation; panel: the band above the prompt that holds the mods' rows; input: the prompt box.
 const THEMES = {
   dark: {
-    page: '#1f1e1d', panel: '#262624', row: '#30302e', btn: '#454545', text: '#f5f4ef', text2: '#a6a39b', faint: '#73716b',
-    border: 'rgba(255,255,255,.10)', strong: 'rgba(255,255,255,.20)', fill: 'rgba(255,255,255,.16)',
+    page: '#191919', panel: '#252525', input: '#303030', inputBorder: '#404040', btn: '#454545', send: '#c6613f',
+    text: '#f0f0f0', text2: '#a6a6a6', faint: '#8c8c8c', code: '#2e2e2e',
+    fill: '#515151', cellBorder: '#414141', track: 'rgba(255,255,255,.16)',
     warn: '#e49c06', warnFill: '#b36b004d', warnBorder: '#f2a60099', claude: '#d97757', success: '#3fb950', error: '#f85149',
   },
   light: {
-    page: '#faf9f5', panel: '#ffffff', row: '#f0eee6', btn: '#dedcd3', text: '#141413', text2: '#5e5d59', faint: '#8f8d86',
-    border: 'rgba(20,20,19,.10)', strong: 'rgba(20,20,19,.22)', fill: 'rgba(20,20,19,.12)',
+    page: '#f9f9f7', panel: '#eeeeea', input: '#ffffff', inputBorder: '#d6d6d1', btn: '#dfdfda', send: '#c6613f',
+    text: '#1a1a1a', text2: '#5f5f5b', faint: '#8f8f8a', code: '#e9e9e5',
+    fill: '#d0d0cb', cellBorder: '#c6c6c1', track: 'rgba(0,0,0,.14)',
     warn: '#8a5a00', warnFill: '#f2a60040', warnBorder: '#c98a0099', claude: '#c96442', success: '#1a7f37', error: '#cf222e',
   },
 }
@@ -205,7 +209,11 @@ function reply(t, x) {
   return `<div class="reply"><div class="box"><div class="title">${esc(x.boxTitle(x.items.length))}</div>${items}</div>${x.reply.map((p) => `<p>${inline(p)}</p>`).join('')}</div>`
 }
 
-const prompt = (x) => `<div class="prompt">${esc(x.prompt)}</div>`
+// The prompt box of the Code tab: + on the left, the text, the microphone and the send button on the right.
+const prompt = (t, x) =>
+  `<div class="prompt"><svg width="16" height="16" viewBox="0 0 16 16" stroke="${t.text}" stroke-width="1.6" stroke-linecap="round"><path d="M8 2.5v11M2.5 8h11"/></svg><span class="ph">${esc(x.prompt)}</span>${mic(t.text)}<span class="send"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div>`
+// The band above the prompt, where the mods draw their rows.
+const panel = (...rows) => `<div class="panel">${rows.join('')}</div>`
 
 // The 5-hour quota crosses 80 % while the gauges move: the box turns orange on the way.
 const quotaAt = (s, loop) => Math.round(ramp(s, 78, 81, 0.2 * loop, 0.8 * loop))
@@ -217,25 +225,25 @@ const SCENES = {
     loop: null,
     draw: (t, x, s, slide, loop) => {
       const agents = agentsAt(x, s % 8, 2)
-      return `${reply(t, x)}${band(t, x, agents.rows, 0)}${gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide })}${prompt(x)}`
+      return `${reply(t, x)}${panel(band(t, x, agents.rows, 0), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide }))}${prompt(t, x)}`
     },
   },
   gauges: {
     loop: null,
-    draw: (t, x, s, slide, loop) => gaugeRow(t, x, { s, recording: false, percents: [82, slide === null ? 41 : quotaAt(s, loop), 18], slide }),
+    draw: (t, x, s, slide, loop) => `${panel(gaugeRow(t, x, { s, recording: false, percents: [82, slide === null ? 41 : quotaAt(s, loop), 18], slide }))}${prompt(t, x)}`,
   },
   dictation: {
     loop: 6,
     draw: (t, x, s, slide) => {
       const recording = slide === null || (s >= 1 && s < 5)
-      return gaugeRow(t, x, { s, recording, percents: [82, 41, 18], slide: recording ? null : slide })
+      return `${panel(gaugeRow(t, x, { s, recording, percents: [82, 41, 18], slide: recording ? null : slide }))}${prompt(t, x)}`
     },
   },
   agents: {
     loop: 8,
     draw: (t, x, s) => {
       const { rows, more } = agentsAt(x, s, 4)
-      return band(t, x, rows, more)
+      return `${panel(band(t, x, rows, more), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
     },
   },
   highlights: { loop: undefined, draw: (t, x) => reply(t, x) },
@@ -248,25 +256,27 @@ function page(lang, theme) {
     : ''
   return `<!doctype html><meta charset="utf-8"><style>${font}
 html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/1.45 app,system-ui,"Segoe UI",sans-serif;font-feature-settings:"pnum" 1}
-#shot{width:${WIDTH}px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;background:${t.page}}
-.dim{color:${t.text2}} b{font-weight:600} code{font:12px ui-monospace,Consolas,monospace;background:${t.row};padding:1px 4px;border-radius:4px}
+#shot{width:${WIDTH}px;padding:18px 18px 20px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;background:${t.page}}
+.dim{color:${t.text2}} b{font-weight:600} code{font:12px ui-monospace,Consolas,monospace;background:${t.code};padding:1px 4px;border-radius:4px}
 .reply{padding:4px 6px} .reply p{margin:6px 0;color:${t.text}}
 .box{border:1px solid ${t.warn};border-radius:8px;padding:6px 12px;margin-bottom:8px} .box .title{color:${t.warn};font-weight:600}
-.band{display:flex;flex-direction:column;gap:3px;padding:2px 4px}
+.panel{background:${t.panel};border-radius:16px;padding:6px 12px;display:flex;flex-direction:column;gap:4px}
+.band{display:flex;flex-direction:column;gap:3px;padding:4px 4px 2px}
 .agent{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.bar{flex:0 0 80px;height:4px;border-radius:2px;background:${t.strong};overflow:hidden} .bar i{display:block;height:100%}
+.bar{flex:0 0 80px;height:4px;border-radius:2px;background:${t.track};overflow:hidden} .bar i{display:block;height:100%}
 .dictee{display:flex;align-items:center;gap:10px;height:38px;padding:0 4px}
 .btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 12px;border-radius:6px;background:${t.btn}}
 .btn.on{background:${t.text};color:${t.page}}
 .cells{flex:1 1 0;min-width:0;display:flex;gap:6px;justify-content:center}
-.cell{position:relative;max-width:240px;min-width:0;border:1px solid ${t.strong};border-radius:8px;padding:2px 10px;overflow:hidden}
+.cell{position:relative;max-width:240px;min-width:0;border:1px solid ${t.cellBorder};border-radius:8px;padding:2px 10px;overflow:hidden}
 .cell .fill{position:absolute;left:0;top:0;bottom:0;background:${t.fill}}
 .cell.warn{border-color:${t.warnBorder}} .cell.warn .fill{background:${t.warnFill}} .cell.warn .l1{color:${t.warn}}
 .in{position:relative} .l1{white-space:nowrap} .l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.7px;color:${t.text}}
 .l2.slide{text-overflow:clip} .run{display:inline-block;white-space:nowrap} .copy{display:inline-block}
 .regie{flex:0 0 auto;display:flex;align-items:center;gap:6px}
 .sq{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;border-radius:6px;background:${t.btn}}
-.prompt{border:1px solid ${t.strong};border-radius:12px;padding:12px 14px;color:${t.faint};background:${t.panel}}
+.prompt{display:flex;align-items:center;gap:14px;height:52px;box-sizing:border-box;border:1px solid ${t.inputBorder};border-radius:14px;padding:0 9px 0 16px;background:${t.input}}
+.prompt .ph{flex:1;color:${t.faint}} .send{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:${t.send}}
 </style><body><div id="shot"></div></body>`
 }
 

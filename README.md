@@ -220,6 +220,12 @@ claude-tooling/
 | C# and Windows Job Objects | The Régie's CPU caps, weights and GPU pauses |
 | `node:test`, `claude plugin test` | Tests, no framework |
 
+## ☕ Support
+
+If these tools are useful to you and you want to say thanks, a small donation is always appreciated!
+
+[![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/valentinP34)
+
 ## 📄 License
 
 [MIT](LICENSE). The engines and models the setup downloads are not part of this repository: each keeps its own
