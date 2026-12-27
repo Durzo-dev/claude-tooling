@@ -16,7 +16,7 @@ Three gauges, each with two lines of text, in English or French:
 | 5-hour quota | `Quota 5 h : 41 %` | `remis à zéro à 14 h`, or `remis à zéro lundi à 9 h` on another day |
 | Weekly quota | `Semaine : 18 %` | `lundi à 9 h` (the day and hour of the reset; `remis à zéro à 14 h` if it is today) |
 
-- The context figures are those of `/context` (its breakdown, against the window it measures: a smaller compaction window if there is one); without a breakdown, the status line's.
+- The context figures are those of `/context` (its breakdown, against the window it measures: a smaller compaction window if there is one); without a breakdown, the status line's. The percentage is worked out from the tokens and the window written on the second line (`164k / 200k`, so 82 %), never taken from the engine, so that the two lines cannot contradict each other; it is the engine's own ratio within about a point (the rounding of what is shown).
 - Before the first response of a conversation nothing has been read: the percentage is `—`, not 0.
 - Off a subscription the engine reports no quota: the two quota gauges do not exist, and only the conversation's does.
 - A quota whose reset time has passed shows `—` and "no recent reading" until the engine measures it again.
@@ -76,6 +76,6 @@ claude plugin test mods/gauge    # pure functions, hooks, when the usage is read
 ## Pitfalls
 
 - `rateLimits` is empty off a subscription and before the first response: that is not "0 %", and no quota gauge is made of it.
-- The status line's context percentage (`context.percent`) is against the model's window; `/context` measures against the compaction window, which can be smaller. The mod follows `/context` when it can.
+- The status line's context percentage (`context.percent`) is against the model's window; `/context` measures against the compaction window, which can be smaller. The mod follows `/context` when it can, and shows only a percentage that agrees with the tokens beside it.
 - A reload of the mod erases the module's variables: what must last is in `$.state`.
 - The mod does not measure texts or lay anything out: widths are the drawing's business (`dictee-button`).

@@ -61,15 +61,54 @@ test('the breakdown, which is what /context shows, wins over the status line fig
   expect(cell).toMatchObject({ percent: 40, level: 'normal', detail: '400k / 1M tokens' })
 })
 
-test('levels follow the rounded percentage: 79, 80 and 100 %, and 0 % has no fill', () => {
-  const at = (percent: number) => buildView(snapshotOf({ tokens: 1000, window: 200_000, percent }, []), NOW, en).cells[0]
+test('levels follow the whole percentage: 79, 80 and 100 %, and 0 % has no fill', () => {
+  // A window of 200k tokens: each point is 2000 tokens.
+  const at = (percent: number) => buildView(snapshotOf({ tokens: percent * 2000, window: 200_000, percent }, []), NOW, en).cells[0]
 
   expect(at(79)).toMatchObject({ percent: 79, level: 'normal', fill: 79 })
-  expect(at(79.4)).toMatchObject({ percent: 79, level: 'normal' })
-  expect(at(79.5)).toMatchObject({ percent: 80, level: 'warning' })
   expect(at(80)).toMatchObject({ percent: 80, level: 'warning' })
   expect(at(100)).toMatchObject({ percent: 100, level: 'warning', fill: 100 })
   expect(at(0)).toMatchObject({ percent: 0, level: 'normal', fill: 0, long: 'Context: 0%' })
+
+  // A quota's percentage is the engine's, rounded: 79.4 is 79, 79.5 is 80.
+  const quota = (percentUsed: number) => buildView(snapshotOf(CONTEXT, [{ kind: 'five_hour', percentUsed, resetsAt: '2099-01-01T00:00:00Z' }]), NOW, en).cells[1]
+
+  expect(quota(79.4)).toMatchObject({ percent: 79, level: 'normal' })
+  expect(quota(79.5)).toMatchObject({ percent: 80, level: 'warning' })
+})
+
+test('the first line and the second never contradict each other: the percentage is the one of the tokens and window shown', () => {
+  const shown = (text: string) => {
+    const [, used, window] = /^([\d.]+[kM]?) \/ ([\d.]+[kM]?) tokens/.exec(text) ?? []
+    const value = (written = '') => (written.endsWith('M') ? Number.parseFloat(written) * 1_000_000 : written.endsWith('k') ? Number.parseFloat(written) * 1000 : Number.parseFloat(written))
+
+    return { used: value(used), window: value(window) }
+  }
+
+  for (const window of [200_000, 1_000_000, 128_000, 400_000]) {
+    for (let tokens = 0; tokens <= window * 1.1; tokens += 997) {
+      const cell = buildView(snapshotOf({ tokens, window, percent: 0 }, []), NOW, en).cells[0]
+      const written = shown(cell?.detail ?? '')
+
+      // Dividing what the second line shows gives the first line's figure, exactly.
+      expect(Math.round((written.used / written.window) * 100)).toBe(cell?.percent)
+      // And it is the real ratio within a point and a half: the rounding of the two numbers shown, and of the percentage.
+      // (Past 999k a count is written in millions with one decimal, a coarser rounding: only the agreement above is held there.)
+      if (tokens < 999_000) {
+        expect(Math.abs((cell?.percent ?? 0) - (tokens / window) * 100)).toBeLessThanOrEqual(1.5)
+      }
+    }
+  }
+})
+
+test('the percentage the engine reports is never shown when it does not match the tokens: what is shown agrees with itself', () => {
+  // A breakdown percentage given against another figure (a threshold, say): 164k of 200k is 82 %, not 91 %.
+  const breakdown = { totalTokens: 164_000, rawMaxTokens: 200_000, percentage: 91, autoCompactThreshold: 180_000 }
+  const cell = buildView(snapshotOf({ tokens: 164_000, window: 200_000, percent: 91, breakdown }, []), NOW, en).cells[0]
+
+  expect(cell).toMatchObject({ percent: 82, detail: '164k / 200k tokens · auto-compact at 180k' })
+  // The status line's percentage is not trusted either.
+  expect(buildView(snapshotOf({ tokens: 100_000, window: 200_000, percent: 7 }, []), NOW, en).cells[0]?.percent).toBe(50)
 })
 
 const FIVE = { kind: 'five_hour', percentUsed: 41, resetsAt: new Date(local(2026, 12, 27, 14)).toISOString() }

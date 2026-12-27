@@ -16,7 +16,7 @@ Trois jauges, chacune sur deux lignes de texte, en français ou en anglais :
 | Quota de 5 heures | `Quota 5 h : 41 %` | `remis à zéro à 14 h`, ou `remis à zéro lundi à 9 h` un autre jour |
 | Quota de la semaine | `Semaine : 18 %` | `lundi à 9 h` (jour et heure de la remise à zéro ; `remis à zéro à 14 h` si c'est aujourd'hui) |
 
-- Les chiffres du contexte sont ceux de `/context` (sa ventilation, mesurée contre la fenêtre qu'il prend : une fenêtre de compactage plus petite s'il y en a une) ; sans ventilation, ceux de la ligne d'état.
+- Les chiffres du contexte sont ceux de `/context` (sa ventilation, mesurée contre la fenêtre qu'il prend : une fenêtre de compactage plus petite s'il y en a une) ; sans ventilation, ceux de la ligne d'état. Le pourcentage est calculé à partir des tokens et de la fenêtre écrits sur la seconde ligne (`164k / 200k`, donc 82 %), jamais repris du moteur, pour que les deux lignes ne se contredisent pas ; c'est le rapport du moteur à un point près environ (l'arrondi de ce qui est affiché).
 - Avant la première réponse d'une conversation, rien n'a été relevé : le pourcentage est `—`, pas 0.
 - Hors abonnement, le moteur ne donne aucun quota : les deux jauges de quota n'existent pas, seule celle de la conversation reste.
 - Un quota dont l'heure de remise à zéro est passée montre `—` et « pas de relevé récent » jusqu'à ce que le moteur le mesure de nouveau.
@@ -76,6 +76,6 @@ claude plugin test mods/gauge    # fonctions pures, hooks, moment où l'usage es
 ## Pièges
 
 - `rateLimits` est vide hors abonnement et avant la première réponse : ce n'est pas « 0 % », et aucune jauge de quota n'en est faite.
-- Le pourcentage de contexte de la ligne d'état (`context.percent`) se mesure contre la fenêtre du modèle ; `/context` mesure contre la fenêtre de compactage, qui peut être plus petite. Le mod suit `/context` quand il le peut.
+- Le pourcentage de contexte de la ligne d'état (`context.percent`) se mesure contre la fenêtre du modèle ; `/context` mesure contre la fenêtre de compactage, qui peut être plus petite. Le mod suit `/context` quand il le peut, et ne montre qu'un pourcentage qui s'accorde avec les tokens écrits à côté.
 - Un rechargement du mod efface les variables du module : ce qui doit durer est dans `$.state`.
 - Le mod ne mesure aucun texte et ne dispose rien : les largeurs sont l'affaire du dessin (`dictee-button`).

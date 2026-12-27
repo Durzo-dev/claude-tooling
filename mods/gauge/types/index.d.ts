@@ -27,6 +27,7 @@ export type GaugeView = { cells: Cell[]; line: string }
 /** The figures the engine gave at the last `session.measure`, kept so a reload of the mod keeps them. */
 export type Snapshot = {
   /** Null before the first response of the conversation. */
+  /** `percent` is worked out from `tokens` and `window` as the second line writes them, not taken from the engine. */
   context: { tokens: number; window: number; percent: number; threshold?: number } | null
   limits: { kind: string; percentUsed: number; resetsAt?: string }[]
 }
