@@ -50,7 +50,9 @@ The repository's `data\` folder (or `--home <folder>`), never `%LOCALAPPDATA%` (
 
 1. `regie set <id> <pid> <score>` checks everything (id, live process, score from 1 to 10) before writing,
    writes the session file, and starts the regulator if it is not running. It starts it through WMI: that
-   way the regulator is in no conversation's job (it would throttle itself).
+   way the regulator is in no conversation's job (it would throttle itself). It starts it detached, with no
+   console (`DETACHED_PROCESS`, hidden window): `regie.exe` is a console program, and a regulator started
+   without these settings opened a terminal window that stayed as long as it ran.
 2. The regulator (one per folder, named lock) sets itself to above-normal priority (a few milliseconds of
    work per turn, never late behind the loads it throttles), starts the guard, then every 500 ms, and as soon
    as a session file changes:

@@ -94,14 +94,25 @@ public static class Program
 
     // Started through WMI, so that it is the child of no conversation and in
     // none of their jobs: a regulator inside a job would cap and pause itself.
+    // Without a console: regie.exe is a console program, and a regulator started
+    // with no startup settings got a console window of its own (a terminal tab
+    // that stayed open as long as it ran). DETACHED_PROCESS gives it none, and
+    // the hidden window is the fallback should a console be made anyway.
+    const uint DetachedProcess = 0x00000008;
+    const ushort SwHide = 0;
+
     static void EnsureRegulator(Store store, int linger)
     {
         Mutex existing;
         if (Mutex.TryOpenExisting(store.MutexName, out existing)) { existing.Dispose(); return; }
         string exe = Assembly.GetExecutingAssembly().Location;
+        using (ManagementClass startupClass = new ManagementClass("Win32_ProcessStartup"))
+        using (ManagementObject startup = startupClass.CreateInstance())
         using (ManagementClass processes = new ManagementClass("Win32_Process"))
         {
-            object[] input = { "\"" + exe + "\" run --home \"" + store.Home + "\" --linger " + linger, Path.GetDirectoryName(exe), null, null };
+            startup["CreateFlags"] = DetachedProcess;
+            startup["ShowWindow"] = SwHide;
+            object[] input = { "\"" + exe + "\" run --home \"" + store.Home + "\" --linger " + linger, Path.GetDirectoryName(exe), startup, null };
             uint result = (uint)processes.InvokeMethod("Create", input);
             if (result != 0) throw new InvalidOperationException("regulator not started, WMI code " + result);
         }

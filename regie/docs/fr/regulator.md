@@ -52,7 +52,9 @@ Dossier `data\` du dépôt (ou `--home <dossier>`), jamais `%LOCALAPPDATA%` (voi
 
 1. `regie set <id> <pid> <score>` vérifie tout (id, processus vivant, score de 1 à 10) avant d'écrire,
    écrit le fichier de session, et lance le régulateur s'il ne tourne pas. Il le lance par WMI : ainsi
-   le régulateur n'est dans le job d'aucune conversation (il s'y brideraient lui-même).
+   le régulateur n'est dans le job d'aucune conversation (il s'y briderait lui-même). Il le lance détaché,
+   sans console (`DETACHED_PROCESS`, fenêtre cachée) : `regie.exe` est un programme console, et un
+   régulateur lancé sans ces réglages ouvrait une fenêtre de terminal qui restait tant qu'il tournait.
 2. Le régulateur (un seul par dossier, verrou nommé) se met en priorité supérieure à la normale (quelques
    millisecondes de travail par tour, jamais en retard derrière les charges qu'il bride), lance la garde,
    puis toutes les 500 ms, et aussitôt qu'un fichier de session change :
