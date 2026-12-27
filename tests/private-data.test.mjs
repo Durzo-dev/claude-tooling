@@ -106,3 +106,10 @@ test('the history holds none either: contents, messages, file names, author addr
   assert.deepEqual(problems, []);
   assert.equal(git('tag', '--list').trim(), '', 'no tag');
 });
+
+test('no version of any file and no commit message names a folder of one machine', { skip: !isRepository() }, () => {
+  const everything = git('log', '--all', '-p', '--format=%H%n%B');
+  const lines = everything.split('\n').filter((line) => FIXED_FOLDER.test(line));
+
+  assert.deepEqual(lines, []);
+});
