@@ -497,7 +497,9 @@ test('a rounded border around the lines, to the panel\'s edges, floating over a 
   expect((floating?.children ?? []).filter(child => typeof child === 'object').map(child => child.props?.key)).toEqual(['lines'])
   // The row keeps a Box shorter than the lines by the app's room above and under it.
   expect(frame?.props?.position).toBe('relative')
-  expect(Math.abs(Number(frame?.props?.height) - (bandRows(1) - BAND_LIFT - BAND_DROP))).toBeLessThan(1e-9)
+  // One line is shorter than the room taken back: the row keeps no height at all (never a negative one).
+  expect(Math.abs(Number(frame?.props?.height) - Math.max(0, bandRows(1) - BAND_LIFT - BAND_DROP))).toBeLessThan(1e-9)
+  expect(Number(frame?.props?.height)).toBeGreaterThanOrEqual(0)
   // No rule of its own any more above or under the lines.
   expect(all.some(box => box.props?.key === 'rule-top' || box.props?.key === 'rule-bottom')).toBe(false)
 })
