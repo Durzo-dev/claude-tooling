@@ -132,13 +132,10 @@ export function dialSvg(used: number, color: string, isDimmed: boolean, title?: 
 /** What the row writes between − and +: the score as a share ("70%"), or "P7" from a Régie mod that gives none. */
 /**
  * The room the app leaves above and under each row of the band (18 px of a screenshot each side) made the row tall.
- * Measured: on the row's own Box a negative top margin and a relative `top` are not honoured (18 px stayed above),
- * a negative bottom margin is (12 px left under). Inside the row they are: the row is drawn in a Box lifted by
- * `ROW_LIFT` rows, which takes the room above it back, and the outer Box keeps the bottom margin.
+ * Measured on three screenshots: only a negative bottom margin on the row's own Box is honoured (18 px under became
+ * 12); a negative top margin, a relative `top` or a margin on a Box inside change nothing, nor does the room above.
  */
-export const ROW_LIFT = -0.25
 export const ROW_MARGIN_BOTTOM = -0.45
-export const ROW_INNER = { key: 'row', marginTop: ROW_LIFT } as const
 
 export function scoreText(meter: NonNullable<Meter>): string {
   return meter.target ?? `P${meter.score}`
@@ -511,7 +508,7 @@ export const register: Register = on => {
 
     const isDesktop = e.surface !== 'terminal'
     const row = (
-      <Box flexDirection="row" alignItems="center" {...(isDesktop ? ROW_INNER : {})}>
+      <Box flexDirection="row" alignItems="center" {...(isDesktop ? { marginBottom: ROW_MARGIN_BOTTOM } : {})}>
         <Box key="dictate-frame" position="relative" flexDirection="row" alignItems="center">
           <Button
             key="dictate"
@@ -596,14 +593,7 @@ export const register: Register = on => {
       </Box>
     )
 
-    // On the desktop, the row inside a box that gives back under it the room it was lifted by (see ROW_LIFT).
-    return isDesktop ? (
-      <Box flexDirection="column" marginBottom={ROW_MARGIN_BOTTOM}>
-        {row}
-      </Box>
-    ) : (
-      row
-    )
+    return row
   })
 }
 

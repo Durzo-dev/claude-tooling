@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { BAND_MARGIN_BOTTOM, LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -488,9 +488,10 @@ test('a rule above and under the lines, in the gauges\' fill colour: the app\'s 
   await ui.unmount()
 
   const kids = (ruled?.children ?? []).filter(child => typeof child === 'object')
-  // Right against the first and the last lines: no room between them.
   expect(ruled?.props?.gap).toBe(RULE_GAP)
-  expect(RULE_GAP).toBe(0)
+  // The bottom margin the desktop honours, taking back part of the room the app leaves under the band's row.
+  expect(ruled?.props?.marginBottom).toBe(BAND_MARGIN_BOTTOM)
+  expect(BAND_MARGIN_BOTTOM).toBeLessThan(0)
   expect(kids[0]?.props).toMatchObject({ key: 'rule-top', backgroundColor: 'promptBorder' })
   expect(kids[1]?.props?.key).toBe('lines')
   expect(kids.at(-1)?.props).toMatchObject({ key: 'rule-bottom', backgroundColor: 'promptBorder' })

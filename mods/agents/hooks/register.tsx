@@ -39,8 +39,13 @@ const COLORS = { running: 'claude', done: 'success', failed: 'error', stopped: '
 const TEXT_BAR_CELLS = 8
 /** The rules above and under the lines: their height, in rows (about one pixel and a half), and the room around them. */
 export const RULE_ROWS = 0.08
-// No room between them and the first and last lines (Durzo): the room is only around the rules between two lines.
-export const RULE_GAP = 0
+export const RULE_GAP = 0.35
+/**
+ * The band's bottom margin, in rows: negative, it takes back part of the room the app leaves under each row of the
+ * band (measured on the Dictée row: 18 px of a screenshot became 12). Only a negative bottom margin on a row's own
+ * outer Box is honoured: a negative top margin, a relative `top` or a margin on a Box inside change nothing.
+ */
+export const BAND_MARGIN_BOTTOM = -0.45
 /**
  * How far the top and bottom rules reach past the band's body on each side, in cells: to the panel's edges (the app
  * keeps 15 px of a screenshot, 1.6 cells, between them and the body).
@@ -416,7 +421,7 @@ export const register: Register = on => {
     const rule = (key: string) => <Box key={key} height={RULE_ROWS} marginX={-RULE_BLEED} backgroundColor="promptBorder" flexShrink={0} />
 
     return (
-      <Box flexDirection="column" gap={RULE_GAP}>
+      <Box flexDirection="column" gap={RULE_GAP} marginBottom={BAND_MARGIN_BOTTOM}>
         {rule('rule-top')}
         <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
         {rows.flatMap(({ line, row, eta }, index) => {
