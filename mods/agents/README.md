@@ -136,10 +136,8 @@ claude plugin test mods/agents
   colour (`LINE_RULE_ROWS`); the agents left out are counted on a line of their own after such a rule, centred, and their lines (up to
   `MAX_HIDDEN`) follow it, drawn hidden: the pointer on the count reveals them, over the rows below, and they stay
   while it is on the count or on them (a hover group of the surface's, `MORE_SCOPE`; no hook runs, so the mod cannot
-  know when the pointer leaves, and cannot keep them open on a click). A row of the band cuts what goes past its foot:
-  a Box of the lines' height, hidden in the same group, is revealed with them, so that the row grows and the rows under
-  it move down. The border's bottom is square: its own, rounded, goes past the row's foot by `BORDER_HIDE` and is cut,
-  and a rule under the lines closes it from one edge to the other. The
+  know when the pointer leaves, and cannot keep them open on a click). A Box of the lines' height, hidden in the same group, is revealed with
+  them, so that the row grows and the rows under it move down; the count lights while it lights the group. The
   border's corners are the app's own: it cannot be given the panel's radius.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.

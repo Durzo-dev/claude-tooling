@@ -150,10 +150,8 @@ claude plugin test mods/agents
   `MAX_HIDDEN`) la suivent, dessinées cachées : le pointeur sur le compte les révèle, par-dessus les rangées du
   dessous, et elles restent tant qu'il est sur le compte ou sur elles (un groupe de survol de la surface,
   `MORE_SCOPE` ; aucun hook ne tourne, le mod ne peut donc pas savoir quand le pointeur s'en va, ni les garder
-  ouvertes sur un clic). Une rangée du bandeau coupe ce qui dépasse en bas : une boîte de la hauteur des lignes,
-  cachée dans le même groupe, est révélée avec elles, pour que la rangée grandisse et que les rangées du dessous
-  descendent. Le bas de la bordure est carré : le sien, arrondi, dépasse le pied de la rangée de `BORDER_HIDE` et y est
-  coupé, et un trait sous les lignes la ferme d'un bord à l'autre. Les
+  ouvertes sur un clic). Une boîte de la hauteur des lignes, cachée dans le même groupe, est révélée avec elles,
+  pour que la rangée grandisse et que les rangées du dessous descendent ; le compte s'éclaire quand il allume le groupe. Les
   coins de la bordure sont ceux de l'application : on ne peut pas lui donner le rayon du
   panneau.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
