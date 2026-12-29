@@ -59,9 +59,10 @@ export const BAND_DROP = 1.08
 export const LINE_ROWS = 0.66
 /**
  * The height of the count's place, in rows: a line's box, as the first line left out takes it (0.66 let the rule under
- * it run over its text: seen). Its excess over LINE_ROWS is added to the row, so that the border's foot stays put.
+ * it run over its text; 0.88 left it 38 px from rule to rule where a line takes 42: seen). Its excess over LINE_ROWS
+ * is added to the row, so that the border's foot stays put.
  */
-export const SLOT_ROWS = 0.88
+export const SLOT_ROWS = 1.04
 
 /** The height of the lines drawn floating, in rows: the rules, the lines, the rules between them and their room. */
 export function bandRows(lineCount: number): number {
