@@ -367,13 +367,16 @@ test('on hover only the bar gives way: the estimate takes its room, the time, sh
   await clock.advance(READ_EVERY_MS)
   const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
-  // The test kit keeps no `hover` prop (the app applies it): what it shows is the two boxes in the bar's room,
-  // the bar's and the estimate's, the estimate hidden until the pointer comes.
+  // The test kit keeps no `hover` prop (the app applies it).
+  // The bar floats (it moves out on hover); the estimate is in the line's flow, hidden until the pointer comes, in
+  // the bar's width: revealed in place, not as a floating card.
   const placed = boxes.filter(box => box.props?.position === 'absolute')
-  expect(placed).toHaveLength(2)
-  expect(placed.every(box => box.props?.width === BAR_CELLS && box.props?.left === 0)).toBe(true)
-  expect(placed[0]!.props?.backgroundColor).toBe('promptBorder')
-  expect(placed[1]!.props?.display).toBe('none')
+  expect(placed).toHaveLength(1)
+  expect(placed[0]!.props).toMatchObject({ width: BAR_CELLS, left: 0, backgroundColor: 'promptBorder' })
+  const hidden = boxes.filter(box => box.props?.display === 'none')
+  expect(hidden).toHaveLength(1)
+  expect(hidden[0]!.props?.position).toBeUndefined()
+  expect(hidden[0]!.props?.width).toBe(BAR_CELLS)
   // The figures are plain texts of the line, outside both.
   const shown = await texts(ui)
   for (const figure of ['2s', '10%', '20.0k']) expect(shown).toContain(figure)

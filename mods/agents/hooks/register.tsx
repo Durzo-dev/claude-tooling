@@ -420,8 +420,8 @@ export const register: Register = on => {
               <Box width={fit.duration} flexShrink={0} justifyContent="flex-end">
                 <Text dimColor>{row.duration}</Text>
               </Box>
-              {/* The pointer on the bar puts the end estimate in its place: the bar moves out of the band (it clips
-                  it) and the text comes in, in the bar's own room; the time, share and tokens stay. No hook runs. */}
+              {/* The pointer on the bar puts the end estimate in its place: the bar, floating, moves out of the band
+                  (it clips it) and the text, in the flow, shows in the bar's own room; the time, share and tokens stay. */}
               {fit.percent === null ? null : line.percent === null ? (
                 <Box width={BAR_CELLS} flexShrink={0} />
               ) : (
@@ -429,7 +429,9 @@ export const register: Register = on => {
                   <Box position="absolute" top={0.35} left={0} width={BAR_CELLS} height={0.3} backgroundColor="promptBorder" hover={{ left: 1000 }}>
                     <Box width={`${line.percent}%`} height={0.3} backgroundColor={barColor(line.percent)} />
                   </Box>
-                  <Box position="absolute" top={0} left={0} width={BAR_CELLS} height={1} display="none" hover={{ display: 'flex' }}>
+                  {/* In the line's flow, not floating: a box revealed in place is drawn as part of the row, where a floating
+                      one is drawn by the app as a card over the band (seen: a tooltip). */}
+                  <Box width={BAR_CELLS} height={1} display="none" hover={{ display: 'flex' }} alignItems="center">
                     <Text>{eta}</Text>
                   </Box>
                 </Box>

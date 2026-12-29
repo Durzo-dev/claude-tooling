@@ -31,8 +31,9 @@ par « … » si le système demande moins d'animations), comme les lignes longu
 y tient (« fin ≈ 14 h 32 · dans 12 min · étape 3/7 », sinon sans les étapes, sinon l'heure seule) ; « fin pas encore
 estimée » avant le premier compte rendu ; « terminé à 14 h 20 » une fois fini. La durée, le pourcentage et les tokens
 restent en place. La barre sort du bandeau (qui la coupe) et le texte entre : rien n'est dessiné par-dessus rien, et
-aucun hook ne tourne. La boîte de l'estimation a la largeur de la barre : sans largeur, elle serait coupée à rien, et
-l'application montrerait le texte dans une infobulle à elle.
+aucun hook ne tourne. La boîte de l'estimation est dans le flux de la ligne, cachée jusqu'au survol, de la largeur de
+la barre : une boîte flottante révélée au survol est dessinée par l'application comme une carte au-dessus du bandeau,
+pas dans la rangée.
 
 Aucun coût (l'offre est un abonnement). Les agents lancés par un autre agent sont marqués `↳` ; les agents de fond
 apparaissent comme les autres. 4 lignes au plus, celles en cours d'abord (la plus ancienne en tête), puis les finies

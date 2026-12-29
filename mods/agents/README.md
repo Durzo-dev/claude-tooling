@@ -30,8 +30,8 @@ motion), as the gauges' long lines do.
 form its room holds ("done ≈ 2:32 PM · in 12 min · step 3/7", else without the steps, else the time alone); "end
 not estimated yet" before the first report; "done at 2:20 PM" once it ended. The time, share and tokens stay where
 they are. The bar moves out of the band (it clips it) and the text comes in: nothing is drawn over anything, and
-no hook runs. The estimate's box has the bar's width: a box with none would be cut to nothing, and the app would
-show the text in a tooltip of its own instead.
+no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in the bar's width: a
+floating box revealed on hover is drawn by the app as a card over the band, not in the row.
 
 There is no cost (the plan is a subscription). Agents that another agent started are marked `↳`; background agents
 appear like any other. At most 4 lines are shown, the running ones first (oldest first), then the finished ones
