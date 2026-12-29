@@ -102,7 +102,7 @@ de la saisie lui donne une ligne, qui disparaît une minute après la fin.
   modèle, sa dernière action ; chacune sur une ligne, qui défile quand elle dépasse sa place.
 - **Depuis quand et à quel point il est plein** : sa durée, et le remplissage de son contexte en barre, orange
   à 70 % et rouge à 90 %, avec ses tokens.
-- **Quand il aura fini** : souris sur les chiffres, « fin ≈ 14 h 32 · dans 12 min · étape 3/7 ». Les agents rendent
+- **Quand il aura fini** : souris sur la barre, elle laisse la place à « fin ≈ 14 h 32 · dans 12 min ». Les agents rendent
   compte de leurs étapes par l'outil du mod (celles de la conversation principale viennent de sa liste de tâches),
   et l'estimation apprend, d'une session à l'autre, de combien les estimations des agents se trompaient.
 - **Quatre lignes au plus**, celles en cours d'abord, puis « + 2 autres agents ».

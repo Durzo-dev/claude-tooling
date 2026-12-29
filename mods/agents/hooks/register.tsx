@@ -6,8 +6,8 @@ import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from '
 import type { Language, Translate } from './i18n'
 import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, trackEnds } from './rows'
 import type { AgentLike } from './rows'
-import { estimateEnd, etaText, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
-import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS } from './model-texts'
+import { estimateEnd, etaChoices, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
+import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS, reportNoted } from './model-texts'
 import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, reportsAfterPlan, withEstimateSection } from './main'
 import { BAR_CELLS, cellsOf, figuresCells, fitLine } from './fit'
 import type { Room } from './fit'
@@ -257,7 +257,8 @@ export const register: Register = on => {
     await update($, reports, current => ({ ...current, [id]: withReport(current[id] ?? [], report) }))
     ensureClock($)
 
-    return { result: { noted: true, done: report.done, total: report.total } }
+    // A plugin tool answers with text (or content blocks), never an object: the engine refuses anything else.
+    return { result: reportNoted(report.done, report.total) }
   })
 
   // The main conversation starts a request: a new line, its task list and reports anew.
@@ -387,9 +388,9 @@ export const register: Register = on => {
           const duration = formatDuration(line.seconds)
           const percent = line.percent === null ? null : `${line.percent}%`
           const tokens = line.tokens > 0 ? formatTokens(line.tokens) : null
-          const eta = etaText(line.eta, run.t)
-          // The figures and the end estimate share one room: the wider of the two.
-          const figures = Math.max(figuresCells({ duration, percent, tokens }), cellsOf(eta))
+          // On hover, the end estimate takes the bar's place: its longest form that the bar's room holds.
+          const eta = etaChoices(line.eta, run.t).find(text => cellsOf(text) <= BAR_CELLS) ?? etaChoices(line.eta, run.t).at(-1)!
+          const figures = figuresCells({ duration, percent, tokens })
           const fit = fitLine(columns, { icon, description: line.description, model: line.model, action, figures })
 
           return (
@@ -399,23 +400,21 @@ export const register: Register = on => {
               {line.model ? <Text dimColor>{line.model}</Text> : null}
               {fit.action && action ? oneLine(action, fit.action, true, 'action') : null}
               <Box flexGrow={1} />
-              {/* The pointer on the figures puts the end estimate in their place: the figures move out of the band
-                  (it clips them), the estimate comes in; no hook runs, and nothing is drawn over anything. */}
-              <Box key={`figures-${line.id}`} width={fit.figures} height={1} position="relative" flexShrink={0}>
-                <Box position="absolute" top={0} right={0} flexDirection="row" alignItems="center" gap="sm" hover={{ right: -1000 }}>
-                  <Text dimColor>{duration}</Text>
-                  {line.percent === null ? null : (
-                    <Box width={BAR_CELLS} height={0.3} backgroundColor="promptBorder" flexShrink={0}>
-                      <Box width={`${line.percent}%`} height={0.3} backgroundColor={barColor(line.percent)} />
-                    </Box>
-                  )}
-                  {percent === null ? null : <Text dimColor>{percent}</Text>}
-                  {tokens === null ? null : <Text dimColor>{tokens}</Text>}
+              <Text dimColor>{duration}</Text>
+              {/* The pointer on the bar puts the end estimate in its place: the bar moves out of the band (it clips
+                  it) and the text comes in, in the bar's own room; the time, share and tokens stay. No hook runs. */}
+              {line.percent === null ? null : (
+                <Box key={`bar-${line.id}`} width={BAR_CELLS} height={1} position="relative" flexShrink={0}>
+                  <Box position="absolute" top={0.35} left={0} width={BAR_CELLS} height={0.3} backgroundColor="promptBorder" hover={{ left: 1000 }}>
+                    <Box width={`${line.percent}%`} height={0.3} backgroundColor={barColor(line.percent)} />
+                  </Box>
+                  <Box position="absolute" top={0} left={0} width={BAR_CELLS} height={1} display="none" hover={{ display: 'flex' }}>
+                    <Text>{eta}</Text>
+                  </Box>
                 </Box>
-                <Box position="absolute" top={0} right={0} display="none" hover={{ display: 'flex' }}>
-                  <Text wrap="truncate-end">{eta}</Text>
-                </Box>
-              </Box>
+              )}
+              {percent === null ? null : <Text dimColor>{percent}</Text>}
+              {tokens === null ? null : <Text dimColor>{tokens}</Text>}
             </Box>
           )
         })}

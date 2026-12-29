@@ -2,6 +2,9 @@
 // the reasons a report is refused (the model reads them as the call's error). English, whatever the person's
 // language: models follow it best. The person's texts are in locales/.
 
+/** What a report's call answers: the model reads it as the tool's result. */
+export const reportNoted = (done: number, total: number): string => `noted: ${done}/${total}`
+
 /** Why a report is refused. */
 export const REPORT_ERRORS = {
   total: 'total must be a whole number of steps, 1 to 1000',

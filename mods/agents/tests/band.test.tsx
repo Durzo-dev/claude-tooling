@@ -5,6 +5,7 @@ import { READ_EVERY_MS, REPORT_TOOL_NAME, textBar, textLine } from '../hooks/reg
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
+import { BAR_CELLS, cellsOf } from '../hooks/fit'
 import { createTranslator } from '../hooks/i18n'
 import { firstOf } from '../hooks/rows'
 import type { AgentLike } from '../hooks/rows'
@@ -249,13 +250,14 @@ test('a report gives the end estimate shown over the bar; a bad one is refused w
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   state.agents = [agent('a')]
   await spawn($)
-  expect((await report($, { done: 0, total: 4, estimate_minutes: 20 })).result).toEqual({ noted: true, done: 0, total: 4 })
+  expect((await report($, { done: 0, total: 4, estimate_minutes: 20 })).result).toBe('noted: 0/4')
   expect((await report($, { done: 9, total: 4 })).deny).toContain('done must')
   await clock.advance(READ_EVERY_MS)
 
   let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   let shown = await texts(ui)
-  expect(shown.some(text => /^done ≈ .+ · in \d+ min · step 0\/4$/.test(text))).toBe(true)
+  // The estimate, in the longest form the bar's room holds.
+  expect(shown.some(text => text.startsWith('done ≈') && cellsOf(text) <= BAR_CELLS)).toBe(true)
   await ui.unmount()
 
   // Half done after 5 minutes: the end moves to the pace.
@@ -264,7 +266,7 @@ test('a report gives the end estimate shown over the bar; a bad one is refused w
   await clock.advance(READ_EVERY_MS)
   ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   shown = await texts(ui)
-  expect(shown.some(text => text.includes('step 2/4'))).toBe(true)
+  expect(shown.some(text => text.startsWith('done ≈'))).toBe(true)
   await ui.unmount()
 })
 
@@ -331,7 +333,7 @@ test('a request of the main conversation is a line: its step, its steps done, it
   let shown = await texts(ui)
   expect(shown).toContain('Main conversation · Read the code')
   expect(shown).toContain('25%')
-  expect(shown.some(text => /^done ≈ .+ · in \d+ min · step 0\/3$/.test(text))).toBe(true)
+  expect(shown.some(text => text.startsWith('done ≈') && cellsOf(text) <= BAR_CELLS)).toBe(true)
   await ui.unmount()
 
   // A step done: the next one is the line's task, and the steps move.
@@ -341,7 +343,7 @@ test('a request of the main conversation is a line: its step, its steps done, it
   ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   shown = await texts(ui)
   expect(shown).toContain('Main conversation · Write the fix')
-  expect(shown.some(text => text.includes('step 1/3'))).toBe(true)
+  expect(shown.some(text => text.startsWith('done ≈'))).toBe(true)
   await ui.unmount()
 
   // Its turn ends: a check mark, then nothing a minute later.
@@ -353,5 +355,28 @@ test('a request of the main conversation is a line: its step, its steps done, it
   await clock.advance(70_000)
   ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   expect(await texts(ui)).toEqual(['engine'])
+  await ui.unmount()
+})
+
+test('on hover only the bar gives way: the estimate takes its room, the time, share and tokens stay where they are', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a')]
+  await spawn($)
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  // The test kit keeps no `hover` prop (the app applies it): what it shows is the two boxes in the bar's room,
+  // the bar's and the estimate's, the estimate hidden until the pointer comes.
+  const placed = boxes.filter(box => box.props?.position === 'absolute')
+  expect(placed).toHaveLength(2)
+  expect(placed.every(box => box.props?.width === BAR_CELLS && box.props?.left === 0)).toBe(true)
+  expect(placed[0]!.props?.backgroundColor).toBe('promptBorder')
+  expect(placed[1]!.props?.display).toBe('none')
+  // The figures are plain texts of the line, outside both.
+  const shown = await texts(ui)
+  for (const figure of ['2s', '10%', '20.0k']) expect(shown).toContain(figure)
+  expect(shown).toContain('end not estimated yet')
   await ui.unmount()
 })

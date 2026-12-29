@@ -21,10 +21,12 @@ fin, le bandeau montre une ligne pour chacun :
 La tâche et l'action restent chacune sur une ligne : ce qui dépasse sa place défile, dans un seul sens, en boucle
 (coupé par « … » si le système demande moins d'animations), comme les lignes longues des jauges.
 
-**La fin, au survol.** Souris sur les chiffres, ils laissent la place à la fin estimée :
-« fin ≈ 14 h 32 · dans 12 min · étape 3/7 » ; « fin pas encore estimée » avant le premier compte rendu ;
-« terminé à 14 h 20 » une fois fini. Les chiffres sortent du bandeau (qui les coupe) et l'estimation entre : rien
-n'est dessiné par-dessus rien, et aucun hook ne tourne.
+**La fin, au survol.** Souris sur la barre, elle laisse sa place à la fin estimée, dans la forme la plus longue qui
+y tient (« fin ≈ 14 h 32 · dans 12 min · étape 3/7 », sinon sans les étapes, sinon l'heure seule) ; « fin pas encore
+estimée » avant le premier compte rendu ; « terminé à 14 h 20 » une fois fini. La durée, le pourcentage et les tokens
+restent en place. La barre sort du bandeau (qui la coupe) et le texte entre : rien n'est dessiné par-dessus rien, et
+aucun hook ne tourne. La boîte de l'estimation a la largeur de la barre : sans largeur, elle serait coupée à rien, et
+l'application montrerait le texte dans une infobulle à elle.
 
 Aucun coût (l'offre est un abonnement). Les agents lancés par un autre agent sont marqués `↳` ; les agents de fond
 apparaissent comme les autres. 4 lignes au plus, celles en cours d'abord (la plus ancienne en tête), puis les finies

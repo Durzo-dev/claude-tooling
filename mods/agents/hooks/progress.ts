@@ -193,7 +193,22 @@ export function leftText(ms: number, t: Translate): string {
   return minutes < 60 ? t('left.minutes', { minutes }) : t('left.hours', { hours: Math.floor(minutes / 60), minutes: String(minutes % 60).padStart(2, '0') })
 }
 
-/** What the band shows over an agent's bar while the pointer is on it. */
+/**
+ * What the band shows in an agent's bar's place while the pointer is on it, longest form first: with the steps,
+ * without them, the time alone. The drawing takes the first one the bar's room holds.
+ */
+export function etaChoices(eta: Eta, t: Translate): string[] {
+  if (eta.kind !== 'running') {
+    return [etaText(eta, t)]
+  }
+
+  const time = clockText(eta.endAt, t)
+  const plain = t('eta.running', { time, left: leftText(eta.remainingMs, t) })
+
+  return [...new Set([etaText(eta, t), plain, t('eta.time', { time })])]
+}
+
+/** The end estimate in full: when, how long from now, and the steps when known. */
 export function etaText(eta: Eta, t: Translate): string {
   if (eta.kind === 'none') {
     return t('eta.none')
