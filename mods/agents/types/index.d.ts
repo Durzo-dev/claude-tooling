@@ -2,7 +2,8 @@
 export type AgentState = 'running' | 'done' | 'failed' | 'stopped'
 
 /** What an agent was last seen doing: its latest tool call. */
-export type Action = { tool: string; target: string }
+/** `target` is cut for the line; `whole`, the target as the call gave it (absent from an action kept before it), for the tooltip. */
+export type Action = { tool: string; target: string; whole?: string }
 
 /** One line of the band: an agent, as the drawing needs it (no text of the mod's own). */
 export type Line = {
@@ -15,6 +16,8 @@ export type Line = {
   model: string
   /** Last tool and file, else the agent's own progress summary; null before either. */
   action: string | null
+  /** The whole texts, for the tooltip of a text that slides: the task, and the action (null when none). */
+  titles: { description: string; action: string | null }
   /** Running: since its start. Finished: its whole run. */
   seconds: number
   /** Share of the context window in use, 0 to 100; null when the window is unknown. */

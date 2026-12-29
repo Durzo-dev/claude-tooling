@@ -125,6 +125,10 @@ claude plugin test mods/agents
   shows it on hover. A floating box revealed on hover would do it too, but as a card over the band.
 - The gap between a line's children is a number of cells (`GAP_CELLS`), not a step name: the desktop sizes `"sm"`
   its own way (1.7 cells where 1.1 was counted), and the line overflowed on the right, the tokens cut at the edge.
+- A tooltip shows the whole text: each line keeps `titles` (the task, and the action with its target as the call gave
+  it, the full path or command, up to `MAX_TITLE`), apart from the texts cut for the line (a target of 32 characters).
+- The app's own line between two rows of the band is faint (46 on a ground of 37, out of 255): the band draws its own
+  rules above and under its lines, in the gauges' fill colour (`RULE_ROWS` high, `RULE_GAP` around them).
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
 - A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.

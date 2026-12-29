@@ -17,6 +17,8 @@ export const MAX_LINES = 4
  * (fit.ts), so this only bounds what one sliding picture holds.
  */
 export const MAX_TEXT = 160
+/** A tooltip shows the whole text: cut only past this, to keep what is stored small. */
+export const MAX_TITLE = 1000
 
 /** True while the agent has work in hand or waits on something. */
 export function isActive(agent: Pick<AgentLike, 'status' | 'taskStatus'>): boolean {
@@ -91,7 +93,8 @@ export function describeAction(call: { tool: string } & Record<string, unknown>)
       // A path is shown by its last two parts: the whole of it is long and says little.
       const target = field.endsWith('path') ? value.replace(/\\/g, '/').split('/').filter(Boolean).slice(-2).join('/') : value
 
-      return { tool: call.tool, target: truncate(target, 32) }
+      // The line shows the target cut; the tooltip, the whole of it (the full path, the full command).
+      return { tool: call.tool, target: truncate(target, 32), whole: truncate(value, MAX_TITLE) }
     }
   }
 
@@ -99,6 +102,9 @@ export function describeAction(call: { tool: string } & Record<string, unknown>)
 }
 
 export const actionText = (action: Action): string => (action.target ? `${action.tool} ${action.target}` : action.tool)
+
+/** The action whole, for its tooltip: the target as the call gave it. */
+export const wholeActionText = (action: Action): string => (action.whole ? `${action.tool} ${action.whole}` : actionText(action))
 
 /**
  * Notes when each agent was seen to finish. An agent that was running when last seen and is
@@ -152,6 +158,10 @@ export function buildBanner(
       model: shortModel(agent.model),
       // The summary repeats the task until the agent has said anything else: then it is no news.
       action: action ? truncate(actionText(action)) : summary !== '' && summary !== truncate(agent.description) ? summary : null,
+      titles: {
+        description: truncate(agent.description, MAX_TITLE),
+        action: action ? truncate(wholeActionText(action), MAX_TITLE) : summary !== '' && summary !== truncate(agent.description) ? truncate(agent.label, MAX_TITLE) : null,
+      },
       seconds: Math.max(0, Math.round(((isActive(agent) ? now : ended(agent)) - agent.startTime) / 1000)),
       percent: contextPercent(agent.tokenCount, agent.contextWindowSize),
       tokens: agent.tokenCount,

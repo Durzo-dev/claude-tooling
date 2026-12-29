@@ -37,6 +37,9 @@ const COLORS = { running: 'claude', done: 'success', failed: 'error', stopped: '
 
 // The bar of the context fill: whole characters on the terminal, a coloured box on the screens (fit.ts BAR_CELLS).
 const TEXT_BAR_CELLS = 8
+/** The rules above and under the lines: their height, in rows (about one pixel and a half), and the room around them. */
+export const RULE_ROWS = 0.08
+export const RULE_GAP = 0.3
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
@@ -366,11 +369,12 @@ export const register: Register = on => {
     }
 
     // A text on one line: whole when it fits its room, else sliding by (cut by "…" with less motion asked).
-    const oneLine = (text: string, room: Room, isDim: boolean, key: string, isCentered = false) =>
+    // `title` is the whole text, shown as the sliding picture's tooltip: the line's own text may be cut.
+    const oneLine = (text: string, room: Room, isDim: boolean, key: string, isCentered: boolean, title: string) =>
       room.slides && 'Svg' in ui ? (
         <Box key={key} width={room.cells} flexShrink={0}>
           {/* A fixed key, so that the app keeps the picture from one reading to the next and its slide goes on. */}
-          {h(ui.Svg, { key: `${key}-slide`, source: marqueeSvg(text, room.cells * CELL_PX, isDim ? DIM_LINE : BODY_LINE, text), alt: text, width: room.cells * CELL_PX, height: BODY_LINE.height, isInteractive: true })}
+          {h(ui.Svg, { key: `${key}-slide`, source: marqueeSvg(text, room.cells * CELL_PX, isDim ? DIM_LINE : BODY_LINE, title), alt: title, width: room.cells * CELL_PX, height: BODY_LINE.height, isInteractive: true })}
         </Box>
       ) : (
         <Box key={key} width={room.cells} flexShrink={0} justifyContent={isCentered ? 'center' : 'flex-start'}>
@@ -398,8 +402,14 @@ export const register: Register = on => {
     })
     const fit = fitBand(e.props.bodyColumns, rows.map(({ row }) => row))
 
+    // A rule above and under the lines, in the colour of the gauges' fill: the app's own line between two rows of the
+    // band is too faint to set the agents apart (measured: 46 on a ground of 37, out of 255).
+    const rule = (key: string) => <Box key={key} height={RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />
+
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" gap={RULE_GAP}>
+        {rule('rule-top')}
+        <Box key="lines" flexDirection="column">
         {rows.map(({ line, row, eta }, index) => {
           const slides = fit.slides[index]!
 
@@ -408,13 +418,13 @@ export const register: Register = on => {
               <Box width={fit.icon} flexShrink={0}>
                 <Text color={COLORS[line.state]}>{row.icon}</Text>
               </Box>
-              {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task)}
+              {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, line.titles?.description ?? row.description)}
               {fit.model > 0 ? (
                 <Box width={fit.model} flexShrink={0} justifyContent={fit.center.model ? 'center' : 'flex-start'}>
                   <Text dimColor>{row.model}</Text>
                 </Box>
               ) : null}
-              {fit.action === null ? null : oneLine(row.action ?? '', { cells: fit.action, slides: slides.action }, true, 'action', fit.center.action)}
+              {fit.action === null ? null : oneLine(row.action ?? '', { cells: fit.action, slides: slides.action }, true, 'action', fit.center.action, line.titles?.action ?? row.action ?? '')}
               <Box flexGrow={1} />
               {/* Each figure in its column, aligned to the right: the columns line up from one line to the next. */}
               <Box width={fit.duration} flexShrink={0} justifyContent="flex-end">
@@ -450,6 +460,8 @@ export const register: Register = on => {
           )
         })}
         {shown.more > 0 ? <Text dimColor>{moreText(shown.more, run.t)}</Text> : null}
+        </Box>
+        {rule('rule-bottom')}
       </Box>
     )
   })

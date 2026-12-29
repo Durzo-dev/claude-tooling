@@ -10,6 +10,7 @@ import {
   trackEnds,
   truncate,
   MAX_TEXT,
+  wholeActionText,
 } from '../hooks/rows'
 import type { AgentLike } from '../hooks/rows'
 
@@ -107,8 +108,17 @@ test('the task and the summary are one line, bounded at MAX_TEXT (what slides by
 test('the last action is the last tool call and file; else a summary that says something new; else nothing', () => {
   const read = describeAction({ tool: 'Read', file_path: 'C:\\project\\src\\deep\\file.ts' })
 
-  expect(read).toEqual({ tool: 'Read', target: 'deep/file.ts' })
-  expect(describeAction({ tool: 'Bash', command: 'ls -la' })).toEqual({ tool: 'Bash', target: 'ls -la' })
+  // The line shows the path's last two parts; the tooltip, the whole path.
+  expect(read).toEqual({ tool: 'Read', target: 'deep/file.ts', whole: 'C:\\project\\src\\deep\\file.ts' })
+  // A long command: cut for the line, whole for the tooltip.
+  const long = 'sleep $(( $(date -d "20:02" +%s) - $(date +%s) )); echo done; ls -la ./some/folder'
+  const bash = describeAction({ tool: 'Bash', command: long })
+  expect(bash.target.endsWith('…')).toBe(true)
+  expect(bash.whole).toBe(long)
+  expect(wholeActionText(bash)).toBe(`Bash ${long}`)
+  // An action kept before the whole text was: its own text.
+  expect(wholeActionText({ tool: 'Read', target: 'a.ts' })).toBe('Read a.ts')
+  expect(describeAction({ tool: 'Bash', command: 'ls -la' })).toEqual({ tool: 'Bash', target: 'ls -la', whole: 'ls -la' })
   expect(describeAction({ tool: 'TodoWrite' })).toEqual({ tool: 'TodoWrite', target: '' })
 
   expect(buildBanner([agent('a')], { a: read }, {}, NOW).lines[0]?.action).toBe('Read deep/file.ts')

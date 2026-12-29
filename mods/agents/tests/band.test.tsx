@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { READ_EVERY_MS, REPORT_TOOL_NAME, textBar, textLine } from '../hooks/register'
+import { READ_EVERY_MS, REPORT_TOOL_NAME, RULE_GAP, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -457,4 +457,39 @@ test('a line is drawn with the gap the fit counts, in cells: a step name would b
   const lines = boxes.filter(box => box.props?.flexDirection === 'row' && box.props?.gap !== undefined)
   expect(lines.length).toBeGreaterThan(0)
   expect(lines.every(box => box.props?.gap === GAP_CELLS)).toBe(true)
+})
+
+test('a sliding action carries its whole text as a tooltip, not the text cut for the line', async ($, on) => {
+  const { state } = world(on)
+  const long = 'sleep $(( $(date -d "20:02" +%s) - $(date +%s) )); echo the end of a long command'
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: 'G36 formes de corpulence : régler les six morphologies, leurs transitions et les captures de chacune' })]
+  await spawn($)
+  await $.tool.call({ tool: 'Bash', command: long, agentId: 'a' } as never)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop', props: { ...ROW.props, bodyColumns: 90 } } as never)
+  const svgs = (await ui.findAll({ type: 'Svg' } as never)) as { props?: { source?: string; alt?: string } }[]
+  await ui.unmount()
+
+  const action = svgs.find(svg => String(svg.props?.alt).startsWith('Bash'))
+  expect(action).toBeDefined()
+  expect(action?.props?.alt).toBe(`Bash ${long}`)
+  expect(String(action?.props?.source)).toContain('echo the end of a long command</title>')
+})
+
+test('a rule above and under the lines, in the gauges\' fill colour: the app\'s own line is too faint', async ($, on) => {
+  const { state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: 'Court' })]
+  await spawn($)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const ruled = ((await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]).find(box => box.props?.gap === RULE_GAP)
+  await ui.unmount()
+
+  const kids = (ruled?.children ?? []).filter(child => typeof child === 'object')
+  expect(kids[0]?.props).toMatchObject({ key: 'rule-top', backgroundColor: 'promptBorder' })
+  expect(kids[1]?.props?.key).toBe('lines')
+  expect(kids.at(-1)?.props).toMatchObject({ key: 'rule-bottom', backgroundColor: 'promptBorder' })
+  expect(Number(kids[0]?.props?.height)).toBeLessThan(0.2)
 })
