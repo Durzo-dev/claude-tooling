@@ -72,6 +72,8 @@ export const RULE_BLEED = 1.6
 /** The rule between two lines: thinner than the band's (about one pixel), with this room around it. */
 export const LINE_RULE_ROWS = 0.04
 export const LINE_RULE_GAP = 0.35
+/** The hover group of the count of the agents left out and of their hidden lines. */
+export const MORE_SCOPE = 'agents-more'
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
@@ -417,7 +419,8 @@ export const register: Register = on => {
       )
 
     // The lines as texts, then the band's columns: as wide as their widest text, the same for every line.
-    const rows = shown.lines.map(line => {
+    const hidden = shown.hidden ?? []
+    const rows = [...shown.lines, ...hidden].map(line => {
       const row: BandRow = {
         icon: `${line.isNested ? '↳ ' : ''}${ICONS[line.state]}`,
         description: line.description,
@@ -440,24 +443,10 @@ export const register: Register = on => {
     // The row keeps a Box shorter than the lines by the app's room above and under it; the lines float over it,
     // lifted into that room. A floating Box takes no width of its own: it spans its left and right (a width worked out
     // in cells fell 6 px short of the panel's right edge).
-    const lineCount = rows.length + (shown.more > 0 ? 1 : 0)
+    const lineCount = shown.lines.length + (shown.more > 0 ? 1 : 0)
 
-    return (
-      <Box key="frame" position="relative" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP)} flexShrink={0}>
-      <Box
-        key="floating"
-        position="absolute"
-        top={-BAND_LIFT}
-        left={-RULE_BLEED}
-        right={-RULE_BLEED}
-        flexDirection="column"
-        borderStyle="round"
-        borderColor="promptBorder"
-        paddingX={RULE_BLEED - BORDER_CELLS}
-        paddingY={RULE_GAP}
-      >
-        <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
-        {rows.flatMap(({ line, row, eta }, index) => {
+    // One line, after a rule when it is not the first: the shown lines and the hidden ones alike.
+    const lineBoxes = ({ line, row, eta }: (typeof rows)[number], index: number) => {
           const slides = fit.slides[index]!
           const between = index === 0 ? [] : [<Box key={`rule-${line.id}`} height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />]
 
@@ -506,16 +495,40 @@ export const register: Register = on => {
               )}
             </Box>
           )]
-        })}
+    }
+
+    return (
+      <Box key="frame" position="relative" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP)} flexShrink={0}>
+      <Box
+        key="floating"
+        position="absolute"
+        top={-BAND_LIFT}
+        left={-RULE_BLEED}
+        right={-RULE_BLEED}
+        flexDirection="column"
+        borderStyle="round"
+        borderColor="promptBorder"
+        paddingX={RULE_BLEED - BORDER_CELLS}
+        paddingY={RULE_GAP}
+      >
+        <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
+        {rows.slice(0, shown.lines.length).flatMap(lineBoxes)}
         {/* The agents left out: a line of their own, after a rule like the others, centred. */}
         {shown.more > 0
           ? [
               <Box key="rule-more" height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />,
-              <Box key="more" flexDirection="row" justifyContent="center">
+              <Box key="more" flexDirection="row" justifyContent="center" hover={{ scope: MORE_SCOPE }}>
                 <Text dimColor>{moreText(shown.more, run.t)}</Text>
               </Box>,
             ]
           : null}
+        {/* The lines left out, drawn hidden: the pointer on the count, or on them once shown, reveals them (a hover
+            group of the surface's; no hook runs, so the mod cannot know the pointer left). */}
+        {hidden.length > 0 ? (
+          <Box key="hidden" flexDirection="column" gap={LINE_RULE_GAP} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }}>
+            {rows.slice(shown.lines.length).flatMap((found, index) => lineBoxes(found, shown.lines.length + index))}
+          </Box>
+        ) : null}
         </Box>
       </Box>
       </Box>

@@ -133,7 +133,10 @@ claude plugin test mods/agents
   The app leaves about 18 px above and under the band's row, which no vertical margin takes back: the row keeps a Box
   shorter than the lines by `BAND_LIFT` and `BAND_DROP` rows (`bandRows`, a line counted `LINE_ROWS`, measured), and
   the lines float over it, lifted by `BAND_LIFT`, covering that room. Between two lines, a thinner rule of the same
-  colour (`LINE_RULE_ROWS`); the agents left out are counted on a line of their own after such a rule, centred. The
+  colour (`LINE_RULE_ROWS`); the agents left out are counted on a line of their own after such a rule, centred, and their lines (up to
+  `MAX_HIDDEN`) follow it, drawn hidden: the pointer on the count reveals them, over the rows below, and they stay
+  while it is on the count or on them (a hover group of the surface's, `MORE_SCOPE`; no hook runs, so the mod cannot
+  know when the pointer leaves, and cannot keep them open on a click). The
   border's corners are the app's own: it cannot be given the panel's radius.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.

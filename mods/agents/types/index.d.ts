@@ -50,7 +50,8 @@ export type MainState = {
 }
 
 /** What the band shows: the lines, and how many agents are left out below them. */
-export type Banner = { lines: Line[]; more: number }
+/** `hidden`: the lines past the shown ones (at most MAX_HIDDEN), revealed while the pointer is on the count; absent from a banner kept before them. */
+export type Banner = { lines: Line[]; more: number; hidden?: Line[] }
 
 declare module 'claude-code' {
   interface PluginState {

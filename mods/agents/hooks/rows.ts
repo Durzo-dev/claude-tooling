@@ -12,6 +12,8 @@ export type AgentLike = Pick<AgentInfo, 'id' | 'description' | 'status' | 'taskS
 export const LINGER_MS = 60_000
 /** Lines of agents the band shows at most; the others are counted in one line. */
 export const MAX_LINES = 4
+/** The lines past MAX_LINES kept, drawn hidden, shown while the pointer is on the count (a tree has limits). */
+export const MAX_HIDDEN = 12
 /**
  * Longest task description and last action, in characters: they slide by when longer than their room
  * (fit.ts), so this only bounds what one sliding picture holds.
@@ -154,7 +156,7 @@ export function buildBanner(
   const finished = shown.filter(agent => !isActive(agent)).sort((a, b) => ended(b) - ended(a))
   const ordered = [...running, ...finished]
 
-  const lines = ordered.slice(0, MAX_LINES).map((agent): Line => {
+  const toLine = (agent: AgentLike): Line => {
     const action = actions[agent.id]
     const summary = truncate(agent.label)
 
@@ -175,9 +177,13 @@ export function buildBanner(
       tokens: agent.tokenCount,
       eta: etas.get(agent.id)!,
     }
-  })
+  }
 
-  return { lines, more: Math.max(0, ordered.length - MAX_LINES) }
+  return {
+    lines: ordered.slice(0, MAX_LINES).map(toLine),
+    more: Math.max(0, ordered.length - MAX_LINES),
+    hidden: ordered.slice(MAX_LINES, MAX_LINES + MAX_HIDDEN).map(toLine),
+  }
 }
 
 /** True when the band has anything to draw. */

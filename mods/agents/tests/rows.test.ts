@@ -9,6 +9,7 @@ import {
   shortModel,
   trackEnds,
   truncate,
+  MAX_HIDDEN,
   MAX_TEXT,
   wholeActionText,
 } from '../hooks/rows'
@@ -30,7 +31,7 @@ const agent = (id: string, patch: Partial<AgentLike> = {}): AgentLike => ({
 const finished = (id: string, patch: Partial<AgentLike> = {}) => agent(id, { status: 'completed', taskStatus: 'completed', ...patch })
 
 test('no agent, no line', () => {
-  expect(buildBanner([], {}, {}, NOW)).toEqual({ lines: [], more: 0 })
+  expect(buildBanner([], {}, {}, NOW)).toEqual({ lines: [], more: 0, hidden: [] })
 })
 
 test('running agents come first (with no estimate: the oldest first), then the finished ones, the latest first', () => {
@@ -67,7 +68,7 @@ test('a finished agent stays a minute, then goes', () => {
 
   expect(buildBanner(done, {}, { a: NOW - (59_999) }, NOW).lines).toHaveLength(1)
   expect(buildBanner(done, {}, { a: NOW - 60_000 }, NOW).lines).toHaveLength(0)
-  expect(buildBanner(done, {}, { a: NOW - 65_000 }, NOW)).toEqual({ lines: [], more: 0 })
+  expect(buildBanner(done, {}, { a: NOW - 65_000 }, NOW)).toEqual({ lines: [], more: 0, hidden: [] })
 })
 
 test('a background agent and an agent started by an agent are there too', () => {
@@ -185,4 +186,13 @@ test('among the running agents, the one that will be done soonest comes first; t
   expect(banner.more).toBe(1)
   // The line carries the estimate it was ordered by.
   expect(banner.lines[0]!.eta).toMatchObject({ kind: 'running', endAt: NOW + 30_000 })
+})
+
+test('the lines past the shown ones are kept for the count\'s reveal, at most MAX_HIDDEN, in the same order', () => {
+  const many = Array.from({ length: 20 }, (_, index) => agent(`a${index}`, { startTime: NOW - (20 - index) * 1000 }))
+  const banner = buildBanner(many, {}, {}, NOW)
+
+  expect(banner.lines.map(line => line.id)).toEqual(['a0', 'a1', 'a2', 'a3'])
+  expect(banner.more).toBe(16)
+  expect(banner.hidden?.map(line => line.id)).toEqual(Array.from({ length: MAX_HIDDEN }, (_, index) => `a${index + 4}`))
 })
