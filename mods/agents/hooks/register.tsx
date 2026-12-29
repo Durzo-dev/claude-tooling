@@ -50,10 +50,10 @@ export const RULE_GAP = 0.35
  * lines over it, floating, lifted by BAND_LIFT rows: they cover that room. Rows here are those of the rules' height
  * (0.08 of a row is 2 px of a screenshot: 25 px a row); to set on screenshots.
  */
-// Set on screenshots: lifted by 0.72 the border's top went past the panel's (cut off), and 0.68 under left 6 px
-// above the app's line under the band.
+// Set on screenshots: lifted by 0.72 the border's top went past the panel's (cut off); 0.68 under left 6 px above the
+// app's line under the band, 0.92 left 4.
 export const BAND_LIFT = 0.6
-export const BAND_DROP = 0.92
+export const BAND_DROP = 1.08
 /** A line's height, in rows, for the height of the floating lines: measured, 35 px of a screenshot from one rule
  * between two lines to the next, with 0.74 rows of rule and room (1 row was counted, and 35 px stayed under). */
 export const LINE_ROWS = 0.66
