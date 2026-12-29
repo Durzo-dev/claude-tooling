@@ -12,7 +12,7 @@ Trois jauges, chacune sur deux lignes de texte, en français ou en anglais :
 
 | Jauge | Première ligne | Seconde ligne |
 |---|---|---|
-| Contexte | `Conversation : 82 %` | `164k / 200k tokens · résumé auto à 180k` (le seuil seulement quand le moteur en donne un) |
+| Contexte | `Conversation : 82 %` | `164k / 200k tokens` (pas de seuil du résumé automatique : la ligne défilerait) |
 | Quota de 5 heures | `Quota 5 h : 41 %` | `remis à zéro à 14 h`, ou `remis à zéro lundi à 9 h` un autre jour |
 | Quota de la semaine | `Semaine : 18 %` | `lundi à 9 h` (jour et heure de la remise à zéro ; `remis à zéro à 14 h` si c'est aujourd'hui) |
 
@@ -42,16 +42,15 @@ Ce que rend `$.gauge.view()` :
 ```ts
 { cells: Cell[], line: string }
 // Cell: { kind: 'context' | 'five_hour' | 'seven_day', percent: number | null, fill: number,
-//         level: 'normal' | 'warning', long: string, short: string, detail: string,
-//         detailLead?: string, detailRest?: string }
+//         level: 'normal' | 'warning', long: string, short: string, detail: string }
 ```
 
-`percent` est entier et peut dépasser 100 ; `fill` en est la version bornée entre 0 et 100 (0 sans relevé) ; `long`, `short` et `detail` sont les textes, déjà dans la langue de l'utilisateur. Quand la ligne de la conversation a un seuil, elle est aussi donnée en deux : `detailLead`, les tokens, qui changent à chaque réponse et restent fixes à l'écran, puis `detailRest`, le seuil, qui ne change presque jamais et seul défile quand la ligne est trop longue (une ligne qui défile et dont le texte change repart du début). Les chiffres du dernier relevé sont gardés dans `$.state` (`gauge.snapshot`), pour qu'un rechargement du mod ne les efface pas. Rien n'est écrit sur disque et rien ne quitte l'ordinateur.
+`percent` est entier et peut dépasser 100 ; `fill` en est la version bornée entre 0 et 100 (0 sans relevé) ; `long`, `short` et `detail` sont les textes, déjà dans la langue de l'utilisateur. Les chiffres du dernier relevé sont gardés dans `$.state` (`gauge.snapshot`), pour qu'un rechargement du mod ne les efface pas. Rien n'est écrit sur disque et rien ne quitte l'ordinateur.
 
 ## Déroulé
 
 1. Le moteur mesure la session après chaque message, et quand un quota bouge d'un point entier : il lève `session.measure`. C'est le seul moment où l'usage est relu ; le mod n'interroge jamais `$.session.usage()` en boucle.
-2. Quand le contexte a bougé, le mod demande aussi `$.session.usage({ breakdown: 'summary' })` (une estimation locale, rien n'est envoyé) pour les chiffres de `/context` et le seuil du résumé automatique.
+2. Quand le contexte a bougé, le mod demande aussi `$.session.usage({ breakdown: 'summary' })` (une estimation locale, rien n'est envoyé) pour les chiffres de `/context`.
 3. Les chiffres sont stockés. `$.gauge.view()` construit les jauges à partir d'eux à chaque appel, sans rien coûter ni rien relire au moteur : la langue et les heures de remise à zéro s'appliquent à ce moment-là.
 
 Langue : celle sur laquelle le mod `regie` s'est mis d'accord (`$.regie.language()` : `/regie lang`, sinon le choix enregistré par la Dictée, sinon celle du système). Sans le mod `regie`, le `data/language.txt` de la Dictée est lu, puis la langue du système. Un dossier de mod doit marcher seul, donc `hooks/i18n.ts` répète le code de choix de la Régie ; `tests/gauge-texts.test.mjs`, à la racine du dépôt, échoue si les deux divergent.

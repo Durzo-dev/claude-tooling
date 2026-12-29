@@ -41,17 +41,15 @@ test('the conversation gauge shows "—" and no fill before the first response',
   expect(buildView(snapshotOf({ window: 200_000 }, []), NOW, en).cells[0]?.long).toBe('Context: —')
 })
 
-test('the conversation gauge gives the percentage, the tokens and, when the engine gives it, the threshold', () => {
+test('the conversation gauge gives the percentage and the tokens, never the auto-compact threshold', () => {
   const plain = buildView(snapshotOf(CONTEXT, []), NOW, en).cells[0]
   expect(plain).toMatchObject({ percent: 82, fill: 82, level: 'warning', long: 'Context: 82%', short: 'Ctx 82%', detail: '164k / 200k tokens' })
 
   const breakdown = { totalTokens: 164_400, rawMaxTokens: 200_000, percentage: 82.25, autoCompactThreshold: 180_000, isAutoCompactEnabled: true }
   const full = buildView(snapshotOf({ ...CONTEXT, breakdown }, []), NOW, fr).cells[0]
-  expect(full).toMatchObject({ percent: 82, long: `Conversation${NBSP}: 82${NBSP}%`, detail: '164k / 200k tokens · résumé auto à 180k' })
-
-  // Auto-compaction off: no threshold is quoted.
-  const off = buildView(snapshotOf({ ...CONTEXT, breakdown: { ...breakdown, isAutoCompactEnabled: false } }, []), NOW, en).cells[0]
-  expect(off?.detail).toBe('164k / 200k tokens')
+  expect(full).toMatchObject({ percent: 82, long: `Conversation${NBSP}: 82${NBSP}%`, detail: '164k / 200k tokens' })
+  // The threshold the engine gives is not quoted (the line would be too long for the box, and slide).
+  expect(full?.detail).not.toContain('180k')
 })
 
 test('the breakdown, which is what /context shows, wins over the status line figures', () => {
@@ -106,7 +104,7 @@ test('the percentage the engine reports is never shown when it does not match th
   const breakdown = { totalTokens: 164_000, rawMaxTokens: 200_000, percentage: 91, autoCompactThreshold: 180_000 }
   const cell = buildView(snapshotOf({ tokens: 164_000, window: 200_000, percent: 91, breakdown }, []), NOW, en).cells[0]
 
-  expect(cell).toMatchObject({ percent: 82, detail: '164k / 200k tokens · auto-compact at 180k' })
+  expect(cell).toMatchObject({ percent: 82, detail: '164k / 200k tokens' })
   // The status line's percentage is not trusted either.
   expect(buildView(snapshotOf({ tokens: 100_000, window: 200_000, percent: 7 }, []), NOW, en).cells[0]?.percent).toBe(50)
 })
@@ -126,7 +124,7 @@ test('the three lines in French, as in the design', () => {
 
   expect(view.cells.map(cell => cell.long)).toEqual([`Conversation${NBSP}: 82${NBSP}%`, `Quota 5 h${NBSP}: 41${NBSP}%`, `Semaine${NBSP}: 18${NBSP}%`])
   expect(view.cells.map(cell => cell.short)).toEqual([`Conv. 82${NBSP}%`, `5 h 41${NBSP}%`, `Sem. 18${NBSP}%`])
-  expect(view.cells.map(cell => cell.detail)).toEqual(['164k / 200k tokens · résumé auto à 180k', `remis à zéro à 14${NBSP}h`, `lundi à 9${NBSP}h`])
+  expect(view.cells.map(cell => cell.detail)).toEqual(['164k / 200k tokens', `remis à zéro à 14${NBSP}h`, `lundi à 9${NBSP}h`])
   expect(view.cells.map(cell => cell.level)).toEqual(['warning', 'normal', 'normal'])
   expect(view.line).toBe(`Conv. 82${NBSP}% · 5 h 41${NBSP}% · Sem. 18${NBSP}%`)
 })
@@ -175,20 +173,4 @@ test('the engine runs in the local time zone the reset times are written in', ()
   const date = new Date(instant)
 
   expect(date.getHours()).toBe((13 - date.getTimezoneOffset() / 60 + 24) % 24)
-})
-
-test('with a threshold, the second line is also given in two: the tokens to draw still, the threshold that may slide', () => {
-  const breakdown = { totalTokens: 164_400, rawMaxTokens: 200_000, percentage: 82.25, autoCompactThreshold: 180_000, isAutoCompactEnabled: true }
-  const full = buildView(snapshotOf({ ...CONTEXT, breakdown }, []), NOW, fr).cells[0]
-
-  expect(full?.detailLead).toBe(`164k / 200k tokens ·${NBSP}`)
-  expect(full?.detailRest).toBe('résumé auto à 180k')
-  // The two together are the line, the lead's last space one that cannot break.
-  expect(`${full?.detailLead}${full?.detailRest}`.replace(NBSP, ' ')).toBe(full?.detail)
-  // No threshold: one piece, no parts.
-  const plain = buildView(snapshotOf(CONTEXT, []), NOW, en).cells[0]
-  expect(plain?.detailLead).toBeUndefined()
-  expect(plain?.detailRest).toBeUndefined()
-  // The quotas' lines are one piece.
-  expect(buildView(snapshotOf(CONTEXT, [{ kind: 'five_hour', percentUsed: 41, resetsAt: new Date(NOW + 3_600_000).toISOString() }]), NOW, fr).cells[1]?.detailLead).toBeUndefined()
 })

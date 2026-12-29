@@ -7,7 +7,7 @@ export type Kind = 'context' | 'five_hour' | 'seven_day'
 /**
  * One gauge, as the drawing needs it: every text is already in the user's language.
  * `long` and `short` are the first line (e.g. "Conversation : 82 %" and "Conv. 82 %"),
- * `detail` the second one (e.g. "164k / 200k tokens · résumé auto à 180k").
+ * `detail` the second one (e.g. "164k / 200k tokens").
  */
 export type Cell = {
   kind: Kind
@@ -19,13 +19,6 @@ export type Cell = {
   long: string
   short: string
   detail: string
-  /**
-   * The second line in two: `detailLead`, the part with figures that change at each measure (drawn still), then
-   * `detailRest`, the part that hardly changes (the one that slides when the line is too long). `detail` is the
-   * two together. Absent: the line is one piece.
-   */
-  detailLead?: string
-  detailRest?: string
 }
 
 /** What the mod gives: the gauges to draw (none for the quotas off a subscription) and one short line for the terminal. */
@@ -35,7 +28,7 @@ export type GaugeView = { cells: Cell[]; line: string }
 export type Snapshot = {
   /** Null before the first response of the conversation. */
   /** `percent` is worked out from `tokens` and `window` as the second line writes them, not taken from the engine. */
-  context: { tokens: number; window: number; percent: number; threshold?: number } | null
+  context: { tokens: number; window: number; percent: number } | null
   limits: { kind: string; percentUsed: number; resetsAt?: string }[]
 }
 

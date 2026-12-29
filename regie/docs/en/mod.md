@@ -15,7 +15,7 @@ this mod has no row of its own.
 - Every second: reads the regulator's `status.json` again (the folder is given by `regie.exe home`). If the
   regulator no longer answers or has let the conversation go, it asks for the folder again and runs `set`
   again (at most every 5 s).
-- Adds `$.regie` to the engine interface: `view()` (score, text, state `applied` / `pending` / `absent`
+- Adds `$.regie` to the engine interface: `view()` (score, the score as a share `target` such as "70%", text, state `applied` / `pending` / `absent`
   that colors the dial, share of the machine in use `used` that fills it, `label`: the dial's alternative
   text) and `step(+1 | -1)`. Contract in `types/index.d.ts`.
 - The `/regie` command: with no argument it shows the score and what is applied; `/regie 7` changes the
@@ -47,9 +47,10 @@ The texts of the meter, of the messages and of `/regie` are in English or French
 language, which is why the system is asked through PowerShell. The description and the argument hint of
 `/regie` are fixed when the session starts, in the language of that moment.
 
-The dial is drawn by `dictee-button` with the texts `$.regie.view()` gives it (`detail`, `label`): it has no
-Régie text of its own. When the `gauge` mod puts its gauges on the same row and the row is too narrow for them,
-`dictee-button` drops the text on the right (`detail`) first; the dial, `−`, the score and `+` always stay.
+The dial is drawn by `dictee-button` with the texts `$.regie.view()` gives it (`target`, `detail`, `label`): it
+has no Régie text of its own. Between `−` and `+` it writes `target`, the score as the share of the machine it
+lets the conversation use (`score × 10`, the regulator's own cap; "100%" at score 10, no cap). The rest
+(`label`, then `detail`) is the dial's tooltip, not on the row: the row keeps its room for the gauges.
 
 ## The meter's text
 

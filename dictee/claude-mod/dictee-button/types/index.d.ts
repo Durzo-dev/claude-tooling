@@ -11,7 +11,8 @@ export type Status = { phase: Phase; levels: number[]; message: string; owner: s
  * null when that mod is not loaded. `state` colours the dial, `used` (share of the whole
  * machine, 0 to 100) fills it; `label` is the dial's alternative text, already in the user's language.
  */
-export type Meter = { score: number; detail: string; state: 'applied' | 'pending' | 'absent'; used: number; label: string } | null
+/** `target` is the score as a share ("70%"), absent from a Régie mod older than it ("P7" is shown then). */
+export type Meter = { score: number; target?: string; detail: string; state: 'applied' | 'pending' | 'absent'; used: number; label: string } | null
 
 /**
  * One gauge drawn on the same row, as the gauge mod gives it (`$.gauge.view()`); every text is already in the
@@ -26,9 +27,6 @@ export type GaugeCell = {
   long: string
   short: string
   detail: string
-  /** The second line in two (the gauge mod's `detailLead`, `detailRest`): the changing figures, drawn still, then the part that slides. */
-  detailLead?: string
-  detailRest?: string
 }
 
 /** The gauges and, for the terminal, one short line of text; null when the gauge mod is not loaded. */

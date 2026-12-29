@@ -81,12 +81,21 @@ export function parseScoreArgument(text: string): number | null {
   return score >= MIN_SCORE && score <= MAX_SCORE ? score : null
 }
 
+/**
+ * The share of the machine a score lets a conversation alone use, in percent: the regulator's `Policy.OwnCap`
+ * (`score * 10`, no cap at the top score, written here as 100).
+ */
+export function targetOf(score: number): number {
+  return score >= MAX_SCORE ? 100 : score * 10
+}
+
 /** What the meter writes after the score, in the language of `t`. */
 export function viewOf(score: number, status: Status | null, sessionId: string, nowMs: number, t: Translate): RegieView {
   const isFresh = status !== null && nowMs - status.updatedMs <= STALE_MS
   const entry = isFresh ? status.sessions[sessionId] : undefined
   const view = (detail: string, state: RegieView['state'], used: number): RegieView => ({
     score,
+    target: t('view.target', { cap: targetOf(score) }),
     detail,
     state,
     used,

@@ -2,6 +2,8 @@
 export type RegieView = {
   /** The conversation's score, 1 to 10. */
   score: number
+  /** The score as the share of the machine it lets the conversation use, in the user's language, e.g. "70%" ("100%" at the top score, no cap). */
+  target: string
   /** What follows the score, in the user's language, e.g. "50% max", "32% allocated", "no cap". */
   detail: string
   /**

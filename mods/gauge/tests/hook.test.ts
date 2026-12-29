@@ -69,7 +69,7 @@ test('the usage is read when the engine measures the session, never otherwise', 
   }
 
   expect(reads).toHaveLength(1)
-  expect(await viewNow($)).toEqual(['Context: 82% · 164k / 200k tokens · auto-compact at 180k', '5 h quota: 41% · resets Thu 2 PM'])
+  expect(await viewNow($)).toEqual(['Context: 82% · 164k / 200k tokens', '5 h quota: 41% · resets Thu 2 PM'])
 })
 
 test('a measure where the context did not move asks for no breakdown and keeps the context figures', async ($, on) => {
@@ -87,5 +87,5 @@ test('off a subscription there are no quota gauges, and the words follow the lan
 
   await $.session.measure({ ...MEASURE, rateLimits: [] } as never)
 
-  expect(await viewNow($)).toEqual(['Conversation\u00a0: 82\u00a0% · 164k / 200k tokens · résumé auto à 180k'])
+  expect(await viewNow($)).toEqual(['Conversation\u00a0: 82\u00a0% · 164k / 200k tokens'])
 })

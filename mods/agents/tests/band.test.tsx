@@ -426,3 +426,20 @@ test('from one reading to the next, a sliding task is the same picture: the time
   expect(new Set(pictures).size).toBe(1)
   expect(pictures[0]).toContain('<svg')
 })
+
+test('a sliding task carries its whole name as a tooltip; a task that fits has none to need', async ($, on) => {
+  const { state } = world(on)
+  const long = 'G36 formes de corpulence : régler les six morphologies, leurs transitions et les captures de chacune'
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: long }), agent('b', { description: 'Court' })]
+  await spawn($)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const svgs = (await ui.findAll({ type: 'Svg' } as never)) as { props?: { source?: string; isInteractive?: boolean } }[]
+  await ui.unmount()
+
+  // One picture: the long task's (the short one is text). Its title is the whole name, escaped as the text is.
+  expect(svgs).toHaveLength(1)
+  expect(svgs[0]?.props?.isInteractive).toBe(true)
+  expect(svgs[0]?.props?.source).toContain(`<title>${long}</title>`)
+})

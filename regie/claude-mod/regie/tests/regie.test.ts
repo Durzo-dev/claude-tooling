@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { createTranslator, LANGUAGES, parseLanguageArgument, pickLanguage, sharedLanguagePath, TEXTS } from '../hooks/i18n'
-import { parseScoreArgument, parseStatus, regulatorPath, stepScore, viewOf } from '../hooks/view'
+import { parseScoreArgument, parseStatus, regulatorPath, stepScore, targetOf, viewOf } from '../hooks/view'
 
 const fr = createTranslator('fr')
 const en = createTranslator('en')
@@ -23,12 +23,12 @@ test('the meter says what the regulator applied', () => {
 
 test('the meter never claims what the regulator has not done', () => {
   // A score asked but not applied yet, a conversation not taken in, no regulator.
-  expect(viewOf(7, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW, fr)).toEqual({ score: 7, detail: 'réglage…', state: 'pending', used: 0, label: 'Régie : 0 % de la machine utilisés' })
+  expect(viewOf(7, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW, fr)).toEqual({ score: 7, target: '70\u00a0%', detail: 'réglage…', state: 'pending', used: 0, label: 'Régie : 0 % de la machine utilisés' })
   expect(viewOf(5, parseStatus(fresh({ other: entry(5, 50, 50) })), 'me', NOW, fr).detail).toBe('réglage…')
-  expect(viewOf(5, null, 'me', NOW, fr)).toEqual({ score: 5, detail: 'régulateur absent', state: 'absent', used: 0, label: 'Régie : 0 % de la machine utilisés' })
+  expect(viewOf(5, null, 'me', NOW, fr)).toEqual({ score: 5, target: '50\u00a0%', detail: 'régulateur absent', state: 'absent', used: 0, label: 'Régie : 0 % de la machine utilisés' })
   const old = parseStatus(JSON.stringify({ updated: '2026-12-07T12:59:50Z', sessions: { me: entry(5, 50, 50) } }))
   expect(viewOf(5, old, 'me', NOW, fr).detail).toBe('régulateur absent')
-  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW, fr)).toEqual({ score: 5, detail: '50 % max', state: 'applied', used: 12.5, label: 'Régie : 13 % de la machine utilisés' })
+  expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50) })), 'me', NOW, fr)).toEqual({ score: 5, target: '50\u00a0%', detail: '50 % max', state: 'applied', used: 12.5, label: 'Régie : 13 % de la machine utilisés' })
   // The share used is a share of the whole machine: never below 0 or above 100.
   expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50, 0, 140) })), 'me', NOW, fr).used).toBe(100)
   expect(viewOf(5, parseStatus(fresh({ me: entry(5, 50, 50, 0, -3) })), 'me', NOW, fr).used).toBe(0)
@@ -187,4 +187,10 @@ test('the language the Dictée keeps is followed when /regie lang chose nothing'
   expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
   const modFolder = String((import.meta as { dir?: string }).dir).replace(/[\\/]tests$/, '')
   expect(readPaths).toContain(sharedLanguagePath(modFolder))
+})
+
+test('the score is shown as the share it lets the conversation use: score times 10, 100 at the top score (no cap)', () => {
+  expect([1, 5, 7, 9, 10].map(targetOf)).toEqual([10, 50, 70, 90, 100])
+  expect(viewOf(10, null, 'me', NOW, en).target).toBe('100%')
+  expect(viewOf(7, null, 'me', NOW, fr).target).toBe('70\u00a0%')
 })

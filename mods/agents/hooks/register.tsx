@@ -370,7 +370,7 @@ export const register: Register = on => {
       room.slides && 'Svg' in ui ? (
         <Box key={key} width={room.cells} flexShrink={0}>
           {/* A fixed key, so that the app keeps the picture from one reading to the next and its slide goes on. */}
-          {h(ui.Svg, { key: `${key}-slide`, source: marqueeSvg(text, room.cells * CELL_PX, isDim ? DIM_LINE : BODY_LINE), alt: text, width: room.cells * CELL_PX, height: BODY_LINE.height, isInteractive: true })}
+          {h(ui.Svg, { key: `${key}-slide`, source: marqueeSvg(text, room.cells * CELL_PX, isDim ? DIM_LINE : BODY_LINE, text), alt: text, width: room.cells * CELL_PX, height: BODY_LINE.height, isInteractive: true })}
         </Box>
       ) : (
         <Box key={key} width={room.cells} flexShrink={0} justifyContent={isCentered ? 'center' : 'flex-start'}>

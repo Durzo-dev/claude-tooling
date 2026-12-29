@@ -63,9 +63,10 @@ export function cutText(text: string, widthPx: number, scale = SECOND_LINE.scale
  * on the gauges' second lines): each copy is set to the estimated width with `textLength`, the difference spread between
  * the letters (a fraction of a pixel each), so that the gap between the end of the text and its copy is MARQUEE_GAP exactly.
  * The animation is CSS in the picture, so the mod redraws nothing; under `prefers-reduced-motion` the sliding text is hidden
- * and the same text cut by "…" is shown. The colours follow the theme with `prefers-color-scheme`.
+ * and the same text cut by "…" is shown. The colours follow the theme with `prefers-color-scheme`. With a `title`, the
+ * picture (drawn interactive) shows it as a tooltip on hover.
  */
-export function marqueeSvg(text: string, widthPx: number, style: MarqueeStyle = SECOND_LINE): string {
+export function marqueeSvg(text: string, widthPx: number, style: MarqueeStyle = SECOND_LINE, title?: string): string {
   const width = Math.max(1, Math.floor(widthPx))
   const length = Math.max(1, Math.ceil(textPixels(text, style.scale)))
   const period = length + MARQUEE_GAP
@@ -76,6 +77,8 @@ export function marqueeSvg(text: string, widthPx: number, style: MarqueeStyle = 
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${style.height}" viewBox="0 0 ${width} ${style.height}">` +
+    // A picture drawn interactive shows its title as a tooltip on hover: the whole text, for a line that slides.
+    (title === undefined ? '' : `<title>${escapeText(title)}</title>`) +
     '<style>' +
     `text{font:${style.fontPx}px ${FACE};fill:${style.onDark}}` +
     `@media (prefers-color-scheme: light){text{fill:${style.onLight}}}` +

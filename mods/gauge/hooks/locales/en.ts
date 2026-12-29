@@ -11,7 +11,6 @@ export default {
   'value.percent': '{percent}%',
   'value.none': '—',
   'detail.tokens': '{used} / {window} tokens',
-  'detail.threshold': 'auto-compact at {threshold}',
   'detail.none': 'no reading yet',
   'detail.stale': 'no recent reading',
   'reset.today': 'resets at {time}',

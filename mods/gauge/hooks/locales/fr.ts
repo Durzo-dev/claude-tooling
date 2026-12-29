@@ -11,7 +11,6 @@ export default {
   'value.percent': '{percent}\u00a0%',
   'value.none': '—',
   'detail.tokens': '{used} / {window} tokens',
-  'detail.threshold': 'résumé auto à {threshold}',
   'detail.none': 'pas encore de relevé',
   'detail.stale': 'pas de relevé récent',
   'reset.today': 'remis à zéro à {time}',

@@ -15,7 +15,7 @@ bouton : ce mod-ci n'a pas de rangée à lui.
 - Chaque seconde : relit `status.json` du régulateur (dossier donné par `regie.exe home`). Si le
   régulateur ne répond plus ou a lâché la conversation, redemande son dossier et relance `set` (au plus
   toutes les 5 s).
-- Ajoute `$.regie` à l'interface du moteur : `view()` (score, texte, état `applied` / `pending` /
+- Ajoute `$.regie` à l'interface du moteur : `view()` (score, le score en part `target` comme « 70 % », texte, état `applied` / `pending` /
   `absent` qui colore le cadran, part de la machine utilisée `used` qui le remplit, `label` : le texte
   alternatif du cadran) et `step(+1 | -1)`. Contrat dans `types/index.d.ts`.
 - Commande `/regie` : sans argument, affiche le score et ce qui est appliqué ; `/regie 7` change le
@@ -48,10 +48,11 @@ l'ordre :
 c'est pourquoi le système est interrogé par PowerShell. Le texte de description et l'indice d'argument de
 `/regie` sont fixés au démarrage de la session, dans la langue d'alors.
 
-Le cadran est dessiné par `dictee-button` avec les textes que lui donne `$.regie.view()` (`detail`,
-`label`) : il n'a aucun texte de la Régie à lui. Quand le mod `gauge` met ses jauges sur la même rangée et que
-la rangée est trop étroite pour elles, `dictee-button` retire d'abord le texte de droite (`detail`) ; le
-cadran, `−`, le score et `+` restent toujours.
+Le cadran est dessiné par `dictee-button` avec les textes que lui donne `$.regie.view()` (`target`, `detail`,
+`label`) : il n'a aucun texte de la Régie à lui. Entre `−` et `+`, il écrit `target`, le score en part de la
+machine qu'il laisse à la conversation (`score × 10`, le plafond propre du régulateur ; « 100 % » au score 10,
+sans plafond). Le reste (`label`, puis `detail`) est l'infobulle du cadran, pas sur la rangée : la rangée garde
+sa place pour les jauges.
 
 ## Le texte du compteur
 

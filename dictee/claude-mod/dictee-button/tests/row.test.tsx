@@ -45,8 +45,23 @@ test('with the regie mod, the row shows Dictée and the meter', async ($, on) =>
   // No frame around them: the desktop already draws them as dark buttons.
   expect(await ui.find({ type: 'Box', key: 'regie-up-pad' })).toBeUndefined()
   expect((await ui.find({ type: 'Button', key: 'regie-up' }))?.props.variant).toBe('secondary')
+  // A Régie mod older than the share: its score, as before.
   expect((await ui.find({ type: 'Text', text: /P7/ }))?.text).toBe(' P7 ')
-  expect((await ui.find({ type: 'Text', text: /70% max/ }))?.text).toBe(' · 70% max')
+  // The detail is no longer on the row: it is the dial's tooltip, after the share in use.
+  expect(await ui.find({ type: 'Text', text: /70% max/ })).toBeUndefined()
+  const dial = (await pictures(ui)).find(props => String(props.alt).startsWith('Régie'))
+  expect(dial).toMatchObject({ alt: 'Régie: 25% of the machine in use · 70% max', isInteractive: true })
+  expect(String(dial?.source)).toContain('<title>Régie: 25% of the machine in use · 70% max</title>')
+  await ui.unmount()
+})
+
+test('with a Régie mod that gives the share, the row writes it between − and +, in place of the score', async ($, on) => {
+  on('state.get', stored({ ...APPLIED, target: '70%' }))
+
+  const ui = await $.ui.mount(ROW)
+
+  expect((await ui.find({ type: 'Text', text: /70%/ }))?.text).toBe(' 70% ')
+  expect(await ui.find({ type: 'Text', text: /P7/ })).toBeUndefined()
   await ui.unmount()
 })
 

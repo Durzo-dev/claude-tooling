@@ -6,7 +6,7 @@ import { BUTTON_CHROME, BUTTON_MARGIN, CELL_PX, DIAL_CELLS, fitRow, FRAME, GAUGE
 import type { Fit } from './layout'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import type { Language } from './i18n'
-import { marqueeSvg, MARQUEE_HEIGHT, textPixels } from './marquee'
+import { marqueeSvg, MARQUEE_HEIGHT } from './marquee'
 import { stableForm } from './shared/text-width'
 
 // The Dictée tool runs as one instance; starting it again with --toggle only passes the
@@ -105,7 +105,7 @@ const DIAL_GLYPHS = ['○', '◔', '◑', '◕', '●'] as const
  * The Régie dial as an SVG document: a circle in the state's colour, filled from the top,
  * clockwise, with the share of the machine in use. Dimmed, the whole dial fades.
  */
-export function dialSvg(used: number, color: string, isDimmed: boolean): string {
+export function dialSvg(used: number, color: string, isDimmed: boolean, title?: string): string {
   const share = Math.max(0, Math.min(100, used)) / 100
   const middle = DIAL_SIZE / 2
   const radius = middle - 1.5
@@ -124,9 +124,22 @@ export function dialSvg(used: number, color: string, isDimmed: boolean): string 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${DIAL_SIZE * DIAL_RESOLUTION}" height="${DIAL_SIZE * DIAL_RESOLUTION}" ` +
     `viewBox="0 0 ${DIAL_SIZE} ${DIAL_SIZE}" shape-rendering="geometricPrecision" opacity="${isDimmed ? 0.3 : 1}">` +
+    (title === undefined ? '' : `<title>${escapeTitle(title)}</title>`) +
     `<circle cx="${middle}" cy="${middle}" r="${radius}" fill="none" stroke="${color}" stroke-width="1.5"/>${fill}</svg>`
   )
 }
+
+/** What the row writes between − and +: the score as a share ("70%"), or "P7" from a Régie mod that gives none. */
+export function scoreText(meter: NonNullable<Meter>): string {
+  return meter.target ?? `P${meter.score}`
+}
+
+/** The dial's tooltip: the share in use, then what the regulator does ("70% max", "regulator absent"…). */
+export function dialTitle(meter: NonNullable<Meter>): string {
+  return meter.detail === '' ? meter.label : `${meter.label} · ${meter.detail}`
+}
+
+const escapeTitle = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /** The dial where no SVG is drawn (terminal): the share rounded to a quarter. */
 export function dialGlyph(used: number): string {
@@ -248,10 +261,11 @@ export function rowFixed(args: { label: string; hasSvg: boolean; isRecording: bo
   const { meter: shown } = args
 
   if (shown !== null) {
-    sum += DIAL_CELLS + textCells(' ') + button(SMALL_BUTTON) + textCells(` P${shown.score} `) + button(SMALL_BUTTON)
+    sum += DIAL_CELLS + textCells(' ') + button(SMALL_BUTTON) + textCells(` ${stableForm(scoreText(shown))} `) + button(SMALL_BUTTON)
   }
 
-  return { withDetail: sum + (shown === null ? 0 : textCells(` · ${shown.detail}`)), withoutDetail: sum }
+  // The Régie's detail is in the dial's tooltip, not on the row: nothing more to keep room for at the fullest stage.
+  return { withDetail: sum, withoutDetail: sum }
 }
 
 /** How the three gauges are shared in a row of `columns` cells. */
@@ -266,35 +280,6 @@ const DEFAULT_COLUMNS = 100
 type Elements = ReturnType<EngineInterface['ui']['resolve']>
 
 /** One gauge box: a frame, a pale fill from the left, the first line, the second one (it slides when it does not fit). */
-/**
- * A second line too long for its box. Given in two, its changing figures are drawn still, in the room of their
- * widest form, and only the rest slides: the sliding picture is the same from one measure to the next and goes
- * on (a picture whose text changes is drawn anew and starts over). In one piece, the whole line slides.
- */
-function secondLine(ui: Elements, cell: GaugeCell, textPx: number) {
-  const { Box, Text } = ui
-  const lead = cell.detailLead
-  const rest = cell.detailRest
-  const leadPx = lead === undefined ? 0 : Math.ceil(textPixels(stableForm(lead)))
-
-  if (lead === undefined || rest === undefined || rest === '' || leadPx >= textPx - 8) {
-    return h(ui.Svg, { key: 'slide', source: marqueeSvg(cell.detail, textPx), alt: cell.detail, width: textPx, height: MARQUEE_HEIGHT, isInteractive: true })
-  }
-
-  const restPx = textPx - leadPx
-
-  return (
-    <Box key="detail" flexDirection="row">
-      <Box key="lead" width={leadPx / CELL_PX} flexShrink={0}>
-        <Text size="caption" wrap="truncate-end">
-          {lead}
-        </Text>
-      </Box>
-      {h(ui.Svg, { key: 'slide', source: marqueeSvg(rest, restPx), alt: rest, width: restPx, height: MARQUEE_HEIGHT, isInteractive: true })}
-    </Box>
-  )
-}
-
 function gaugeBox(ui: Elements, cell: GaugeCell, width: number, isScrolling: boolean, isShort: boolean) {
   const { Box, Text } = ui
   const isWarning = cell.level === 'warning'
@@ -324,7 +309,7 @@ function gaugeBox(ui: Elements, cell: GaugeCell, width: number, isScrolling: boo
           {label}
         </Text>
         {cell.detail === '' ? null : isScrolling && 'Svg' in ui ? (
-          secondLine(ui, cell, textPx)
+          h(ui.Svg, { key: 'slide', source: marqueeSvg(cell.detail, textPx), alt: cell.detail, width: textPx, height: MARQUEE_HEIGHT, isInteractive: true })
         ) : (
           <Text size="caption" wrap="truncate-end">
             {cell.detail}
@@ -380,9 +365,9 @@ export const register: Register = on => {
       let found: Meter = null
 
       try {
-        const { score, detail, state, used, label } = await $.regie.view()
+        const { score, target, detail, state, used, label } = await $.regie.view()
         // Rounded: a share that moves by a fraction does not redraw the row.
-        found = { score, detail, state, used: Math.round(used), label }
+        found = { score, ...(typeof target === 'string' ? { target } : {}), detail, state, used: Math.round(used), label }
       } catch {
         // No regie mod in this session.
       }
@@ -514,8 +499,6 @@ export const register: Register = on => {
       plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording, message, meter: shownMeter }))
     }
 
-    const showDetail = plan === null || plan.stage === 'full'
-
     return (
       <Box flexDirection="row" alignItems="center">
         <Box key="dictate-frame" position="relative" flexDirection="row" alignItems="center">
@@ -563,8 +546,9 @@ export const register: Register = on => {
         ) : null}
         {shownMeter && 'Svg' in ui
           ? h(ui.Svg, {
-              source: dialSvg(shownMeter.used, DIAL_COLORS[shownMeter.state], isDimmed),
-              alt: shownMeter.label,
+              source: dialSvg(shownMeter.used, DIAL_COLORS[shownMeter.state], isDimmed, dialTitle(shownMeter)),
+              alt: dialTitle(shownMeter),
+              isInteractive: true,
               width: DIAL_SIZE,
               height: DIAL_SIZE,
             })
@@ -586,7 +570,7 @@ export const register: Register = on => {
             }}
           />
         ) : null}
-        {shownMeter ? <Text>{` P${shownMeter.score} `}</Text> : null}
+        {shownMeter ? <Text>{` ${scoreText(shownMeter)} `}</Text> : null}
         {shownMeter ? (
           <Button
             key="regie-up"
@@ -598,7 +582,6 @@ export const register: Register = on => {
             }}
           />
         ) : null}
-        {shownMeter && showDetail ? <Text dimColor>{` · ${shownMeter.detail}`}</Text> : null}
       </Box>
     )
   })

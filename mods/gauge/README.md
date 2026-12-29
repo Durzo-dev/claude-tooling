@@ -12,7 +12,7 @@ Three gauges, each with two lines of text, in English or French:
 
 | Gauge | First line | Second line |
 |---|---|---|
-| Context | `Conversation : 82 %` | `164k / 200k tokens · résumé auto à 180k` (the threshold only when the engine gives one) |
+| Context | `Conversation : 82 %` | `164k / 200k tokens` (no auto-compact threshold: the line would slide) |
 | 5-hour quota | `Quota 5 h : 41 %` | `remis à zéro à 14 h`, or `remis à zéro lundi à 9 h` on another day |
 | Weekly quota | `Semaine : 18 %` | `lundi à 9 h` (the day and hour of the reset; `remis à zéro à 14 h` if it is today) |
 
@@ -42,16 +42,15 @@ What `$.gauge.view()` gives:
 ```ts
 { cells: Cell[], line: string }
 // Cell: { kind: 'context' | 'five_hour' | 'seven_day', percent: number | null, fill: number,
-//         level: 'normal' | 'warning', long: string, short: string, detail: string,
-//         detailLead?: string, detailRest?: string }
+//         level: 'normal' | 'warning', long: string, short: string, detail: string }
 ```
 
-`percent` is whole and may pass 100; `fill` is that, kept between 0 and 100 (0 without a reading); `long`, `short` and `detail` are the texts, already in the user's language. When the conversation's line has a threshold, it is also given in two: `detailLead`, the tokens, which change at each response and are drawn still, then `detailRest`, the threshold, which hardly changes and is the only part that slides when the line is too long (a sliding line whose text changes starts over). The figures of the last measure are kept in `$.state` (`gauge.snapshot`), so that a reload of the mod does not blank them. Nothing is written to disk and nothing leaves the computer.
+`percent` is whole and may pass 100; `fill` is that, kept between 0 and 100 (0 without a reading); `long`, `short` and `detail` are the texts, already in the user's language. The figures of the last measure are kept in `$.state` (`gauge.snapshot`), so that a reload of the mod does not blank them. Nothing is written to disk and nothing leaves the computer.
 
 ## How it runs
 
 1. The engine measures the session after each turn, and when a quota moves by a whole point: it raises `session.measure`. That is the only moment the usage is read; the mod never polls `$.session.usage()`.
-2. When the context moved, the mod also asks `$.session.usage({ breakdown: 'summary' })` (a local estimate, nothing is sent) for the figures of `/context` and the auto-compact threshold.
+2. When the context moved, the mod also asks `$.session.usage({ breakdown: 'summary' })` (a local estimate, nothing is sent) for the figures of `/context`.
 3. The figures are stored. `$.gauge.view()` builds the gauges from them each time it is called, which costs nothing and reads nothing from the engine: the language and the reset times are applied at that moment.
 
 Language: the one the `regie` mod settled on (`$.regie.language()`: `/regie lang`, else the Dictée's saved choice, else the system's). Without the `regie` mod, the Dictée's `data/language.txt` is read, then the system language. A mod folder must work alone, so `hooks/i18n.ts` repeats the Régie's picking code; `tests/gauge-texts.test.mjs`, at the root of the repository, fails if the two drift apart.

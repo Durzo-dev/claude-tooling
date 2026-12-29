@@ -3,6 +3,7 @@ export default {
   'view.absent': 'regulator absent',
   'view.pending': 'applying…',
   'view.uncapped': 'no cap',
+  'view.target': '{cap}%',
   'view.max': '{cap}% max',
   'view.allocated': '{cap}% allocated',
   'view.gpuSlowed': 'GPU slowed',

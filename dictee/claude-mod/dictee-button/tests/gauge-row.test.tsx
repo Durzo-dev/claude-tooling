@@ -28,6 +28,21 @@ type Tree = { type: string; props?: Record<string, unknown>; children?: (Tree | 
 const propsOf = (tree: Tree) => tree.props ?? {}
 // What a press carries is a number the engine draws from the module's source: it is not part of what is compared.
 const withoutHandles = (tree: unknown) => JSON.parse(JSON.stringify(tree), (key, value) => (key === 'handle' ? 0 : value))
+// The row of before wrote the Régie's detail after the + (" · 70% max"); the dial, which now carries it as a
+// tooltip, is drawn interactive with a title. These two put the trees of then and now side by side.
+const mapTree = (tree: unknown, change: (node: Tree) => Tree | null): unknown => {
+  if (tree === null || typeof tree !== 'object') {
+    return tree
+  }
+
+  const node = change(tree as Tree)
+
+  return node === null ? null : { ...node, ...(node.children ? { children: node.children.map(child => mapTree(child, change)).filter(child => child !== null) } : {}) }
+}
+const withoutRegieDetail = (tree: unknown) =>
+  mapTree(tree, node => (node.type === 'Text' && typeof node.children?.[0] === 'string' && (node.children[0] as string).startsWith(' · ') ? null : node))
+const withoutDialTitle = (tree: unknown) =>
+  mapTree(tree, node => (node.type === 'Svg' && String(propsOf(node).source).includes('<circle') ? { ...node, props: { ...propsOf(node), source: String(propsOf(node).source).replace(/<title>.*?<\/title>/, ''), alt: 0, isInteractive: 0 } } : node))
 const kids = (tree: Tree): Tree[] => (tree.children ?? []).filter((child): child is Tree => typeof child !== 'string')
 const find = (tree: Tree, key: string): Tree | undefined => {
   if (propsOf(tree).key === key) {
@@ -88,12 +103,13 @@ for (const surface of ['desktop', 'terminal'] as const) {
   ] as const
 
   for (const [name, meter, status, dim] of cases) {
-    test(`${surface}, ${name}: without the gauge mod the row is exactly the one of before`, async ($, on) => {
+    test(`${surface}, ${name}: without the gauge mod the row is exactly the one of before, but for the Régie's detail`, async ($, on) => {
       const set = world(on)
       const tree = await draw($, set, { meter, status, dim, gauges: null }, surface)
       const expected = (before as Record<string, unknown>)[`${surface}/${name}`]
 
-      expect(withoutHandles(tree)).toEqual(withoutHandles(expected))
+      // Since, the Régie's detail left the row for the dial's tooltip: the rest is the row of before.
+      expect(withoutDialTitle(withoutHandles(tree))).toEqual(withoutDialTitle(withoutRegieDetail(withoutHandles(expected))))
     })
   }
 }
@@ -188,7 +204,7 @@ test('a short second line is plain text, a long one is a sliding picture, drawn 
   expect(second('gauge-seven_day').type).toBe('Text')
 })
 
-test('where the room is short, the Régie\'s text goes, then the labels turn short; the dial, − and + stay', async ($, on) => {
+test('where the room is short, the labels turn short; the dial, − and + stay, and the Régie writes no detail', async ($, on) => {
   const set = world(on)
   const labels = async (columns: number) => {
     const tree = await draw($, set, { meter: APPLIED, gauges: { cells: CELLS, line: 'x' } }, 'desktop', columns)
@@ -198,7 +214,7 @@ test('where the room is short, the Régie\'s text goes, then the labels turn sho
   }
 
   const wide = await labels(200)
-  expect(wide.texts).toContain(' · 70% max')
+  expect(wide.texts).not.toContain(' · 70% max')
   expect(wide.texts).toContain(`Conversation${NB}: 82${NB}%`)
 
   const noDetail = await labels(90)
@@ -299,45 +315,4 @@ test('without the gauge mod nothing is stored for the gauges, and the row has no
   await clock.advance(150 * 10)
 
   expect(written).not.toContain('gauges')
-})
-
-// A context gauge given in two, as the gauge mod gives it: the tokens (they change at each response), then the threshold.
-const twoPart = (used: string): Cell & { detailLead: string; detailRest: string } => ({
-  ...cell('context', 82, `Conversation${NB}: 82${NB}%`, `${used} / 1M tokens · résumé auto à 967k`, `Conv. 82${NB}%`),
-  detailLead: `${used} / 1M tokens ·${NB}`,
-  detailRest: 'résumé auto à 967k',
-})
-const pictureOf = (tree: Tree, key: string): Tree | undefined => {
-  const box = find(tree, key) as Tree
-  const walk = (node: Tree): Tree | undefined => (node.type === 'Svg' ? node : kids(node).map(walk).find(Boolean))
-
-  return walk(box)
-}
-
-test('a line given in two: the changing tokens are still text, only the threshold slides, and it is the same picture at each response', async ($, on) => {
-  const set = world(on)
-  const at = async (used: string) => draw($, set, { meter: APPLIED, gauges: { cells: [twoPart(used), CELLS[1]!, CELLS[2]!], line: 'x' } }, 'desktop', 110)
-  const first = await at('854k')
-  const later = await at('857k')
-  const much = await at('861k')
-
-  // The tokens: plain text, in a box of the room of their widest form.
-  const lead = find(first, 'lead') as Tree
-  expect(lead).toBeDefined()
-  expect(JSON.stringify(lead)).toContain('854k / 1M tokens')
-  // The picture slides the threshold alone, the same from one response to the next.
-  const picture = pictureOf(first, 'gauge-context')!
-  expect(propsOf(picture).alt).toBe('résumé auto à 967k')
-  expect(propsOf(pictureOf(later, 'gauge-context')!).source).toBe(propsOf(picture).source)
-  expect(propsOf(pictureOf(much, 'gauge-context')!).source).toBe(propsOf(picture).source)
-  // And the boxes keep their widths while the tokens tick.
-  expect(propsOf(find(later, 'gauge-context') as Tree).width).toBe(propsOf(find(first, 'gauge-context') as Tree).width)
-})
-
-test('a line in one piece still slides whole, as before', async ($, on) => {
-  const set = world(on)
-  const tree = await draw($, set, { meter: APPLIED, gauges: { cells: CELLS, line: 'x' } }, 'desktop', 110)
-  const picture = pictureOf(tree, 'gauge-context')
-
-  expect(picture === undefined || propsOf(picture).alt === '164k / 200k tokens · résumé auto à 180k').toBe(true)
 })
