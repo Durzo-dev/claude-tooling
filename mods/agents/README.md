@@ -134,8 +134,8 @@ claude plugin test mods/agents
   shorter than the lines by `BAND_LIFT` and `BAND_DROP` rows (`bandRows`, a line counted `LINE_ROWS`, measured), and
   the lines float over it, lifted by `BAND_LIFT`, covering that room. Between two lines, a thinner rule of the same
   colour (`LINE_RULE_ROWS`); the agents left out are counted on a line of their own after such a rule, centred, and their lines (up to
-  `MAX_HIDDEN`, 5: the band takes at most about half the window) follow it, drawn hidden: the pointer on the count reveals them, over the rows below, and they stay
-  while it is on the count or on them (a hover group of the surface's, `MORE_SCOPE`; no hook runs, so the mod cannot
+  `MAX_HIDDEN`, 5: the band takes at most about half the window) follow it, drawn hidden: the pointer on the count reveals them and moves the count out of the band
+  (`MOVED_OUT`), the first of them taking its place; they stay while the pointer is on them (a hover group of the surface's, `MORE_SCOPE`; no hook runs, so the mod cannot
   know when the pointer leaves, and cannot keep them open on a click). A Box of the lines' height, hidden in the same group, is revealed with
   them, so that the row grows and the rows under it move down; the count lights while it lights the group. The
   border's corners are the app's own: it cannot be given the panel's radius.

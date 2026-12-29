@@ -147,8 +147,8 @@ claude plugin test mods/agents
   `BAND_LIFT` et `BAND_DROP` rangs (`bandRows`, une ligne comptée `LINE_ROWS`, mesurée), et les lignes flottent
   par-dessus, remontées de `BAND_LIFT`, sur cette place. Entre deux lignes, un trait plus fin de la même couleur
   (`LINE_RULE_ROWS`) ; les agents laissés de côté sont comptés sur une ligne à eux après un tel trait, centrée, et leurs lignes (jusqu'à
-  `MAX_HIDDEN`, 5 : le bandeau prend au plus la moitié de la fenêtre environ) la suivent, dessinées cachées : le pointeur sur le compte les révèle, par-dessus les rangées du
-  dessous, et elles restent tant qu'il est sur le compte ou sur elles (un groupe de survol de la surface,
+  `MAX_HIDDEN`, 5 : le bandeau prend au plus la moitié de la fenêtre environ) la suivent, dessinées cachées : le pointeur sur le compte les révèle et fait sortir le compte du
+  bandeau (`MOVED_OUT`), la première prenant sa place ; elles restent tant que le pointeur est sur elles (un groupe de survol de la surface,
   `MORE_SCOPE` ; aucun hook ne tourne, le mod ne peut donc pas savoir quand le pointeur s'en va, ni les garder
   ouvertes sur un clic). Une boîte de la hauteur des lignes, cachée dans le même groupe, est révélée avec elles,
   pour que la rangée grandisse et que les rangées du dessous descendent ; le compte s'éclaire quand il allume le groupe. Les

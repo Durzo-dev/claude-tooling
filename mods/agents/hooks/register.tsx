@@ -74,9 +74,11 @@ export const LINE_RULE_ROWS = 0.04
 export const LINE_RULE_GAP = 0.35
 /**
  * The hover group of the count of the agents left out and of their hidden lines. The count needs a hover style of its
- * own to join the group (with the scope alone it did not light it: seen); it lights with the border's colour.
+ * own to join the group (with the scope alone it did not light it: seen): it moves out of the band, by MOVED_OUT
+ * cells, as the bar does on hover, the first hidden line showing in its place.
  */
 export const MORE_SCOPE = 'agents-more'
+export const MOVED_OUT = 1000
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
@@ -504,8 +506,8 @@ export const register: Register = on => {
       <Box key="frame" position="relative" flexDirection="column" flexShrink={0}>
       <Box key="base" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP)} flexShrink={0} />
       {/* Revealed with the hidden lines: the row grows by them, and the rows under it move down. */}
-      {hidden.length > 0 ? (
-        <Box key="reveal-room" height={hidden.length * (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP)} flexShrink={0} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }} />
+      {hidden.length > 1 ? (
+        <Box key="reveal-room" height={(hidden.length - 1) * (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP)} flexShrink={0} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }} />
       ) : null}
       <Box
         key="floating"
@@ -521,20 +523,28 @@ export const register: Register = on => {
       >
         <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
         {rows.slice(0, shown.lines.length).flatMap(lineBoxes)}
-        {/* The agents left out: a line of their own, after a rule like the others, centred. */}
+        {/* The agents left out: a line of their own, after a rule like the others, centred. The count lies over the
+            first hidden line's place: the pointer on it reveals the hidden lines (a hover group of the surface's, no
+            hook runs) and moves the count out of the band, so that the first hidden line shows in its place. */}
         {shown.more > 0
           ? [
               <Box key="rule-more" height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />,
-              <Box key="more" flexDirection="row" justifyContent="center" hover={{ scope: MORE_SCOPE, backgroundColor: 'promptBorder' }}>
-                <Text dimColor>{moreText(shown.more, run.t)}</Text>
+              <Box key="more-slot" position="relative" flexDirection="column" minHeight={LINE_ROWS} flexShrink={0}>
+                {hidden.length > 0 ? (
+                  <Box key="first-hidden" flexDirection="column" display="none" hover={{ display: 'flex', scope: MORE_SCOPE }}>
+                    {lineBoxes(rows[shown.lines.length]!, shown.lines.length).at(-1)}
+                  </Box>
+                ) : null}
+                <Box key="more" position="absolute" top={0} left={0} right={0} flexDirection="row" justifyContent="center" hover={{ scope: MORE_SCOPE, left: MOVED_OUT }}>
+                  <Text dimColor>{moreText(shown.more, run.t)}</Text>
+                </Box>
               </Box>,
             ]
           : null}
-        {/* The lines left out, drawn hidden: the pointer on the count, or on them once shown, reveals them (a hover
-            group of the surface's; no hook runs, so the mod cannot know the pointer left). */}
-        {hidden.length > 0 ? (
+        {/* The other lines left out, drawn hidden, revealed with the first. */}
+        {hidden.length > 1 ? (
           <Box key="hidden" flexDirection="column" gap={LINE_RULE_GAP} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }}>
-            {rows.slice(shown.lines.length).flatMap((found, index) => lineBoxes(found, shown.lines.length + index))}
+            {rows.slice(shown.lines.length + 1).flatMap((found, index) => lineBoxes(found, shown.lines.length + 1 + index))}
           </Box>
         ) : null}
         </Box>

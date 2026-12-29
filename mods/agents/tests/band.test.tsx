@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, MORE_SCOPE, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, MORE_SCOPE, MOVED_OUT, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -539,21 +539,28 @@ test('the agents left out are counted on a line of their own, after a rule, cent
 
   const lines = boxes.find(box => box.props?.key === 'lines')
   const kids = (lines?.children ?? []).filter((child): child is { props?: Record<string, unknown> } => typeof child === 'object' && child !== null)
-  // Four lines and three rules between them, then a rule and the count, then the two left out, drawn hidden.
-  expect(kids.map(child => String(child.props?.key)).slice(-3)).toEqual(['rule-more', 'more', 'hidden'])
-  expect(kids.at(-2)?.props).toMatchObject({ flexDirection: 'row', justifyContent: 'center' })
+  // Four lines and three rules between them, then a rule and the count's place, then the other one left out, hidden.
+  expect(kids.map(child => String(child.props?.key)).slice(-3)).toEqual(['rule-more', 'more-slot', 'hidden'])
   expect(kids.filter(child => !String(child.props?.key).startsWith('rule-'))).toHaveLength(6)
-  // The hidden ones: in the surface's hover group of the count, revealed while it is lit (the test kit keeps no
-  // hover prop: what it shows is the box drawn hidden and the lines in it, a rule before each).
+  // The count's place: the first line left out, drawn hidden, under the count laid over it (moved out of the band on
+  // hover, the test kit keeping no hover prop), centred.
+  const slot = kids.at(-2) as { props?: Record<string, unknown>; children?: unknown[] }
+  const inSlot = (slot.children ?? []).filter((child): child is { props?: Record<string, unknown>; children?: unknown[] } => typeof child === 'object' && child !== null)
+  expect(inSlot.map(child => String(child.props?.key))).toEqual(['first-hidden', 'more'])
+  expect(inSlot[0]?.props?.display).toBe('none')
+  expect((inSlot[0]?.children ?? []).filter(child => typeof child === 'object').map(child => String((child as { props?: Record<string, unknown> }).props?.key))).toEqual(['e'])
+  expect(inSlot[1]?.props).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0, justifyContent: 'center' })
+  expect(MOVED_OUT).toBeGreaterThan(100)
+  // The other one left out: hidden, after its rule, revealed with the first.
   const hidden = kids.at(-1) as { props?: Record<string, unknown>; children?: unknown[] }
   expect(hidden.props?.display).toBe('none')
   const inside = (hidden.children ?? []).filter((child): child is { props?: Record<string, unknown> } => typeof child === 'object' && child !== null)
-  expect(inside.map(child => String(child.props?.key))).toEqual(['rule-e', 'e', 'rule-f', 'f'])
+  expect(inside.map(child => String(child.props?.key))).toEqual(['rule-f', 'f'])
   expect(MORE_SCOPE.length).toBeGreaterThan(0)
-  // And the row's room for them, revealed with them: two lines, each with its rule and room.
+  // The row's room for the lines past the first one (it takes the count's place), revealed with them.
   const room = boxes.find(box => box.props?.key === 'reveal-room')
   expect(room?.props?.display).toBe('none')
-  expect(Math.abs(Number(room?.props?.height) - 2 * (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP))).toBeLessThan(1e-9)
+  expect(Math.abs(Number(room?.props?.height) - (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP))).toBeLessThan(1e-9)
 })
 
 test('with every agent shown, no count and no rule for it', async ($, on) => {
@@ -566,5 +573,5 @@ test('with every agent shown, no count and no rule for it', async ($, on) => {
   const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
   await ui.unmount()
 
-  expect(boxes.some(box => box.props?.key === 'more' || box.props?.key === 'rule-more' || box.props?.key === 'hidden')).toBe(false)
+  expect(boxes.some(box => box.props?.key === 'more' || box.props?.key === 'more-slot' || box.props?.key === 'rule-more' || box.props?.key === 'hidden')).toBe(false)
 })
