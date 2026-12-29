@@ -54,6 +54,8 @@ export const RULE_GAP = 0.35
 // app's line under the band, 0.92 left 4.
 export const BAND_LIFT = 0.6
 export const BAND_DROP = 1.08
+/** How far the border's rounded bottom passes the foot of the Box that cuts it (its corners' height, about 8 px). */
+export const CORNER_ROWS = 0.32
 /** A line's height, in rows, for the height of the floating lines: measured, 35 px of a screenshot from one rule
  * between two lines to the next, with 0.74 rows of rule and room (1 row was counted, and 35 px stayed under). */
 export const LINE_ROWS = 0.66
@@ -509,17 +511,19 @@ export const register: Register = on => {
       {hidden.length > 1 ? (
         <Box key="reveal-room" height={(hidden.length - 1) * (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP)} flexShrink={0} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }} />
       ) : null}
+      {/* The floating lines in a Box that cuts what passes its foot: the border's rounded bottom passes it by
+          CORNER_ROWS and is cut, and a rule closes the border square. The whole border is in the hover group of the
+          lines left out: the pointer anywhere on the agents reveals them, and they stay while it is on them. */}
+      <Box key="floating" position="absolute" top={-BAND_LIFT} left={-RULE_BLEED} right={-RULE_BLEED} flexDirection="column" overflow="hidden">
       <Box
-        key="floating"
-        position="absolute"
-        top={-BAND_LIFT}
-        left={-RULE_BLEED}
-        right={-RULE_BLEED}
+        key="bordered"
         flexDirection="column"
         borderStyle="round"
         borderColor="promptBorder"
         paddingX={RULE_BLEED - BORDER_CELLS}
-        paddingY={RULE_GAP}
+        paddingTop={RULE_GAP}
+        marginBottom={-CORNER_ROWS}
+        hover={{ scope: MORE_SCOPE, borderColor: 'promptBorder' }}
       >
         <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
         {rows.slice(0, shown.lines.length).flatMap(lineBoxes)}
@@ -548,6 +552,9 @@ export const register: Register = on => {
           </Box>
         ) : null}
         </Box>
+        <Box key="rule-bottom" marginTop={RULE_GAP} marginX={-RULE_BLEED} height={RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />
+        <Box key="corner-room" height={CORNER_ROWS} flexShrink={0} />
+      </Box>
       </Box>
       </Box>
     )
