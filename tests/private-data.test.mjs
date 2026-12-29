@@ -22,7 +22,8 @@ const USER_PATH = /(?:[A-Za-z]:[\\/]+Users[\\/]+|\/Users\/|\/home\/|\/[a-z]\/Use
 const MAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const KEYS = [/sk-[A-Za-z0-9_-]{20,}/, /gh[pousr]_[A-Za-z0-9]{30,}/, /AKIA[0-9A-Z]{16}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 // A folder of this machine written in the code.
-const FIXED_FOLDER = /[A-Za-z]:[\\/]+WebProjects\b/;
+// After a drive letter and a colon, or as Git Bash writes a drive (a slash, the letter, a slash).
+const FIXED_FOLDER = /(?:[A-Za-z]:[\\/]+|\/[a-z]\/)WebProjects\b/;
 
 /** What is wrong in `text`: personal paths, personal addresses, keys. */
 export function findPrivateData(text) {
@@ -79,6 +80,7 @@ test('the detectors catch what they are for, and let examples through', () => {
 
   assert.ok(FIXED_FOLDER.test('C:' + '\\WebProjects\\Tool'));
   assert.ok(FIXED_FOLDER.test('D:' + '/WebProjects/Tool'));
+  assert.ok(FIXED_FOLDER.test('cd /c' + '/WebProjects/tool'));
   assert.ok(!FIXED_FOLDER.test('..\\..\\dictee\\node_modules'));
 });
 
