@@ -6,6 +6,8 @@ export type Release = {
   required: boolean
   /** Its page on GitHub. */
   url: string
+  /** The versions of the recent releases that are required (absent from a check kept before): newer than the clone, they make this one required. */
+  requiredVersions?: string[]
   /** Closed after a failure: hidden until the next check. */
   isClosed?: boolean
 }

@@ -9,7 +9,8 @@ export const OK_AFTER_MS = 5000
 export const FILL_EVERY_MS = 250
 
 const REPOSITORY = 'https://github.com/Durzo-dev/claude-tooling'
-export const LATEST_RELEASE_URL = 'https://api.github.com/repos/Durzo-dev/claude-tooling/releases/latest'
+/** The recent releases, newest first (drafts and pre-releases are left out here): one request a day. */
+export const RELEASES_URL = 'https://api.github.com/repos/Durzo-dev/claude-tooling/releases?per_page=30'
 /** A release whose notes hold this comment must be installed. */
 const REQUIRED_MARK = /<!--\s*required\s*-->/i
 
@@ -65,7 +66,34 @@ export function parseRelease(body: string): Release | null {
 }
 
 /**
- * The release the row offers, or null for no row. `local` is the clone's last tag (null without one: nothing is
+ * The latest release of a list GitHub answered with, or null when there is none. It also keeps the versions of the
+ * list that are required: a required version stays required when an optional one comes after it.
+ */
+export function parseReleases(body: string): Release | null {
+  let list: unknown
+
+  try {
+    list = JSON.parse(body)
+  } catch {
+    return null
+  }
+
+  if (!Array.isArray(list)) {
+    return null
+  }
+
+  const releases = list
+    .filter(item => item && typeof item === 'object' && item.draft !== true && item.prerelease !== true)
+    .map(item => parseRelease(JSON.stringify(item)))
+    .filter((release): release is Release => release !== null)
+  const latest = releases.reduce<Release | null>((best, release) => (best === null || isNewer(release.version, best.version) ? release : best), null)
+
+  return latest ? { ...latest, requiredVersions: releases.filter(release => release.required).map(release => release.version) } : null
+}
+
+/**
+ * The release the row offers, or null for no row. It is required when it is, or when one of the versions between
+ * the clone's and it is (`requiredVersions`). `local` is the clone's last tag (null without one: nothing is
  * announced). An update that started but did not finish (`unfinished`, the setup not yet through: `installed` is
  * the version of the last setup that was) is offered again, although the clone already has the new tag.
  */
@@ -88,7 +116,9 @@ export function offeredRelease(known: {
     return null
   }
 
-  return !release.required && dismissed === release.version ? null : release
+  const required = release.required || (release.requiredVersions ?? []).some(version => isNewer(version, local))
+
+  return !required && dismissed === release.version ? null : { ...release, required }
 }
 
 /** What the setup kept of the install, from `.install.json`. */

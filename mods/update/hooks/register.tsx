@@ -6,7 +6,7 @@ import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from '
 import type { Language, Translate } from './i18n'
 import {
   barPercent, cloneRoot, fillPercent, FILL_EVERY_MS, hideRows, inClone, instructionsUrl, isCheckDue, isNewer,
-  LATEST_RELEASE_URL, offeredRelease, parseChoice, parseRelease, parseStep, setupOptions,
+  RELEASES_URL, offeredRelease, parseChoice, parseReleases, parseStep, setupOptions,
 } from './update'
 
 const view = atom({ plugin: 'update', key: 'view' } as const, null as View | null)
@@ -89,10 +89,10 @@ async function lastCheck($: EngineInterface): Promise<Release | null> {
   await $.store.set(CHECK_KEY, { checkedAt: now, release })
 
   try {
-    const response = await $.http.fetch(LATEST_RELEASE_URL, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'claude-tooling' } })
-    const found = response.ok ? parseRelease(response.text) : null
+    const response = await $.http.fetch(RELEASES_URL, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'claude-tooling' } })
+    const found = response.ok ? parseReleases(response.text) : null
 
-    // 404: no release at all. Another refusal (rate limit) says nothing new.
+    // No release at all: an empty list, or 404 for a repository without any. Another refusal (rate limit) says nothing new.
     if (found || response.status === 404) {
       release = found
     }

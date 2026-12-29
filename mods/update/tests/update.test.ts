@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import {
   barPercent, CHECK_EVERY_MS, cloneRoot, fillPercent, hideRows, isCheckDue, isNewer, offeredRelease, OK_AFTER_MS,
-  parseChoice, parseRelease, parseStep, parseVersion, setupOptions,
+  parseChoice, parseRelease, parseReleases, parseStep, parseVersion, setupOptions,
 } from '../hooks/update'
 
 const release = (version: string, required = false) => ({ version, required, url: 'u' })
@@ -75,4 +75,28 @@ test('a step line of the setup, the bar it gives, the gauge of [OK], the rows th
   expect(OK_AFTER_MS).toBe(5000)
   expect(cloneRoot('D:\\x\\tool\\mods\\update')).toBe('D:\\x\\tool')
   expect(hideRows([{ plugin: 'agents' }, { plugin: 'other' }, { plugin: 'dictee-button' }, { plugin: 'update' }]).map(row => row.plugin)).toEqual(['other', 'update'])
+})
+
+test('from the list of releases: the latest one, drafts and pre-releases left out, with the versions that are required', () => {
+  const release = (tag: string, notes = '', more: Record<string, unknown> = {}) => ({ tag_name: tag, body: notes, html_url: `https://github.com/Durzo-dev/claude-tooling/releases/tag/${tag}`, ...more })
+  const list = [release('v1.5.0'), release('v1.6.0-beta', '', { prerelease: true }), release('v2.0.0', '', { draft: true }), release('v1.4.0', '<!-- required -->'), release('v1.3.0')]
+
+  expect(parseReleases(JSON.stringify(list))).toMatchObject({ version: '1.5.0', required: false, requiredVersions: ['1.4.0'] })
+  expect(parseReleases('[]')).toBeNull()
+  expect(parseReleases('{"message":"Not Found"}')).toBeNull()
+  expect(parseReleases('<html>')).toBeNull()
+})
+
+test('an optional release after a required one the clone has not reached is required too, and cannot be put off', () => {
+  const latest = { version: '1.5.0', required: false, url: 'https://github.com/Durzo-dev/claude-tooling/releases/tag/v1.5.0', requiredVersions: ['1.4.0'] }
+  const offer = (local: string, dismissed: unknown = undefined) => offeredRelease({ release: latest, local, dismissed, unfinished: undefined, installed: null })
+
+  // At 1.3.0: 1.4.0 is still to install, so 1.5.0 is required; [Later] on it changes nothing.
+  expect(offer('1.3.0')?.required).toBe(true)
+  expect(offer('1.3.0', '1.5.0')?.required).toBe(true)
+  // At 1.4.0: the required one is installed, 1.5.0 is optional and can be put off.
+  expect(offer('1.4.0')?.required).toBe(false)
+  expect(offer('1.4.0', '1.5.0')).toBeNull()
+  // A check kept before the list (no requiredVersions): the latest's own mark.
+  expect(offeredRelease({ release: { ...latest, requiredVersions: undefined }, local: '1.3.0', dismissed: undefined, unfinished: undefined, installed: null })?.required).toBe(false)
 })

@@ -40,7 +40,7 @@ function world(on: On, store: Record<string, unknown> = {}) {
   on('http.fetch', (_, e: { url: string }) => {
     state.fetches.push(e.url)
 
-    return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify({ tag_name: state.tag, body: state.notes, html_url: PAGE }) } }
+    return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify([{ tag_name: state.tag, body: state.notes, html_url: PAGE }]) } }
   })
   on('fs.read', (_, e: { path: string }) => ({ value: e.path.endsWith('.install.json') ? state.install : state.language }))
   on('fs.exists', () => ({ value: true }))

@@ -32,7 +32,7 @@ obligatoire, est annoncée. Fermer la cache jusqu'à la vérification suivante.
 
 ## Données
 
-- Une requête à `api.github.com/repos/Durzo-dev/claude-tooling/releases/latest`, au plus une fois par jour, sans
+- Une requête à `api.github.com/repos/Durzo-dev/claude-tooling/releases`, au plus une fois par jour, sans
   en-tête ni donnée personnelle.
 - La version locale est la dernière étiquette `v*` que `HEAD` atteint (`git describe`). Un clone sans étiquette
   n'annonce rien.
@@ -41,6 +41,11 @@ obligatoire, est annoncée. Fermer la cache jusqu'à la vérification suivante.
 - `.install.json` à la racine du clone, écrit par `tools/setup.mjs` et ignoré par git : légère ou complète,
   lancement à l'ouverture de session, version de la dernière installation réussie.
 - Une Release est obligatoire quand ses notes contiennent `<!-- required -->`.
+  Le mod lit la liste des 30 dernières Releases (brouillons et préversions écartés) : la plus récente est proposée,
+  et elle est obligatoire aussi quand une des versions entre celle du clone et elle l'est ; une 1.4.0 obligatoire
+  suivie d'une 1.5.0 facultative ne peut donc pas être écartée depuis la 1.3.0.
+- Une mise à jour obligatoire refusée (fichiers modifiés) garde la rangée et cache les autres jusqu'à la correction
+  à la main : c'est le sens d'« obligatoire ».
 
 ## Déroulé
 

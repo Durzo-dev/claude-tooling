@@ -31,14 +31,18 @@ Close hides it until the next check.
 
 ## Data
 
-- One request to `api.github.com/repos/Durzo-dev/claude-tooling/releases/latest`, at most once a day, with no
+- One request to `api.github.com/repos/Durzo-dev/claude-tooling/releases`, at most once a day, with no
   personal header or data.
 - The local version is the last `v*` tag `HEAD` reaches (`git describe`). A clone without a tag announces nothing.
 - `$.store`: `check` (time of the last check and the release found), `dismissed` (the version put off),
   `unfinished` (the version whose install is not through).
 - `.install.json` at the root of the clone, written by `tools/setup.mjs` and ignored by git: light or full, the
   logon start, the version of the last setup that went through.
-- A release is mandatory when its notes hold `<!-- required -->`.
+- A release is mandatory when its notes hold `<!-- required -->`. The mod reads the list of the 30 latest releases
+  (drafts and pre-releases left out): the latest is offered, and it is mandatory too when one of the versions between
+  the clone's and it is, so a required 1.4.0 followed by an optional 1.5.0 cannot be put off from 1.3.0.
+- A mandatory update that is refused (files modified) keeps the row and hides the other rows until it is fixed by
+  hand: that is what mandatory means.
 
 ## Flow
 
