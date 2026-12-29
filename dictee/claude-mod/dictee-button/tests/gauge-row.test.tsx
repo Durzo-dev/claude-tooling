@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import before from './fixtures/row-before-gauge'
-import { GAUGE_BORDER, GAUGE_BORDER_WARNING, GAUGE_FILL, GAUGE_FILL_WARNING, ROW_DESKTOP } from '../hooks/register'
+import { GAUGE_BORDER, GAUGE_BORDER_WARNING, GAUGE_FILL, GAUGE_FILL_WARNING, ROW_INNER, ROW_MARGIN_BOTTOM } from '../hooks/register'
 import { CELL_PX } from '../hooks/layout'
 import { MARQUEE_HEIGHT } from '../hooks/marquee'
 
@@ -90,7 +90,19 @@ async function draw($: Mount, set: (options: Options) => void, options: Options,
   const tree = (await ui.drawn()) as Tree
   await ui.unmount()
 
-  return tree
+  return surface === 'desktop' ? rowOf(tree) : tree
+}
+
+/** The desktop draws the row inside a Box that gives back under it the room it is lifted by: the row itself. */
+const rowOf = (tree: Tree): Tree => {
+  expect(propsOf(tree)).toEqual({ flexDirection: 'column', marginBottom: ROW_MARGIN_BOTTOM })
+  const inner = kids(tree)
+  expect(inner).toHaveLength(1)
+
+  // The engine marks the outermost element as the plugin's part: the row of before carried it itself.
+  const { part } = tree as Tree & { part?: unknown }
+
+  return (part === undefined ? inner[0]! : { ...inner[0]!, part }) as Tree
 }
 
 for (const surface of ['desktop', 'terminal'] as const) {
@@ -109,11 +121,11 @@ for (const surface of ['desktop', 'terminal'] as const) {
       const expected = (before as Record<string, unknown>)[`${surface}/${name}`]
 
       // Since, the Régie's detail left the row for the dial's tooltip: the rest is the row of before.
-      // And the desktop row now takes back part of the app's room around it (lifted, a negative bottom margin; the
-      // terminal has none).
+      // And the desktop row now takes back part of the app's room around it (lifted inside a Box with a negative
+      // bottom margin, see draw; the terminal has none).
       const drawn = withoutHandles(tree) as Tree
-      const { position, top, marginBottom, ...rootProps } = propsOf(drawn)
-      expect({ position, top, marginBottom }).toEqual(surface === 'desktop' ? ROW_DESKTOP : { position: undefined, top: undefined, marginBottom: undefined })
+      const { key, marginTop, ...rootProps } = propsOf(drawn)
+      expect({ key, marginTop }).toEqual(surface === 'desktop' ? ROW_INNER : { key: undefined, marginTop: undefined })
       expect(withoutDialTitle({ ...drawn, props: rootProps })).toEqual(withoutDialTitle(withoutRegieDetail(withoutHandles(expected))))
     })
   }

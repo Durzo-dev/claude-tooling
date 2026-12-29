@@ -16,7 +16,7 @@ fin, le bandeau montre une ligne pour chacun :
 - le modèle en court (Sonnet, Haiku, Opus) ;
 - la dernière action : le dernier outil et fichier appelés, sinon le résumé d'avancement de l'agent quand il dit
   quelque chose de neuf ;
-- la durée, une barre du contexte rempli (24 cellules, elle ne rétrécit jamais), son pourcentage, les tokens.
+- la durée, une barre du contexte rempli (16 cellules, elle ne rétrécit jamais : la place va au nom de la tâche ; quand elle partage la place avec l'action, la tâche en garde au moins les deux tiers, `TASK_SHARE`), son pourcentage, les tokens.
 
 Le bandeau est disposé en tableau : chaque colonne (icône, tâche, modèle, action, puis durée, barre, pourcentage,
 tokens) a la largeur de son texte le plus long parmi les lignes, pour que toutes s'alignent d'une ligne à l'autre ;

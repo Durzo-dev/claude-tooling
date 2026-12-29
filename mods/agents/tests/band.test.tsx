@@ -293,7 +293,7 @@ test('an agent that ended after its own estimate leaves what it teaches in the s
   expect(state.store.estimateRatios).toEqual([0.25])
 })
 
-test('a task longer than its room slides by, a short one does not; the bar keeps its 24 cells', async ($, on) => {
+test('a task longer than its room slides by, a short one does not; the bar keeps its BAR_CELLS', async ($, on) => {
   const { clock, state } = world(on)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -303,7 +303,7 @@ test('a task longer than its room slides by, a short one does not; the bar keeps
   let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   expect((await ui.findAll({ type: 'Svg' } as never)).length).toBe(1)
   const bars = (await ui.findAll({ type: 'Box' } as never)) as { props?: { width?: unknown; backgroundColor?: unknown } }[]
-  expect(bars.some(box => box.props?.width === 24 && box.props?.backgroundColor === 'promptBorder')).toBe(true)
+  expect(bars.some(box => box.props?.width === BAR_CELLS && box.props?.backgroundColor === 'promptBorder')).toBe(true)
   await ui.unmount()
 
   state.agents = [agent('a')]

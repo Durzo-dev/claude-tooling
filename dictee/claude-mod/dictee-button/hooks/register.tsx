@@ -132,13 +132,13 @@ export function dialSvg(used: number, color: string, isDimmed: boolean, title?: 
 /** What the row writes between − and +: the score as a share ("70%"), or "P7" from a Régie mod that gives none. */
 /**
  * The room the app leaves above and under each row of the band (18 px of a screenshot each side) made the row tall.
- * A negative top margin is not honoured there (measured: 17 px above, 13 px under with -0.25 on both), so the row is
- * lifted (`ROW_LIFT`, in rows) and gives back under it what it was lifted by, plus the margin that is honoured: the
- * room above and under it comes out the same.
+ * Measured: on the row's own Box a negative top margin and a relative `top` are not honoured (18 px stayed above),
+ * a negative bottom margin is (12 px left under). Inside the row they are: the row is drawn in a Box lifted by
+ * `ROW_LIFT` rows, which takes the room above it back, and the outer Box keeps the bottom margin.
  */
-export const ROW_LIFT = -0.2
+export const ROW_LIFT = -0.25
 export const ROW_MARGIN_BOTTOM = -0.45
-export const ROW_DESKTOP = { position: 'relative', top: ROW_LIFT, marginBottom: ROW_MARGIN_BOTTOM } as const
+export const ROW_INNER = { key: 'row', marginTop: ROW_LIFT } as const
 
 export function scoreText(meter: NonNullable<Meter>): string {
   return meter.target ?? `P${meter.score}`
@@ -509,8 +509,9 @@ export const register: Register = on => {
       plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording, message, meter: shownMeter }))
     }
 
-    return (
-      <Box flexDirection="row" alignItems="center" {...(e.surface === 'terminal' ? {} : ROW_DESKTOP)}>
+    const isDesktop = e.surface !== 'terminal'
+    const row = (
+      <Box flexDirection="row" alignItems="center" {...(isDesktop ? ROW_INNER : {})}>
         <Box key="dictate-frame" position="relative" flexDirection="row" alignItems="center">
           <Button
             key="dictate"
@@ -593,6 +594,15 @@ export const register: Register = on => {
           />
         ) : null}
       </Box>
+    )
+
+    // On the desktop, the row inside a box that gives back under it the room it was lifted by (see ROW_LIFT).
+    return isDesktop ? (
+      <Box flexDirection="column" marginBottom={ROW_MARGIN_BOTTOM}>
+        {row}
+      </Box>
+    ) : (
+      row
     )
   })
 }

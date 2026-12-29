@@ -15,7 +15,7 @@ one line each:
   task list at hand;
 - the model in short (Sonnet, Haiku, Opus);
 - the last action: the last tool and file called, else the agent's own progress summary when that says something new;
-- the elapsed time, a bar of the context window filled (24 cells, it never shrinks), its percentage, the tokens.
+- the elapsed time, a bar of the context window filled (16 cells, it never shrinks: the room goes to the task's name; sharing the room with the action, the task keeps at least two thirds of it, `TASK_SHARE`), its percentage, the tokens.
 
 The band is laid out as a table: each column (icon, task, model, action, then time, bar, share, tokens) is as wide
 as its widest text among the lines, so that every column lines up from one line to the next; the room left over

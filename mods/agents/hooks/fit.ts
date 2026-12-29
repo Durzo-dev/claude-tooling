@@ -1,13 +1,15 @@
 // The room of one line of the band, in cells (the unit the desktop lays a mod out in: see shared/text-width.ts).
 // The task and the last action each stay on one line: what does not fit their room slides by, as the
-// gauges' long lines do. The figures on the right keep their room, the bar half of what it was.
+// gauges' long lines do. The figures on the right keep their room, the bar a third of what it was.
 import { stableForm, textCells } from './shared/text-width'
 
 /**
- * The context bar, in cells: half of what it showed. It asked for 80 cells and shrank to about 46 on a
- * real line, squeezing the task onto three lines; it now keeps 24 and never shrinks, for the task's room.
+ * The context bar, in cells. It asked for 80 cells and shrank to about 46 on a real line, squeezing the task onto three
+ * lines; it then kept 24, now 16, and never shrinks: the room goes to the task's name, so that it slides less often.
  */
-export const BAR_CELLS = 24
+export const BAR_CELLS = 16
+/** When the task and the action share the room, the task's least share of it: its name is what the line is about. */
+export const TASK_SHARE = 2 / 3
 /**
  * The room between two children of a line, in cells, given to the line's Box as a number: a step name (`"sm"`) is
  * sized by each surface its own way (the desktop's came to 1.7 cells, not the 1.1 counted, and the line overflowed on
@@ -51,7 +53,7 @@ export type LineFit = { description: Room; action: Room | null; figures: number 
 /**
  * The task's and the action's rooms, from what the other parts of a line take: the icon, the model and the
  * figures keep theirs; the task and the action share the rest. Both fit: each has its own width. Else the task
- * has at least half of the room, more if the action needs less, and the action the rest; an action left with
+ * has at least TASK_SHARE of the room, more if the action needs less, and the action the rest; an action left with
  * under MIN_ACTION_CELLS is not shown.
  */
 function shareRoom(columns: number, parts: { icon: number; model: number; figures: number; wantTask: number; wantAction: number | null }): { task: Room; action: Room | null } {
@@ -68,7 +70,7 @@ function shareRoom(columns: number, parts: { icon: number; model: number; figure
 
   // In steps, so that the task's column does not move with each new action (each tool call).
   const steppedAction = Math.ceil(wantAction / ACTION_STEP) * ACTION_STEP
-  const task = Math.min(wantTask, Math.max(room / 2, room - steppedAction))
+  const task = Math.min(wantTask, Math.max(room * TASK_SHARE, room - steppedAction))
   const left = room - task
 
   if (parts.wantAction === null || left < MIN_ACTION_CELLS) {

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { ACTION_STEP, BAR_CELLS, CENTER_BELOW, CENTER_MIN_GAP, cellsOf, figuresCells, fitBand, fitLine, GAP_CELLS, MIN_ACTION_CELLS, PERCENT_CELLS, shouldCenter, SLACK, stableCells } from '../hooks/fit'
+import { ACTION_STEP, BAR_CELLS, CENTER_BELOW, CENTER_MIN_GAP, cellsOf, figuresCells, fitBand, fitLine, GAP_CELLS, MIN_ACTION_CELLS, PERCENT_CELLS, shouldCenter, SLACK, stableCells, TASK_SHARE } from '../hooks/fit'
 import type { BandRow } from '../hooks/fit'
 
 const LONG_TASK = 'G36 formes de corpulence : régler les six morphologies et leurs transitions'
@@ -8,8 +8,8 @@ const LONG_ACTION = 'Bash cd ~/projects/demo-app; npm run capture -- --all'
 const figures = figuresCells({ duration: '66m15', percent: '16%', tokens: '158k' })
 const line = (description: string, action: string | null) => ({ icon: '●', description, model: 'Opus', action, figures })
 
-test('the bar keeps half of what it showed, and the figures their own room', () => {
-  expect(BAR_CELLS).toBe(24)
+test('the bar keeps a third of what it showed (room for the task), and the figures their own room', () => {
+  expect(BAR_CELLS).toBe(16)
   expect(figures).toBeGreaterThan(BAR_CELLS + cellsOf('66m15') + cellsOf('16%') + cellsOf('158k'))
   expect(figuresCells({ duration: '5s', percent: null, tokens: null })).toBe(cellsOf('5s'))
 })
@@ -32,11 +32,12 @@ test('a long task with a short action: the action keeps its step (its width roun
   expect(used).toBeLessThanOrEqual(100 - SLACK + 0.001)
 })
 
-test('both long: the task has at least half the room, the action the rest, both slide', () => {
+test('both long: the task has at least two thirds of the room, the action the rest, both slide', () => {
   const fit = fitLine(100, line(LONG_TASK, LONG_ACTION))
   expect(fit.description.slides).toBe(true)
   expect(fit.action!.slides).toBe(true)
-  expect(fit.description.cells).toBeGreaterThanOrEqual(fit.action!.cells - 0.001)
+  expect(Math.abs(TASK_SHARE - 2 / 3)).toBeLessThan(1e-9)
+  expect(fit.description.cells).toBeGreaterThanOrEqual(2 * fit.action!.cells - 0.01)
 })
 
 test('with too little room left for it, the action is not shown and the task takes its room', () => {
