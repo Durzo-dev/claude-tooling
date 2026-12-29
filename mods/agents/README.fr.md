@@ -36,7 +36,7 @@ la barre : une boîte flottante révélée au survol est dessinée par l'applica
 pas dans la rangée.
 
 Aucun coût (l'offre est un abonnement). Les agents lancés par un autre agent sont marqués `↳` ; les agents de fond
-apparaissent comme les autres. 4 lignes au plus, celles en cours d'abord (la plus ancienne en tête), puis les finies
+apparaissent comme les autres. 4 lignes au plus, celles en cours d'abord (celle qui finira le plus tôt en tête, d'après son estimation ; celles qui n'en ont pas encore ensuite, la plus ancienne en tête), puis les finies
 (la plus récente en tête) ; le reste tient en une ligne, « + N autres agents ». Sans rien à montrer, le mod ne
 dessine rien.
 

@@ -34,7 +34,7 @@ no hook runs. The estimate's box is in the line's flow, hidden until the pointer
 floating box revealed on hover is drawn by the app as a card over the band, not in the row.
 
 There is no cost (the plan is a subscription). Agents that another agent started are marked `↳`; background agents
-appear like any other. At most 4 lines are shown, the running ones first (oldest first), then the finished ones
+appear like any other. At most 4 lines are shown, the running ones first (the one that will be done soonest first, by its estimate; those with none yet after, oldest first), then the finished ones
 (latest first); the rest is one line, "+ N other agents". With nothing to show, the mod draws nothing.
 
 On the terminal each line is plain text (`● task · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`), with no

@@ -33,7 +33,7 @@ test('no agent, no line', () => {
   expect(buildBanner([], {}, {}, NOW)).toEqual({ lines: [], more: 0 })
 })
 
-test('running agents come first, the oldest first, then the finished ones, the latest first', () => {
+test('running agents come first (with no estimate: the oldest first), then the finished ones, the latest first', () => {
   const agents = [
     finished('old', { startTime: NOW - 50_000 }),
     agent('young', { startTime: NOW - 5_000 }),
@@ -166,4 +166,23 @@ test('the end of an agent is the moment it was seen finished', () => {
   expect(trackEnds([finished('a', { lastRequest: { at: NOW - 600_000 } })], {}, NOW)).toEqual({ a: NOW - 600_000 })
   // An agent gone from the list is forgotten.
   expect(trackEnds([], { gone: null }, NOW)).toEqual({})
+})
+
+test('among the running agents, the one that will be done soonest comes first; those with no estimate yet after, oldest first', () => {
+  const agents = [
+    agent('late', { startTime: NOW - 50_000 }),
+    agent('soon', { startTime: NOW - 10_000 }),
+    agent('unknown-old', { startTime: NOW - 90_000 }),
+    agent('unknown-young', { startTime: NOW - 5_000 }),
+    agent('sooner', { startTime: NOW - 20_000 }),
+  ]
+  const ends: Record<string, number> = { late: NOW + 600_000, soon: NOW + 60_000, sooner: NOW + 30_000 }
+  const etaOf = (found: AgentLike) =>
+    ends[found.id] === undefined ? ({ kind: 'none' } as const) : ({ kind: 'running', endAt: ends[found.id]!, remainingMs: ends[found.id]! - NOW, done: null, total: null } as const)
+  const banner = buildBanner(agents, {}, {}, NOW, etaOf)
+
+  expect(banner.lines.map(line => line.id)).toEqual(['sooner', 'soon', 'late', 'unknown-old'])
+  expect(banner.more).toBe(1)
+  // The line carries the estimate it was ordered by.
+  expect(banner.lines[0]!.eta).toMatchObject({ kind: 'running', endAt: NOW + 30_000 })
 })

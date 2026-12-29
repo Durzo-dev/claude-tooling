@@ -129,8 +129,9 @@ export function trackEnds(agents: readonly AgentLike[], seen: Readonly<Record<st
 }
 
 /**
- * The band: running agents first, oldest first, then the finished ones that ended less than a
- * minute ago, the latest first; at most MAX_LINES of them, the rest counted in `more`.
+ * The band: running agents first, the one that will be done soonest first (by its estimate; those with none yet
+ * after them, oldest first), then the finished ones that ended less than a minute ago, the latest first; at most
+ * MAX_LINES of them, the rest counted in `more`.
  */
 export function buildBanner(
   agents: readonly AgentLike[],
@@ -142,7 +143,14 @@ export function buildBanner(
 ): Banner {
   const ended = (agent: AgentLike): number => seen[agent.id] ?? now
   const shown = agents.filter(agent => isActive(agent) || now - ended(agent) < LINGER_MS)
-  const running = shown.filter(isActive).sort((a, b) => a.startTime - b.startTime)
+  // Each estimate once: it orders the running agents and is shown on their line.
+  const etas = new Map(shown.map(agent => [agent.id, etaOf(agent, isActive(agent) ? null : ended(agent))]))
+  const endOf = (agent: AgentLike): number => {
+    const eta = etas.get(agent.id)
+
+    return eta?.kind === 'running' ? eta.endAt : Number.POSITIVE_INFINITY
+  }
+  const running = shown.filter(isActive).sort((a, b) => endOf(a) - endOf(b) || a.startTime - b.startTime)
   const finished = shown.filter(agent => !isActive(agent)).sort((a, b) => ended(b) - ended(a))
   const ordered = [...running, ...finished]
 
@@ -165,7 +173,7 @@ export function buildBanner(
       seconds: Math.max(0, Math.round(((isActive(agent) ? now : ended(agent)) - agent.startTime) / 1000)),
       percent: contextPercent(agent.tokenCount, agent.contextWindowSize),
       tokens: agent.tokenCount,
-      eta: etaOf(agent, isActive(agent) ? null : ended(agent)),
+      eta: etas.get(agent.id)!,
     }
   })
 
