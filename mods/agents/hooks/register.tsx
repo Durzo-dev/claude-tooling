@@ -54,6 +54,8 @@ export const RULE_GAP = 0.35
 // app's line under the band, 0.92 left 4.
 export const BAND_LIFT = 0.6
 export const BAND_DROP = 1.08
+/** How far the border's rounded bottom goes past the row's foot, to be cut there (the rule under the lines closes it). */
+export const BORDER_HIDE = 0.6
 /** A line's height, in rows, for the height of the floating lines: measured, 35 px of a screenshot from one rule
  * between two lines to the next, with 0.74 rows of rule and room (1 row was counted, and 35 px stayed under). */
 export const LINE_ROWS = 0.66
@@ -498,7 +500,13 @@ export const register: Register = on => {
     }
 
     return (
-      <Box key="frame" position="relative" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP)} flexShrink={0}>
+      <Box key="frame" position="relative" flexDirection="column" flexShrink={0}>
+      <Box key="base" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP)} flexShrink={0} />
+      {/* Revealed with the hidden lines: the row grows by them (it cuts what goes past its foot), and the rows under
+          it move down. */}
+      {hidden.length > 0 ? (
+        <Box key="reveal-room" height={hidden.length * (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP)} flexShrink={0} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }} />
+      ) : null}
       <Box
         key="floating"
         position="absolute"
@@ -509,7 +517,7 @@ export const register: Register = on => {
         borderStyle="round"
         borderColor="promptBorder"
         paddingX={RULE_BLEED - BORDER_CELLS}
-        paddingY={RULE_GAP}
+        paddingTop={RULE_GAP}
       >
         <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
         {rows.slice(0, shown.lines.length).flatMap(lineBoxes)}
@@ -530,6 +538,10 @@ export const register: Register = on => {
           </Box>
         ) : null}
         </Box>
+        {/* A straight foot: the border's own bottom, rounded, is pushed past the row's foot (which cuts it) and this
+            rule, from one edge of the border to the other, closes it square. */}
+        <Box key="rule-bottom" marginTop={RULE_GAP} marginX={-RULE_BLEED} height={RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />
+        <Box key="border-hide" height={BORDER_HIDE} flexShrink={0} />
       </Box>
       </Box>
     )

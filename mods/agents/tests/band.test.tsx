@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_RULE_ROWS, MORE_SCOPE, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, BORDER_HIDE, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, MORE_SCOPE, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -486,22 +486,27 @@ test('a rounded border around the lines, to the panel\'s edges, floating over a 
   const ui = await $.ui.mount({ ...ROW, surface: 'desktop', props: { ...ROW.props, bodyColumns: 100 } } as never)
   const all = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]
   const floating = all.find(box => box.props?.key === 'floating')
-  const frame = all.find(box => box.props?.key === 'frame')
+  const frame = all.find(box => box.props?.key === 'base')
   await ui.unmount()
 
   // The border: rounded, in the gauges' border colour, from one edge of the panel to the other; inside, the lines keep
   // their place (in line with the rows below). No width of its own: it spans its left and right.
   expect(floating?.props?.width).toBeUndefined()
-  expect(floating?.props).toMatchObject({ position: 'absolute', top: -BAND_LIFT, left: -RULE_BLEED, right: -RULE_BLEED, borderStyle: 'round', borderColor: 'promptBorder', paddingY: RULE_GAP })
+  expect(floating?.props).toMatchObject({ position: 'absolute', top: -BAND_LIFT, left: -RULE_BLEED, right: -RULE_BLEED, borderStyle: 'round', borderColor: 'promptBorder', paddingTop: RULE_GAP })
   expect(Math.abs(Number(floating?.props?.paddingX) - (RULE_BLEED - BORDER_CELLS))).toBeLessThan(1e-9)
-  expect((floating?.children ?? []).filter(child => typeof child === 'object').map(child => child.props?.key)).toEqual(['lines'])
+  // Under the lines, a straight rule closes the border square; the border's rounded bottom goes past the row's foot.
+  const inside = (floating?.children ?? []).filter(child => typeof child === 'object')
+  expect(inside.map(child => child.props?.key)).toEqual(['lines', 'rule-bottom', 'border-hide'])
+  expect(inside[1]?.props).toMatchObject({ marginTop: RULE_GAP, marginX: -RULE_BLEED, height: RULE_ROWS, backgroundColor: 'promptBorder' })
+  expect(inside[2]?.props?.height).toBe(BORDER_HIDE)
   // The row keeps a Box shorter than the lines by the app's room above and under it.
-  expect(frame?.props?.position).toBe('relative')
   // One line is shorter than the room taken back: the row keeps no height at all (never a negative one).
   expect(Math.abs(Number(frame?.props?.height) - Math.max(0, bandRows(1) - BAND_LIFT - BAND_DROP))).toBeLessThan(1e-9)
   expect(Number(frame?.props?.height)).toBeGreaterThanOrEqual(0)
-  // No rule of its own any more above or under the lines.
-  expect(all.some(box => box.props?.key === 'rule-top' || box.props?.key === 'rule-bottom')).toBe(false)
+  // No rule above the lines: the border's top is the panel's.
+  expect(all.some(box => box.props?.key === 'rule-top')).toBe(false)
+  // All on one line: nothing to reveal, so no room kept for it.
+  expect(all.some(box => box.props?.key === 'reveal-room')).toBe(false)
 })
 
 test('between two lines, a thinner rule; none before the first line nor after the last', async ($, on) => {
@@ -549,6 +554,10 @@ test('the agents left out are counted on a line of their own, after a rule, cent
   const inside = (hidden.children ?? []).filter((child): child is { props?: Record<string, unknown> } => typeof child === 'object' && child !== null)
   expect(inside.map(child => String(child.props?.key))).toEqual(['rule-e', 'e', 'rule-f', 'f'])
   expect(MORE_SCOPE.length).toBeGreaterThan(0)
+  // And the row's room for them, revealed with them: two lines, each with its rule and room.
+  const room = boxes.find(box => box.props?.key === 'reveal-room')
+  expect(room?.props?.display).toBe('none')
+  expect(Math.abs(Number(room?.props?.height) - 2 * (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP))).toBeLessThan(1e-9)
 })
 
 test('with every agent shown, no count and no rule for it', async ($, on) => {
