@@ -82,6 +82,8 @@ chaque processus qu'elle lance sur le PC (et ceux de ses sous-agents) reçoit mo
 - **Pauses de la carte graphique** pour les rendus et les émulateurs, qu'un plafond de processeur ne ralentit
   pas.
 - **Un budget commun** : quand plusieurs conversations travaillent, leurs scores se partagent la machine.
+- **Le score en part de la machine** : entre − et +, la part qu'il laisse à la conversation (70 % pour 7, 100 %
+  à 10) ; ce que le régulateur applique est dans l'infobulle du cadran.
 - **`/regie 1-10`** règle le score depuis la saisie, `/regie lang` sa langue.
 
 Détails : [`regie/`](regie/README.fr.md).
@@ -93,7 +95,7 @@ Détails : [`regie/`](regie/README.fr.md).
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/agents.fr.light.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.anim.png">
-    <img src="docs/readme/agents.fr.light.anim.png" alt="Le bandeau des agents : une ligne par sous-agent avec son état, sa tâche, son modèle, sa dernière action, sa durée, sa barre de contexte et ses tokens" width="100%">
+    <img src="docs/readme/agents.fr.light.anim.png" alt="Le bandeau des agents dans une bordure arrondie : la conversation principale et les sous-agents, une ligne chacun avec son état, sa tâche, son modèle, sa dernière action, sa durée, sa barre de contexte et ses tokens, alignés en tableau ; un clic sur « + 2 autres agents » les déplie" width="100%">
   </picture>
 </p>
 
@@ -107,7 +109,10 @@ de la saisie lui donne une ligne, qui disparaît une minute après la fin.
 - **Quand il aura fini** : souris sur la barre, elle laisse la place à « fin ≈ 14 h 32 · dans 12 min ». Les agents rendent
   compte de leurs étapes par l'outil du mod (celles de la conversation principale viennent de sa liste de tâches),
   et l'estimation apprend, d'une session à l'autre, de combien les estimations des agents se trompaient.
-- **Quatre lignes au plus**, celles en cours d'abord, puis « + 2 autres agents ».
+- **Un tableau dans une bordure** : chaque colonne alignée d'une ligne à l'autre, un trait fin entre deux lignes,
+  la bordure d'un bord du panneau à l'autre.
+- **Quatre lignes au plus**, celles en cours d'abord (celle qui finira le plus tôt en tête), puis « + 2 autres
+  agents » : un clic les déplie (jusqu'à cinq de plus), **Réduire** les replie.
 
 Détails : [`mods/agents/`](mods/agents/README.fr.md).
 
@@ -145,14 +150,14 @@ Trois cases sur la rangée Dictée, toujours là, qui se remplissent chacune de 
 
 | Case | Première ligne | Seconde ligne |
 | --- | --- | --- |
-| Conversation | à quel point la conversation est pleine | ses tokens, et quand Claude la résume (si le moteur le dit) |
+| Conversation | à quel point la conversation est pleine | ses tokens |
 | Quota 5 h | la part de la fenêtre de 5 heures utilisée | quand elle est remise à zéro |
 | Semaine | la part du quota de la semaine utilisée | quand il est remis à zéro |
 
 - **Orange dès 80 %** : le moment d'ouvrir une nouvelle conversation ou de lever le pied.
 - **Chaque case prend la place que son texte demande** ; une seconde ligne qui ne tient toujours pas défile,
   dans un seul sens, en boucle (coupée par « … » si le système demande moins d'animations).
-- **Sur une fenêtre étroite**, la Régie retire d'abord son texte, puis les libellés passent en version courte.
+- **Sur une fenêtre étroite**, les libellés passent en version courte.
 
 Détails : [`mods/gauge/`](mods/gauge/README.fr.md).
 
@@ -164,6 +169,15 @@ restent fixes quand le système demande moins d'animations ; `npm run readme-moc
 
 ## 🆕 Mise à jour
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/update.fr.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/update.fr.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/update.fr.dark.anim.png">
+    <img src="docs/readme/update.fr.light.anim.png" alt="La rangée de mise à jour seule au-dessus de la saisie : « claude-tooling 1.1.0 disponible » avec Nouveautés, Plus tard et Mettre à jour, puis la mise à jour en cours avec son étape et sa barre, puis « installé » et OK qui se remplit" width="100%">
+  </picture>
+</p>
+
 Quand une nouvelle version de claude-tooling est publiée, une rangée au-dessus de la saisie le dit :
 **Nouveautés** ouvre sa Release, **Mettre à jour** l'installe (`git pull --ff-only`, puis l'installation telle que
 tu l'avais faite) et montre l'étape en cours. **Plus tard** la cache jusqu'à la version suivante ; une version
@@ -173,6 +187,8 @@ dernière Release est demandée à GitHub au plus une fois par jour, sans rien e
 conversation ouverte restent ce qu'ils sont : la nouvelle version se charge dans les suivantes.
 
 Détails : [`mods/update/`](mods/update/README.fr.md).
+
+<sub>Une maquette elle aussi, dessinée par `npm run readme-mockups`.</sub>
 
 ## 🧰 Installation
 

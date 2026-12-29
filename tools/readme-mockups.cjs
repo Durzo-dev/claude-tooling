@@ -11,6 +11,7 @@
 //
 // Run from the repository root: npm run readme-mockups
 // The app's own face can be given as a .woff2 file in README_FONT; without it, the system face stands in.
+// To look at a moving scene at one moment: STILL_AT=<seconds> writes <scene>.<lang>.<theme>.at.png in STILL_DIR instead.
 const { app, BrowserWindow } = require('electron')
 const fs = require('fs')
 const path = require('path')
@@ -57,22 +58,32 @@ const TEXTS = {
     items: ['Le test de capture «\u00a0scène vide\u00a0» échoue encore', 'Le rendu à 125\u00a0% n\'est pas vérifié'],
     more: (n) => `+ ${n} autres`,
     agentsMore: (n) => (n > 1 ? `+ ${n} autres agents` : `+ ${n} autre agent`),
-    // state, task, model, last action, seconds run, context fill (%)
+    fold: 'Réduire',
+    // state, task, model, last action, seconds run, context fill (%). The running ones in the band's order: the one
+    // that will be done soonest first (the mod orders them by their estimated end).
     agents: [
-      ['running', 'T43 · bouton d\'export', 'Sonnet', 'Edit src/export.mjs', 372, 34],
+      ['running', 'Conversation principale · Export', 'Opus', 'Edit src/export.mjs', 372, 34],
       ['running', 'Chercher les appels de toPng', 'Haiku', 'Grep toPng', 48, 6],
-      ['running', 'T45 · migration du format', 'Opus', 'Read src/store.mjs', 843, 76],
-      ['done', 'T42 · captures headless', 'Sonnet', '', 760, 71],
+      ['running', 'T45 · migration du format', 'Sonnet', 'Read src/store.mjs', 843, 76],
+      ['running', 'T46 · captures headless', 'Sonnet', 'Bash npm test', 760, 61],
+      ['running', 'T47 · traductions', 'Haiku', 'Read locales/fr.json', 95, 12],
+      ['done', 'T42 · relecture du format', 'Haiku', '', 410, 22],
     ],
-    newcomer: ['running', 'T47 · traductions', 'Haiku', 'Read locales/fr.json', 0, 3],
     gauge: [
       (p) => `Conversation${NB}: ${p}${NB}%`,
       (p) => `Quota 5 h${NB}: ${p}${NB}%`,
       (p) => `Semaine${NB}: ${p}${NB}%`,
     ],
     short: [(p) => `Conv. ${p}${NB}%`, (p) => `5 h ${p}${NB}%`, (p) => `Sem. ${p}${NB}%`],
-    details: ['164k / 200k tokens · résumé auto à 180k', `remis à zéro à 14${NB}h`, `lundi à 9${NB}h`],
-    regie: `· 50${NB}% max`,
+    details: ['164k / 200k tokens', `remis à zéro à 14${NB}h`, `lundi à 9${NB}h`],
+    regie: `50${NB}%`,
+    update: {
+      available: (v) => `claude-tooling ${v} disponible`,
+      running: (v) => `Mise à jour vers ${v}…`,
+      done: (v) => `claude-tooling ${v} installé`,
+      news: 'Nouveautés', later: 'Plus tard', install: 'Mettre à jour', ok: 'OK',
+      steps: ['Téléchargement de la nouvelle version', 'Arrêt de la Dictée et de la Régie', 'Dictée : dépendances', 'Régie : compilation du régulateur', 'Chargement des mods dans Claude', 'Relance de la Dictée'],
+    },
     prompt: 'Réponds à Claude…',
     stop: '● Dictée · stop',
   },
@@ -87,17 +98,26 @@ const TEXTS = {
     items: ['The “empty scene” capture test still fails', 'Rendering at 125% is not verified'],
     more: (n) => `+ ${n} more`,
     agentsMore: (n) => (n > 1 ? `+ ${n} other agents` : `+ ${n} other agent`),
+    fold: 'Fold',
     agents: [
-      ['running', 'T43 · export button', 'Sonnet', 'Edit src/export.mjs', 372, 34],
+      ['running', 'Main conversation · Export', 'Opus', 'Edit src/export.mjs', 372, 34],
       ['running', 'Find the calls to toPng', 'Haiku', 'Grep toPng', 48, 6],
-      ['running', 'T45 · format migration', 'Opus', 'Read src/store.mjs', 843, 76],
-      ['done', 'T42 · headless captures', 'Sonnet', '', 760, 71],
+      ['running', 'T45 · format migration', 'Sonnet', 'Read src/store.mjs', 843, 76],
+      ['running', 'T46 · headless captures', 'Sonnet', 'Bash npm test', 760, 61],
+      ['running', 'T47 · translations', 'Haiku', 'Read locales/en.json', 95, 12],
+      ['done', 'T42 · format review', 'Haiku', '', 410, 22],
     ],
-    newcomer: ['running', 'T47 · translations', 'Haiku', 'Read locales/en.json', 0, 3],
     gauge: [(p) => `Context: ${p}%`, (p) => `5 h quota: ${p}%`, (p) => `Week: ${p}%`],
     short: [(p) => `Ctx ${p}%`, (p) => `5 h ${p}%`, (p) => `Wk ${p}%`],
-    details: ['164k / 200k tokens · auto-compact at 180k', 'resets at 2 PM', 'Mon 9 AM'],
-    regie: '· 50% max',
+    details: ['164k / 200k tokens', 'resets at 2 PM', 'Mon 9 AM'],
+    regie: '50%',
+    update: {
+      available: (v) => `claude-tooling ${v} available`,
+      running: (v) => `Updating to ${v}…`,
+      done: (v) => `claude-tooling ${v} installed`,
+      news: 'What’s new', later: 'Later', install: 'Update', ok: 'OK',
+      steps: ['Downloading the new version', 'Closing the Dictée and the Régie', 'Dictée: dependencies', 'Régie: building the regulator', 'Loading the mods in Claude', 'Starting the Dictée again'],
+    },
     prompt: 'Reply to Claude…',
     stop: '● Dictée · stop',
   },
@@ -174,34 +194,54 @@ function gaugeRow(t, x, o) {
   const button = o.recording
     ? `<span class="btn on">${esc(x.stop)} ${mic(t.page)}</span>${wave(t.success, o.s)}`
     : `<span class="btn">Dictée ${mic(t.text)}</span>`
-  return `<div class="dictee">${button}<div class="cells">${cells}</div><div class="regie">${dial(50, t.success)}<span class="sq">−</span><span>P5</span><span class="sq">+</span>${o.recording ? '' : `<span class="dim">${esc(x.regie)}</span>`}</div></div>`
+  return `<div class="dictee">${button}<div class="cells">${cells}</div><div class="regie">${dial(50, t.success)}<span class="sq">−</span><span>${esc(x.regie)}</span><span class="sq">+</span></div></div>`
 }
 
-function band(t, x, rows, more) {
-  const lines = rows
-    .map(([state, description, model, action, seconds, percent]) => {
-      const bar = percent >= 90 ? t.error : percent >= 70 ? t.warn : t.success
-      const color = { running: t.claude, done: t.success, failed: t.error, stopped: t.warn }[state]
-      return `<div class="agent"><span style="color:${color}">${ICONS[state]}</span><span>${esc(description)}</span><span class="dim">${model}</span><span class="dim">${esc(action)}</span><span style="flex:1"></span><span class="dim">${duration(seconds)}</span><span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span><span class="dim">${Math.round(percent)}%</span><span class="dim">${tokens(percent * 2000)}</span></div>`
-    })
-    .join('')
-  return `<div class="band">${lines}${more ? `<div class="dim">${esc(x.agentsMore(more))}</div>` : ''}</div>`
+// The agents band (agents/hooks/register.tsx): a rounded border from one edge of the panel to the other, the lines
+// as a table (every column lined up), a thin rule between two lines, and the agents left out counted on a line of
+// their own, centred; pressed, it unfolds them and becomes « Fold ». `o.unfolded`: the hidden lines shown;
+// `o.cursor`: the pointer drawn on the count's line.
+function band(t, x, rows, hidden, o = {}) {
+  const line = ([state, description, model, action, seconds, percent]) => {
+    const bar = percent >= 90 ? t.error : percent >= 70 ? t.warn : t.success
+    const color = { running: t.claude, done: t.success, failed: t.error, stopped: t.warn }[state]
+    return `<span style="color:${color}">${ICONS[state]}</span><span class="task">${esc(description)}</span><span class="dim">${model}</span><span class="dim act">${esc(action)}</span><span></span><span class="dim num">${duration(seconds)}</span><span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span><span class="dim num">${Math.round(percent)}%</span><span class="dim num">${tokens(percent * 2000)}</span>`
+  }
+  const shown = o.unfolded ? [...rows, ...hidden] : rows
+  const lines = shown.map((row, index) => `${index > 0 ? '<i class="rule"></i>' : ''}${line(row)}`).join('')
+  const cursor = o.cursor ? `<svg class="cursor" width="14" height="18" viewBox="0 0 14 18"><path d="M1 1v14l3.6-3.4 2.4 5.4 2.4-1-2.4-5.3H12z" fill="#fff" stroke="#000" stroke-width="1"/></svg>` : ''
+  const count = hidden.length > 0 ? `<i class="rule"></i><span class="more dim">${esc(o.unfolded ? x.fold : x.agentsMore(hidden.length))}${cursor}</span>` : ''
+  return `<div class="band"><div class="grid">${lines}${count}</div></div>`
 }
 
-// The agents at time s: running ones age and fill; the toPng search ends at 3 s; at 5 s the finished
-// T42 is gone from the band and T47, until then one of the "other agents", takes its place.
-function agentsAt(x, time, count) {
+// The agents at time s: the running ones age and fill; the toPng search ends at 3 s.
+function agentsAt(x, time) {
   // The band moves once a second (the mod reads the agents every 2 s): whole seconds only.
   const s = Math.floor(time)
-  const rows = x.agents.slice(0, count).map(([state, description, model, action, seconds, percent], index) => {
-    const ended = index === 1 && s >= 3
+  const all = x.agents.map(([state, description, model, action, seconds, percent], index) => {
     if (state === 'done') return [state, description, model, action, seconds, percent]
-    if (ended) return ['done', description, model, '', seconds + 3, percent + 3 * 0.9]
-    return [state, description, model, action, seconds + s, percent + s * (index === 2 ? 0.5 : 0.9)]
+    if (index === 1 && s >= 3) return ['done', description, model, '', seconds + 3, percent + 3 * 0.9]
+    return [state, description, model, action, seconds + s, percent + s * (index === 2 ? 0.4 : 0.8)]
   })
-  if (count < 4 || s < 5.5) return { rows, more: count < 4 ? 0 : 2 }
-  const [state, description, model, action, seconds, percent] = x.newcomer
-  return { rows: [...rows.slice(0, 3), [state, description, model, action, seconds + (s - 5), percent + (s - 5) * 1.2]], more: 1 }
+  // As the band orders them: running first, finished after; four shown, the rest left out.
+  const ordered = [...all.filter((row) => row[0] === 'running'), ...all.filter((row) => row[0] !== 'running')]
+  return { rows: ordered.slice(0, 4), hidden: ordered.slice(4) }
+}
+
+// The update row (update/hooks/register.tsx), alone above the prompt while it shows: `phase` available, running
+// (the setup's step and a bar that takes the room left) or done (OK filling in 5 s, then pressed by itself).
+function updateRow(t, x, phase, progress) {
+  const u = x.update
+  const version = '1.1.0'
+  const button = (label, fill) => `<span class="ubtn">${fill === undefined ? '' : `<i style="width:${(fill * 100).toFixed(1)}%"></i>`}<span>${esc(label)}</span></span>`
+  if (phase === 'available') {
+    return `<div class="update"><span style="color:${t.claude}">⬆</span><span>${esc(u.available(version))}</span><span style="flex:1"></span>${button(u.news)}${button(u.later)}${button(u.install)}</div>`
+  }
+  if (phase === 'running') {
+    const step = Math.min(u.steps.length - 1, Math.floor(progress * u.steps.length))
+    return `<div class="update"><span style="color:${t.claude}">⬆</span><span>${esc(u.running(version))}</span><span class="dim">${esc(u.steps[step])}</span><span class="ubar"><i style="width:${(progress * 100).toFixed(1)}%"></i></span><span class="dim">${step + 1}/${u.steps.length}</span></div>`
+  }
+  return `<div class="update"><span style="color:${t.success}">✓</span><span>${esc(u.done(version))}</span><span style="flex:1"></span>${button(u.ok, progress)}</div>`
 }
 
 function reply(t, x) {
@@ -218,32 +258,43 @@ const panel = (...rows) => `<div class="panel">${rows.join('')}</div>`
 // The 5-hour quota crosses 80 % while the gauges move: the box turns orange on the way.
 const quotaAt = (s, loop) => Math.round(ramp(s, 78, 81, 0.2 * loop, 0.8 * loop))
 
-// Each scene: `draw(t, x, s, slide)` and, for those that move, the length of a loop in seconds
-// (null: as long as the sliding line's loop, measured in the page).
+// Each scene: `draw(t, x, s, slide)` and, for those that move, the length of a loop in seconds (undefined: a still).
 const SCENES = {
   hero: {
-    loop: null,
-    draw: (t, x, s, slide, loop) => {
-      const agents = agentsAt(x, s % 8, 2)
-      return `${reply(t, x)}${panel(band(t, x, agents.rows, 0), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide }))}${prompt(t, x)}`
+    loop: 8,
+    draw: (t, x, s) => {
+      const agents = agentsAt(x, s % 8)
+      return `${reply(t, x)}${panel(band(t, x, agents.rows.slice(0, 3), []), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
     },
   },
   gauges: {
-    loop: null,
-    draw: (t, x, s, slide, loop) => `${panel(gaugeRow(t, x, { s, recording: false, percents: [82, slide === null ? 41 : quotaAt(s, loop), 18], slide }))}${prompt(t, x)}`,
+    loop: 6,
+    draw: (t, x, s, slide, loop) => `${panel(gaugeRow(t, x, { s, recording: false, percents: [82, slide === null ? 41 : quotaAt(s, loop), 18], slide: null }))}${prompt(t, x)}`,
   },
   dictation: {
     loop: 6,
     draw: (t, x, s, slide) => {
       const recording = slide === null || (s >= 1 && s < 5)
-      return `${panel(gaugeRow(t, x, { s, recording, percents: [82, 41, 18], slide: recording ? null : slide }))}${prompt(t, x)}`
+      return `${panel(gaugeRow(t, x, { s, recording, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
     },
   },
+  // Folded, then a press on the count unfolds the agents left out (« Fold » in its place), then folds them again.
   agents: {
-    loop: 8,
-    draw: (t, x, s) => {
-      const { rows, more } = agentsAt(x, s, 4)
-      return `${panel(band(t, x, rows, more), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
+    loop: 10,
+    draw: (t, x, s, slide) => {
+      const { rows, hidden } = agentsAt(x, s)
+      const unfolded = slide !== null && s >= 3 && s < 7.5
+      const cursor = slide !== null && ((s >= 2 && s < 3.4) || (s >= 6.5 && s < 7.9))
+      return `${panel(band(t, x, rows, hidden, { unfolded, cursor }), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
+    },
+  },
+  // A new release: the row alone above the prompt, then the update under way, then OK filling and pressed by itself.
+  update: {
+    loop: 12,
+    draw: (t, x, s, slide) => {
+      if (slide === null) return `${panel(updateRow(t, x, 'available', 0))}${prompt(t, x)}`
+      const row = s < 3 ? updateRow(t, x, 'available', 0) : s < 7 ? updateRow(t, x, 'running', (s - 3) / 4) : updateRow(t, x, 'done', Math.min(1, (s - 7) / 5))
+      return `${panel(row)}${prompt(t, x)}`
     },
   },
   highlights: { loop: undefined, draw: (t, x) => reply(t, x) },
@@ -260,11 +311,17 @@ html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/
 .dim{color:${t.text2}} b{font-weight:600} code{font:12px ui-monospace,Consolas,monospace;background:${t.code};padding:1px 4px;border-radius:4px}
 .reply{padding:4px 6px} .reply p{margin:6px 0;color:${t.text}}
 .box{border:1px solid ${t.warn};border-radius:8px;padding:6px 12px;margin-bottom:8px} .box .title{color:${t.warn};font-weight:600}
-.panel{background:${t.panel};border-radius:16px;padding:6px 12px;display:flex;flex-direction:column;gap:4px}
-.band{display:flex;flex-direction:column;gap:3px;padding:4px 4px 2px}
-.agent{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.bar{flex:0 0 80px;height:4px;border-radius:2px;background:${t.track};overflow:hidden} .bar i{display:block;height:100%}
-.dictee{display:flex;align-items:center;gap:10px;height:38px;padding:0 4px}
+.panel{background:${t.panel};border-radius:16px;display:flex;flex-direction:column}
+.band{border:1px solid ${t.fill};border-radius:14px;padding:9px 15px}
+.grid{display:grid;grid-template-columns:auto auto auto auto 1fr auto 122px auto auto;column-gap:13px;row-gap:8px;align-items:center;white-space:nowrap}
+.grid .task,.grid .act{overflow:hidden;text-overflow:ellipsis} .num{text-align:right}
+.rule{grid-column:1/-1;height:1px;background:${t.fill}} .more{grid-column:1/-1;text-align:center;position:relative}
+.cursor{position:absolute;margin-left:6px;top:6px}
+.bar{height:4px;border-radius:2px;background:${t.track};overflow:hidden} .bar i{display:block;height:100%}
+.update{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;white-space:nowrap}
+.ubtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;height:22px;margin:4px 0;padding:0 9px;border-radius:6px;background:${t.btn};font-size:11.5px} .ubtn i{position:absolute;left:0;top:0;bottom:0;background:${t.text2};opacity:.45} .ubtn span{position:relative}
+.ubar{flex:1 1 auto;min-width:60px;height:4px;border-radius:2px;background:${t.track};overflow:hidden} .ubar i{display:block;height:100%;background:${t.success}}
+.dictee{display:flex;align-items:center;gap:10px;height:38px;padding:10px 16px}
 .btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 12px;border-radius:6px;background:${t.btn}}
 .btn.on{background:${t.text};color:${t.page}}
 .cells{flex:1 1 0;min-width:0;display:flex;gap:6px;justify-content:center}
@@ -295,14 +352,22 @@ app.whenReady().then(async () => {
       await win.webContents.executeJavaScript('document.fonts.ready.then(() => true)')
       const t = THEMES[theme]
       const x = TEXTS[lang]
-      // Draws the scene's HTML, waits for two paints, and answers the box of the shot in device pixels
+      // Draws the scene's HTML, waits for two paints and a little more (the first capture of a window came out blank
+      // once), and answers the box of the shot in device pixels
       // (under the page's zoom the box is measured in device pixels already).
       const draw = (html) =>
         win.webContents.executeJavaScript(
-          `new Promise((done) => { document.getElementById('shot').innerHTML = ${JSON.stringify(html)}; requestAnimationFrame(() => requestAnimationFrame(() => { const b = document.getElementById('shot').getBoundingClientRect(); const run = document.querySelector('.ctx .copy'); done({ width: Math.ceil(b.width), height: Math.ceil(b.height), copy: run ? run.getBoundingClientRect().width / ${ZOOM} : 0 }) })) })`,
+          `new Promise((done) => { document.getElementById('shot').innerHTML = ${JSON.stringify(html)}; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const b = document.getElementById('shot').getBoundingClientRect(); const run = document.querySelector('.ctx .copy'); done({ width: Math.ceil(b.width), height: Math.ceil(b.height), copy: run ? run.getBoundingClientRect().width / ${ZOOM} : 0 }) }, 30))) })`,
         )
       for (const [name, scene] of Object.entries(SCENES)) {
         if (only && !only.includes(name)) continue
+        if (process.env.STILL_AT) {
+          const at = Number(process.env.STILL_AT)
+          const box = await draw(scene.draw(t, x, at, 0, scene.loop ?? 1))
+          const shot = await win.webContents.capturePage({ x: 0, y: 0, width: box.width, height: box.height })
+          fs.writeFileSync(path.join(process.env.STILL_DIR ?? OUT, `${name}.${lang}.${theme}.at.png`), shot.toPNG())
+          continue
+        }
         // The still.
         const still = await draw(scene.draw(t, x, 0, null, 0))
         const image = await win.webContents.capturePage({ x: 0, y: 0, width: still.width, height: still.height })

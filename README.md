@@ -79,6 +79,8 @@ process the conversation starts on the PC (and those of its subagents) gets less
 - **CPU caps and weights** through Windows Job Objects, changed while the processes run.
 - **GPU pauses** for renders and emulators, which a CPU cap does not slow.
 - **A shared budget**: when several conversations work at once, their scores share the machine.
+- **The score as a share**: between − and +, the share of the machine it lets the conversation use (70% for 7,
+  100% at 10); what the regulator applies is in the dial's tooltip.
 - **`/regie 1-10`** sets the score from the prompt, `/regie lang` its language.
 
 Details: [`regie/`](regie/README.md).
@@ -90,7 +92,7 @@ Details: [`regie/`](regie/README.md).
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/agents.en.light.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.anim.png">
-    <img src="docs/readme/agents.en.light.anim.png" alt="The agents band: one row per subagent with its state, task, model, last action, time, context bar and tokens" width="100%">
+    <img src="docs/readme/agents.en.light.anim.png" alt="The agents band in a rounded border: the main conversation and the subagents, one row each with its state, task, model, last action, time, context bar and tokens, lined up as a table; a click on « + 2 other agents » unfolds them" width="100%">
   </picture>
 </p>
 
@@ -104,7 +106,10 @@ gone a minute after it ends.
 - **When it will be done**: with the pointer on the bar, it gives way to "done ≈ 2:32 PM · in 12 min". The agents
   report their steps through the mod's own tool (the main conversation's come from its task list), and the
   estimate learns, session after session, how far off the agents' own estimates were.
-- **Four rows at most**, running ones first, then "+ 2 other agents".
+- **A table in a border**: every column lined up from one row to the next, a thin rule between two rows, the
+  border from one edge of the panel to the other.
+- **Four rows at most**, running ones first (the one that will be done soonest first), then "+ 2 other agents": a
+  click unfolds them (up to five more), **Fold** folds them.
 
 Details: [`mods/agents/`](mods/agents/README.md).
 
@@ -142,14 +147,14 @@ Three boxes on the Dictée row, always there, each filling from left to right li
 
 | Box | First line | Second line |
 | --- | --- | --- |
-| Context | how full the conversation is | its tokens, and when Claude summarises it (when the engine says) |
+| Context | how full the conversation is | its tokens |
 | 5 h quota | the share of the 5-hour window used | when it resets |
 | Week | the share of the weekly quota used | when it resets |
 
 - **Orange from 80 %**, the time to start a new conversation or to slow down.
 - **Each box takes the room its text needs**; a second line that still does not fit slides by, one way, round
   and round (cut by "…" when the system asks for less motion).
-- **On a narrow window** the Régie gives up its text first, then the labels go short.
+- **On a narrow window** the labels go short.
 
 Details: [`mods/gauge/`](mods/gauge/README.md).
 
@@ -161,6 +166,15 @@ less motion; `npm run readme-mockups` draws them again.</sub>
 
 ## 🆕 Update
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/update.en.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/update.en.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/update.en.dark.anim.png">
+    <img src="docs/readme/update.en.light.anim.png" alt="The update row alone above the prompt: “claude-tooling 1.1.0 available” with What’s new, Later and Update, then the update under way with its step and its bar, then “installed” and OK filling up" width="100%">
+  </picture>
+</p>
+
 When a new version of claude-tooling is published, a row above the prompt says so: **What's new** opens its
 release, **Update** installs it (`git pull --ff-only`, then the setup as you installed it) and shows the step it
 is at. **Later** hides it until the next version; a required version has no **Later**. While the row is there, the
@@ -169,6 +183,8 @@ overwrites nothing. It asks GitHub for the latest release at most once a day, an
 mods of a conversation that is open stay as they are: the new version loads in the next ones.
 
 Details: [`mods/update/`](mods/update/README.md).
+
+<sub>A mock-up as well, drawn by `npm run readme-mockups`.</sub>
 
 ## 🧰 Install
 
