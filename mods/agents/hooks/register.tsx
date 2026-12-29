@@ -57,6 +57,11 @@ export const BAND_DROP = 1.08
 /** A line's height, in rows, for the height of the floating lines: measured, 35 px of a screenshot from one rule
  * between two lines to the next, with 0.74 rows of rule and room (1 row was counted, and 35 px stayed under). */
 export const LINE_ROWS = 0.66
+/**
+ * The height of the count's place, in rows: a line's box, as the first line left out takes it (0.66 let the rule under
+ * it run over its text: seen). Its excess over LINE_ROWS is added to the row, so that the border's foot stays put.
+ */
+export const SLOT_ROWS = 0.88
 
 /** The height of the lines drawn floating, in rows: the rules, the lines, the rules between them and their room. */
 export function bandRows(lineCount: number): number {
@@ -504,7 +509,7 @@ export const register: Register = on => {
 
     return (
       <Box key="frame" position="relative" flexDirection="column" flexShrink={0}>
-      <Box key="base" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP)} flexShrink={0} />
+      <Box key="base" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP) + (shown.more > 0 ? SLOT_ROWS - LINE_ROWS : 0)} flexShrink={0} />
       {/* Revealed with the hidden lines: the row grows by them, and the rows under it move down. */}
       {hidden.length > 1 ? (
         <Box key="reveal-room" height={(hidden.length - 1) * (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP)} flexShrink={0} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }} />
@@ -532,7 +537,7 @@ export const register: Register = on => {
               <Box key="rule-more" height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />,
               // A line's height of its own: its children float or are hidden, and a least height was not kept (the count
               // sat low, past it). The count fills it and is centred in it, as a line's text is.
-              <Box key="more-slot" position="relative" flexDirection="column" height={LINE_ROWS} flexShrink={0}>
+              <Box key="more-slot" position="relative" flexDirection="column" height={SLOT_ROWS} flexShrink={0}>
                 {hidden.length > 0 ? (
                   <Box key="first-hidden" flexDirection="column" display="none" hover={{ display: 'flex', scope: MORE_SCOPE }}>
                     {lineBoxes(rows[shown.lines.length]!, shown.lines.length).at(-1)}

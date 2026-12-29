@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, MORE_SCOPE, MOVED_OUT, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, MORE_SCOPE, MOVED_OUT, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -553,7 +553,11 @@ test('the agents left out are counted on a line of their own, after a rule, cent
   expect((inSlot[0]?.children ?? []).filter(child => typeof child === 'object').map(child => String((child as { props?: Record<string, unknown> }).props?.key))).toEqual(['e'])
   expect(inSlot[1]?.props).toMatchObject({ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', alignItems: 'center' })
   // The place has a line's height of its own (its children float or are hidden): the count is centred in it.
-  expect(slot.props?.height).toBe(LINE_ROWS)
+  expect(slot.props?.height).toBe(SLOT_ROWS)
+  expect(SLOT_ROWS).toBeGreaterThan(LINE_ROWS)
+  // The row grows by the place's excess over a counted line, so that the border's foot stays put.
+  const base = boxes.find(box => box.props?.key === 'base')
+  expect(Math.abs(Number(base?.props?.height) - (bandRows(5) - BAND_LIFT - BAND_DROP + SLOT_ROWS - LINE_ROWS))).toBeLessThan(1e-9)
   expect(MOVED_OUT).toBeGreaterThan(100)
   // The other one left out: hidden, after its rule, revealed with the first.
   const hidden = kids.at(-1) as { props?: Record<string, unknown>; children?: unknown[] }
