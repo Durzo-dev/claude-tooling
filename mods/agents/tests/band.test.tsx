@@ -5,7 +5,7 @@ import { READ_EVERY_MS, REPORT_TOOL_NAME, textBar, textLine } from '../hooks/reg
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
-import { BAR_CELLS, cellsOf } from '../hooks/fit'
+import { BAR_CELLS, cellsOf, GAP_CELLS } from '../hooks/fit'
 import { createTranslator } from '../hooks/i18n'
 import { firstOf } from '../hooks/rows'
 import type { AgentLike } from '../hooks/rows'
@@ -392,7 +392,7 @@ test('every line has the same columns: the figures sit at the same place, right-
   await spawn($)
   await clock.advance(READ_EVERY_MS)
   const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
-  const lines = ((await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]).filter(box => box.props?.flexDirection === 'row' && box.props?.gap === 'sm')
+  const lines = ((await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]).filter(box => box.props?.flexDirection === 'row' && box.props?.gap === GAP_CELLS)
 
   expect(lines).toHaveLength(2)
   // Child by child, the same widths on both lines: the columns line up.
@@ -442,4 +442,19 @@ test('a sliding task carries its whole name as a tooltip; a task that fits has n
   expect(svgs).toHaveLength(1)
   expect(svgs[0]?.props?.isInteractive).toBe(true)
   expect(svgs[0]?.props?.source).toContain(`<title>${long}</title>`)
+})
+
+test('a line is drawn with the gap the fit counts, in cells: a step name would be sized by the surface its own way', async ($, on) => {
+  const { state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: 'Court' })]
+  await spawn($)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  await ui.unmount()
+
+  const lines = boxes.filter(box => box.props?.flexDirection === 'row' && box.props?.gap !== undefined)
+  expect(lines.length).toBeGreaterThan(0)
+  expect(lines.every(box => box.props?.gap === GAP_CELLS)).toBe(true)
 })

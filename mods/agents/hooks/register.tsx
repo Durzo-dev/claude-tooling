@@ -9,7 +9,7 @@ import type { AgentLike } from './rows'
 import { estimateEnd, etaChoices, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS, reportNoted } from './model-texts'
 import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, reportsAfterPlan, withEstimateSection } from './main'
-import { BAR_CELLS, cellsOf, fitBand } from './fit'
+import { BAR_CELLS, cellsOf, fitBand, GAP_CELLS } from './fit'
 import type { BandRow, Room } from './fit'
 import { CELL_PX } from './shared/text-width'
 import { BODY_LINE, DIM_LINE, marqueeSvg } from './shared/marquee'
@@ -404,7 +404,7 @@ export const register: Register = on => {
           const slides = fit.slides[index]!
 
           return (
-            <Box key={line.id} flexDirection="row" alignItems="center" gap="sm">
+            <Box key={line.id} flexDirection="row" alignItems="center" gap={GAP_CELLS}>
               <Box width={fit.icon} flexShrink={0}>
                 <Text color={COLORS[line.state]}>{row.icon}</Text>
               </Box>

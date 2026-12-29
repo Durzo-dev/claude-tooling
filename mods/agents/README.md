@@ -123,6 +123,8 @@ claude plugin test mods/agents
   key: a picture now starts over only when its own text or the window changes, or a figure gains a digit.
 - A sliding text carries its whole text as a tooltip (a `<title>` in the picture, drawn interactive): the app
   shows it on hover. A floating box revealed on hover would do it too, but as a card over the band.
+- The gap between a line's children is a number of cells (`GAP_CELLS`), not a step name: the desktop sizes `"sm"`
+  its own way (1.7 cells where 1.1 was counted), and the line overflowed on the right, the tokens cut at the edge.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
 - A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.

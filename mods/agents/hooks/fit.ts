@@ -8,8 +8,12 @@ import { stableForm, textCells } from './shared/text-width'
  * real line, squeezing the task onto three lines; it now keeps 24 and never shrinks, for the task's room.
  */
 export const BAR_CELLS = 24
-/** The room between two children of a line (`gap="sm"`), in cells. */
-export const GAP_CELLS = 1.1
+/**
+ * The room between two children of a line, in cells, given to the line's Box as a number: a step name (`"sm"`) is
+ * sized by each surface its own way (the desktop's came to 1.7 cells, not the 1.1 counted, and the line overflowed on
+ * the right), a number of cells is the same everywhere, so the fit counts exactly what is drawn.
+ */
+export const GAP_CELLS = 1.7
 /** Widths of texts are taken on the high side by this much. */
 export const TEXT_MARGIN = 1.08
 /** Left unused, so that an estimate a little short never pushes a child out of the line. */

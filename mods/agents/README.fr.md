@@ -133,6 +133,9 @@ claude plugin test mods/agents
 - Un texte qui défile porte son texte entier en infobulle (un `<title>` dans l'image, dessinée interactive) :
   l'application l'affiche au survol. Une boîte flottante révélée au survol le ferait aussi, mais comme une carte
   au-dessus du bandeau.
+- L'écart entre les enfants d'une ligne est un nombre de cellules (`GAP_CELLS`), pas un nom de pas : le bureau
+  dimensionne `"sm"` à sa façon (1,7 cellule là où 1,1 était compté), et la ligne débordait à droite, les tokens
+  coupés au bord.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
 - L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
   retard au plus.
