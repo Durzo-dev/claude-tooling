@@ -19,6 +19,13 @@ export type Cell = {
   long: string
   short: string
   detail: string
+  /**
+   * The second line in two: `detailLead`, the part with figures that change at each measure (drawn still), then
+   * `detailRest`, the part that hardly changes (the one that slides when the line is too long). `detail` is the
+   * two together. Absent: the line is one piece.
+   */
+  detailLead?: string
+  detailRest?: string
 }
 
 /** What the mod gives: the gauges to draw (none for the quotas off a subscription) and one short line for the terminal. */

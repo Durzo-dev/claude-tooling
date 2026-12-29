@@ -1,7 +1,7 @@
 // The room of one line of the band, in cells (the unit the desktop lays a mod out in: see shared/text-width.ts).
 // The task and the last action each stay on one line: what does not fit their room slides by, as the
 // gauges' long lines do. The figures on the right keep their room, the bar half of what it was.
-import { textCells } from './shared/text-width'
+import { stableForm, textCells } from './shared/text-width'
 
 /**
  * The context bar, in cells: half of what it showed. It asked for 80 cells and shrank to about 46 on a
@@ -25,15 +25,7 @@ export const MIN_ACTION_CELLS = 6
 
 export const cellsOf = (text: string): number => (text === '' ? 0 : textCells(text) * TEXT_MARGIN)
 
-/** The widest of the ten digits in the app's face: figures are proportional, "1" narrower than "0". */
-export const WIDEST_DIGIT = [...'0123456789'].reduce((widest, digit) => (textCells(digit) > textCells(widest) ? digit : widest), '0')
-
-/**
- * The room a figure keeps while it changes: its own form with every digit as wide as the widest one. A time
- * that ticks keeps its column's width (it grows only with one more digit), so that nothing beside it moves
- * and a sliding picture is not drawn anew (it would start over from its beginning).
- */
-export const stableCells = (text: string): number => cellsOf(text.replace(/\d/g, WIDEST_DIGIT))
+export const stableCells = (text: string): number => cellsOf(stableForm(text))
 
 /** A share takes at most the room of "100%". */
 export const PERCENT_CELLS = stableCells('100%')

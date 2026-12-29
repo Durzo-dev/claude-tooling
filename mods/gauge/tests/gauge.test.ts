@@ -176,3 +176,19 @@ test('the engine runs in the local time zone the reset times are written in', ()
 
   expect(date.getHours()).toBe((13 - date.getTimezoneOffset() / 60 + 24) % 24)
 })
+
+test('with a threshold, the second line is also given in two: the tokens to draw still, the threshold that may slide', () => {
+  const breakdown = { totalTokens: 164_400, rawMaxTokens: 200_000, percentage: 82.25, autoCompactThreshold: 180_000, isAutoCompactEnabled: true }
+  const full = buildView(snapshotOf({ ...CONTEXT, breakdown }, []), NOW, fr).cells[0]
+
+  expect(full?.detailLead).toBe(`164k / 200k tokens ·${NBSP}`)
+  expect(full?.detailRest).toBe('résumé auto à 180k')
+  // The two together are the line, the lead's last space one that cannot break.
+  expect(`${full?.detailLead}${full?.detailRest}`.replace(NBSP, ' ')).toBe(full?.detail)
+  // No threshold: one piece, no parts.
+  const plain = buildView(snapshotOf(CONTEXT, []), NOW, en).cells[0]
+  expect(plain?.detailLead).toBeUndefined()
+  expect(plain?.detailRest).toBeUndefined()
+  // The quotas' lines are one piece.
+  expect(buildView(snapshotOf(CONTEXT, [{ kind: 'five_hour', percentUsed: 41, resetsAt: new Date(NOW + 3_600_000).toISOString() }]), NOW, fr).cells[1]?.detailLead).toBeUndefined()
+})

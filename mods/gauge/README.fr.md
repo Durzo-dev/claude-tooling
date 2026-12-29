@@ -42,10 +42,11 @@ Ce que rend `$.gauge.view()` :
 ```ts
 { cells: Cell[], line: string }
 // Cell: { kind: 'context' | 'five_hour' | 'seven_day', percent: number | null, fill: number,
-//         level: 'normal' | 'warning', long: string, short: string, detail: string }
+//         level: 'normal' | 'warning', long: string, short: string, detail: string,
+//         detailLead?: string, detailRest?: string }
 ```
 
-`percent` est entier et peut dépasser 100 ; `fill` en est la version bornée entre 0 et 100 (0 sans relevé) ; `long`, `short` et `detail` sont les textes, déjà dans la langue de l'utilisateur. Les chiffres du dernier relevé sont gardés dans `$.state` (`gauge.snapshot`), pour qu'un rechargement du mod ne les efface pas. Rien n'est écrit sur disque et rien ne quitte l'ordinateur.
+`percent` est entier et peut dépasser 100 ; `fill` en est la version bornée entre 0 et 100 (0 sans relevé) ; `long`, `short` et `detail` sont les textes, déjà dans la langue de l'utilisateur. Quand la ligne de la conversation a un seuil, elle est aussi donnée en deux : `detailLead`, les tokens, qui changent à chaque réponse et restent fixes à l'écran, puis `detailRest`, le seuil, qui ne change presque jamais et seul défile quand la ligne est trop longue (une ligne qui défile et dont le texte change repart du début). Les chiffres du dernier relevé sont gardés dans `$.state` (`gauge.snapshot`), pour qu'un rechargement du mod ne les efface pas. Rien n'est écrit sur disque et rien ne quitte l'ordinateur.
 
 ## Déroulé
 

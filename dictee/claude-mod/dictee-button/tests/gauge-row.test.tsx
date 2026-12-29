@@ -300,3 +300,44 @@ test('without the gauge mod nothing is stored for the gauges, and the row has no
 
   expect(written).not.toContain('gauges')
 })
+
+// A context gauge given in two, as the gauge mod gives it: the tokens (they change at each response), then the threshold.
+const twoPart = (used: string): Cell & { detailLead: string; detailRest: string } => ({
+  ...cell('context', 82, `Conversation${NB}: 82${NB}%`, `${used} / 1M tokens · résumé auto à 967k`, `Conv. 82${NB}%`),
+  detailLead: `${used} / 1M tokens ·${NB}`,
+  detailRest: 'résumé auto à 967k',
+})
+const pictureOf = (tree: Tree, key: string): Tree | undefined => {
+  const box = find(tree, key) as Tree
+  const walk = (node: Tree): Tree | undefined => (node.type === 'Svg' ? node : kids(node).map(walk).find(Boolean))
+
+  return walk(box)
+}
+
+test('a line given in two: the changing tokens are still text, only the threshold slides, and it is the same picture at each response', async ($, on) => {
+  const set = world(on)
+  const at = async (used: string) => draw($, set, { meter: APPLIED, gauges: { cells: [twoPart(used), CELLS[1]!, CELLS[2]!], line: 'x' } }, 'desktop', 110)
+  const first = await at('854k')
+  const later = await at('857k')
+  const much = await at('861k')
+
+  // The tokens: plain text, in a box of the room of their widest form.
+  const lead = find(first, 'lead') as Tree
+  expect(lead).toBeDefined()
+  expect(JSON.stringify(lead)).toContain('854k / 1M tokens')
+  // The picture slides the threshold alone, the same from one response to the next.
+  const picture = pictureOf(first, 'gauge-context')!
+  expect(propsOf(picture).alt).toBe('résumé auto à 967k')
+  expect(propsOf(pictureOf(later, 'gauge-context')!).source).toBe(propsOf(picture).source)
+  expect(propsOf(pictureOf(much, 'gauge-context')!).source).toBe(propsOf(picture).source)
+  // And the boxes keep their widths while the tokens tick.
+  expect(propsOf(find(later, 'gauge-context') as Tree).width).toBe(propsOf(find(first, 'gauge-context') as Tree).width)
+})
+
+test('a line in one piece still slides whole, as before', async ($, on) => {
+  const set = world(on)
+  const tree = await draw($, set, { meter: APPLIED, gauges: { cells: CELLS, line: 'x' } }, 'desktop', 110)
+  const picture = pictureOf(tree, 'gauge-context')
+
+  expect(picture === undefined || propsOf(picture).alt === '164k / 200k tokens · résumé auto à 180k').toBe(true)
+})

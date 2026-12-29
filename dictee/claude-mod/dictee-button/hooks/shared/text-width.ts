@@ -90,3 +90,12 @@ export function textCells(text: string): number {
 
   return thousandths / 1000 / CELL_EM
 }
+
+/** The widest of the ten digits in the app's face: figures are proportional, "1" narrower than "0". */
+export const WIDEST_DIGIT = [...'0123456789'].reduce((widest, digit) => (textCells(digit) > textCells(widest) ? digit : widest), '0')
+
+/**
+ * A text with every digit as wide as the widest one: what a figure that changes is measured by, so that the room
+ * kept for it holds still while it ticks (it grows only with one more digit), and nothing beside it moves.
+ */
+export const stableForm = (text: string): string => text.replace(/\d/g, WIDEST_DIGIT)

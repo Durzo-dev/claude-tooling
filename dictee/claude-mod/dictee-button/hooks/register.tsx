@@ -6,7 +6,8 @@ import { BUTTON_CHROME, BUTTON_MARGIN, CELL_PX, DIAL_CELLS, fitRow, FRAME, GAUGE
 import type { Fit } from './layout'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import type { Language } from './i18n'
-import { marqueeSvg, MARQUEE_HEIGHT } from './marquee'
+import { marqueeSvg, MARQUEE_HEIGHT, textPixels } from './marquee'
+import { stableForm } from './shared/text-width'
 
 // The Dictée tool runs as one instance; starting it again with --toggle only passes the
 // request on to that instance and exits. The tool publishes its phase, the recent
@@ -255,7 +256,9 @@ export function rowFixed(args: { label: string; hasSvg: boolean; isRecording: bo
 
 /** How the three gauges are shared in a row of `columns` cells. */
 export function planGauges(columns: number, cells: readonly GaugeCell[], fixed: { withDetail: number; withoutDetail: number }): Fit {
-  return fitRow(columns, fixed, cells)
+  // Measured with every digit as wide as the widest: the figures change at each measure, and the boxes keep their
+  // widths while they tick (else a sliding line, drawn anew, would start over).
+  return fitRow(columns, fixed, cells.map(cell => ({ long: stableForm(cell.long), short: stableForm(cell.short), detail: stableForm(cell.detail) })))
 }
 
 const DEFAULT_COLUMNS = 100
@@ -263,6 +266,35 @@ const DEFAULT_COLUMNS = 100
 type Elements = ReturnType<EngineInterface['ui']['resolve']>
 
 /** One gauge box: a frame, a pale fill from the left, the first line, the second one (it slides when it does not fit). */
+/**
+ * A second line too long for its box. Given in two, its changing figures are drawn still, in the room of their
+ * widest form, and only the rest slides: the sliding picture is the same from one measure to the next and goes
+ * on (a picture whose text changes is drawn anew and starts over). In one piece, the whole line slides.
+ */
+function secondLine(ui: Elements, cell: GaugeCell, textPx: number) {
+  const { Box, Text } = ui
+  const lead = cell.detailLead
+  const rest = cell.detailRest
+  const leadPx = lead === undefined ? 0 : Math.ceil(textPixels(stableForm(lead)))
+
+  if (lead === undefined || rest === undefined || rest === '' || leadPx >= textPx - 8) {
+    return h(ui.Svg, { key: 'slide', source: marqueeSvg(cell.detail, textPx), alt: cell.detail, width: textPx, height: MARQUEE_HEIGHT, isInteractive: true })
+  }
+
+  const restPx = textPx - leadPx
+
+  return (
+    <Box key="detail" flexDirection="row">
+      <Box key="lead" width={leadPx / CELL_PX} flexShrink={0}>
+        <Text size="caption" wrap="truncate-end">
+          {lead}
+        </Text>
+      </Box>
+      {h(ui.Svg, { key: 'slide', source: marqueeSvg(rest, restPx), alt: rest, width: restPx, height: MARQUEE_HEIGHT, isInteractive: true })}
+    </Box>
+  )
+}
+
 function gaugeBox(ui: Elements, cell: GaugeCell, width: number, isScrolling: boolean, isShort: boolean) {
   const { Box, Text } = ui
   const isWarning = cell.level === 'warning'
@@ -292,7 +324,7 @@ function gaugeBox(ui: Elements, cell: GaugeCell, width: number, isScrolling: boo
           {label}
         </Text>
         {cell.detail === '' ? null : isScrolling && 'Svg' in ui ? (
-          h(ui.Svg, { source: marqueeSvg(cell.detail, textPx), alt: cell.detail, width: textPx, height: MARQUEE_HEIGHT, isInteractive: true })
+          secondLine(ui, cell, textPx)
         ) : (
           <Text size="caption" wrap="truncate-end">
             {cell.detail}

@@ -26,6 +26,9 @@ export type GaugeCell = {
   long: string
   short: string
   detail: string
+  /** The second line in two (the gauge mod's `detailLead`, `detailRest`): the changing figures, drawn still, then the part that slides. */
+  detailLead?: string
+  detailRest?: string
 }
 
 /** The gauges and, for the terminal, one short line of text; null when the gauge mod is not loaded. */

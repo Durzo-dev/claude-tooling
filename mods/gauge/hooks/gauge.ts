@@ -8,6 +8,8 @@ export const WARNING_PERCENT = 80
 export const QUOTA_KINDS = ['five_hour', 'seven_day'] as const
 
 const SEPARATOR = ' · '
+/** The separator at the end of a lead: its last space cannot break, so that it is kept at the end of the still text. */
+const LEAD_SEPARATOR = ' ·\u00a0'
 
 /** The level of a whole percentage; nothing read is not in warning. */
 export const levelOf = (percent: number | null): Level => (percent !== null && percent >= WARNING_PERCENT ? 'warning' : 'normal')
@@ -124,10 +126,10 @@ export function resetText(resetsAt: string | undefined, now: number, kind: Kind,
   return kind === 'seven_day' ? t('reset.dayOnly', { day, time }) : t('reset.day', { day, time })
 }
 
-type Draft = { kind: Kind; percent: number | null; detail: string }
+type Draft = { kind: Kind; percent: number | null; detail: string; detailLead?: string; detailRest?: string }
 
 function cellOf(draft: Draft, t: Translate): Cell {
-  const { kind, percent, detail } = draft
+  const { kind, percent, detail, detailLead, detailRest } = draft
   const value = percent === null ? t('value.none') : t('value.percent', { percent })
 
   return {
@@ -138,6 +140,7 @@ function cellOf(draft: Draft, t: Translate): Cell {
     long: t('line.long', { title: t(`cell.${kind}`), value }),
     short: t('line.short', { title: t(`cell.${kind}.short`), value }),
     detail,
+    ...(detailLead === undefined || detailRest === undefined ? {} : { detailLead, detailRest }),
   }
 }
 
@@ -159,7 +162,15 @@ export function buildView(snapshot: Snapshot, now: number, t: Translate): GaugeV
       parts.push(t('detail.threshold', { threshold: formatTokens(context.threshold) }))
     }
 
-    drafts.push({ kind: 'context', percent: Math.round(context.percent), detail: parts.join(SEPARATOR) })
+    // The tokens change at each response, the threshold hardly ever: the line is given in two, so that only the
+    // threshold's part slides and the sliding does not start over at each response.
+    const [lead, ...rest] = parts
+    drafts.push({
+      kind: 'context',
+      percent: Math.round(context.percent),
+      detail: parts.join(SEPARATOR),
+      ...(rest.length === 0 ? {} : { detailLead: `${lead}${LEAD_SEPARATOR}`, detailRest: rest.join(SEPARATOR) }),
+    })
   }
 
   for (const kind of QUOTA_KINDS) {

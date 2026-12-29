@@ -42,10 +42,11 @@ What `$.gauge.view()` gives:
 ```ts
 { cells: Cell[], line: string }
 // Cell: { kind: 'context' | 'five_hour' | 'seven_day', percent: number | null, fill: number,
-//         level: 'normal' | 'warning', long: string, short: string, detail: string }
+//         level: 'normal' | 'warning', long: string, short: string, detail: string,
+//         detailLead?: string, detailRest?: string }
 ```
 
-`percent` is whole and may pass 100; `fill` is that, kept between 0 and 100 (0 without a reading); `long`, `short` and `detail` are the texts, already in the user's language. The figures of the last measure are kept in `$.state` (`gauge.snapshot`), so that a reload of the mod does not blank them. Nothing is written to disk and nothing leaves the computer.
+`percent` is whole and may pass 100; `fill` is that, kept between 0 and 100 (0 without a reading); `long`, `short` and `detail` are the texts, already in the user's language. When the conversation's line has a threshold, it is also given in two: `detailLead`, the tokens, which change at each response and are drawn still, then `detailRest`, the threshold, which hardly changes and is the only part that slides when the line is too long (a sliding line whose text changes starts over). The figures of the last measure are kept in `$.state` (`gauge.snapshot`), so that a reload of the mod does not blank them. Nothing is written to disk and nothing leaves the computer.
 
 ## How it runs
 
