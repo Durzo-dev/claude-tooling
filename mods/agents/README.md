@@ -137,7 +137,7 @@ claude plugin test mods/agents
   plain button: pressed, it unfolds their lines (up to `MAX_HIDDEN`, 5: the band takes at most about half the window)
   before it, and becomes « Fold », which folds them. The state is the mod's (`unfolded`, back to folded once none is
   left out): a hover group of the surface's did reveal them, but each redraw of the band (every 2 s) reset it under a
-  resting pointer. The row grows with them, and the rows under it move down.The
+  resting pointer. The row grows with them, and the rows under it move down. The
   border's corners are the app's own and all rounded (no radius can be given, nor a corner left square: a Box
   cutting the border's foot cut nothing, seen).
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).

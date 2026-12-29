@@ -151,7 +151,7 @@ claude plugin test mods/agents
   la fenêtre environ) avant lui, qui devient « Réduire » et les replie. L'état est celui du mod (`unfolded`, replié de
   lui-même quand plus aucun n'est laissé de côté) : un groupe de survol de la surface les révélait bien, mais chaque
   redessin du bandeau (toutes les 2 s) le remettait à zéro sous un pointeur immobile. La rangée grandit avec elles, et
-  les rangées du dessous descendent.Les
+  les rangées du dessous descendent. Les
   coins de la bordure sont ceux de l'application, tous arrondis (aucun rayon ne se donne, ni un
   coin laissé carré : une boîte qui coupait le pied de la bordure n'a rien coupé, vu).
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
