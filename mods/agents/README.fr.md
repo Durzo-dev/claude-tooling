@@ -124,6 +124,11 @@ claude plugin test mods/agents
   testée seule ; le hook lui-même se vérifie dans l'application.
 - La largeur de la barre est en cellules : elle en demandait autrefois 80 et rétrécissait, ce qui mettait la tâche
   sur trois lignes.
+- Une image qui défile dont la source change est redessinée et repart du début (elle clignotait à chaque lecture,
+  le temps qui avançait décalant les colonnes). Les chiffres gardent une place stable (`stableCells` : le chiffre
+  le plus large à chaque place, « 100% » pour un pourcentage), une action en partage compte par paliers de
+  8 cellules (`ACTION_STEP`), et l'image a une clé fixe : elle ne repart que si son propre texte ou la fenêtre
+  change, ou qu'un chiffre gagne une position.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
 - L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
   retard au plus.

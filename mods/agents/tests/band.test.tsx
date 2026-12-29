@@ -401,3 +401,25 @@ test('every line has the same columns: the figures sit at the same place, right-
   expect(justify[1]).toBe('center')
   await ui.unmount()
 })
+
+test('from one reading to the next, a sliding task is the same picture: the time ticks, it does not start over', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: 'G36 formes de corpulence : régler les six morphologies, leurs transitions et les captures de chacune' })]
+  await spawn($)
+  const pictures: string[] = []
+  // From 12 s on: two digits all along (the step from 9 s to 10 s is the one change allowed).
+  await clock.advance(READ_EVERY_MS * 3)
+  for (let reading = 0; reading < 4; reading++) {
+    await clock.advance(READ_EVERY_MS * 3)
+    const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+    const svgs = (await ui.findAll({ type: 'Svg' } as never)) as { props?: { source?: string } }[]
+    pictures.push(String(svgs[0]?.props?.source))
+    await ui.unmount()
+  }
+
+  // The time went from 12 s to 30 s: one picture all along.
+  expect(new Set(pictures).size).toBe(1)
+  expect(pictures[0]).toContain('<svg')
+})

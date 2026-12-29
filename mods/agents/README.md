@@ -117,6 +117,10 @@ claude plugin test mods/agents
 - The `prompt.compose` hook is not raised by the test kit: its decision is a pure function (`withEstimateSection`),
   tested alone; the hook itself is checked in the app.
 - The bar's width is in cells: it once asked for 80 and shrank, squeezing the task onto three lines.
+- A sliding picture whose source changes is drawn anew and starts over (it blinked every reading, as the time
+  ticked and moved the columns). The figures keep a stable room (`stableCells`: the widest digit in every place,
+  "100%" for a share), a sharing action counts in steps of 8 cells (`ACTION_STEP`), and the picture has a fixed
+  key: a picture now starts over only when its own text or the window changes, or a figure gains a digit.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
 - A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.

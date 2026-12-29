@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { BAR_CELLS, CENTER_BELOW, CENTER_MIN_GAP, cellsOf, figuresCells, fitBand, fitLine, GAP_CELLS, MIN_ACTION_CELLS, shouldCenter, SLACK } from '../hooks/fit'
+import { ACTION_STEP, BAR_CELLS, CENTER_BELOW, CENTER_MIN_GAP, cellsOf, figuresCells, fitBand, fitLine, GAP_CELLS, MIN_ACTION_CELLS, PERCENT_CELLS, shouldCenter, SLACK, stableCells } from '../hooks/fit'
 import type { BandRow } from '../hooks/fit'
 
 const LONG_TASK = 'G36 formes de corpulence : régler les six morphologies et leurs transitions'
@@ -21,9 +21,11 @@ test('when the task and the action fit, each has its own width and none slides',
   expect(fit.figures).toBe(figures)
 })
 
-test('a long task with a short action: the action keeps its width, the task slides in the rest', () => {
+test('a long task with a short action: the action keeps its step (its width rounded up), the task slides in the rest', () => {
   const fit = fitLine(100, line(LONG_TASK, 'Grep toPng'))
-  expect(fit.action).toEqual({ cells: cellsOf('Grep toPng'), slides: false })
+  expect(fit.action!.slides).toBe(false)
+  expect(fit.action!.cells).toBeGreaterThanOrEqual(cellsOf('Grep toPng'))
+  expect(fit.action!.cells % ACTION_STEP).toBe(0)
   expect(fit.description.slides).toBe(true)
   // The whole line holds in its columns: nothing pushed out.
   const used = cellsOf('●') + fit.description.cells + cellsOf('Opus') + fit.action!.cells + fit.figures + GAP_CELLS * 5
@@ -59,22 +61,31 @@ test('the band is a table: each column as wide as its widest text, the same for 
   expect(fit.task).toBe(Math.max(...rows.map(one => cellsOf(one.description))))
   expect(fit.model).toBe(cellsOf('Sonnet'))
   expect(fit.action).toBe(cellsOf('Edit src/export.mjs'))
-  // Figures are proportional: the widest text of each column, whichever line it is on.
-  const widest = (pick: (one: BandRow) => string | null) => Math.max(...rows.map(one => cellsOf(pick(one) ?? '')))
-  expect(fit.duration).toBe(widest(one => one.duration))
-  expect(fit.percent).toBe(widest(one => one.percent))
-  expect(fit.tokens).toBe(widest(one => one.tokens))
+  // The figures keep a stable room: their form with the widest digit, the share that of "100%".
+  const stable = (pick: (one: BandRow) => string | null) => Math.max(...rows.map(one => stableCells(pick(one) ?? '')))
+  expect(fit.duration).toBe(stable(one => one.duration))
+  expect(fit.percent).toBe(PERCENT_CELLS)
+  expect(fit.tokens).toBe(stable(one => one.tokens))
   expect(fit.slides.every(one => !one.task && !one.action)).toBe(true)
 })
 
-test('one line alone is laid out as before: the band columns are its own', () => {
-  const one = row(LONG_TASK, 'Opus', LONG_ACTION, '66m15', '16%', '158k')
-  const band = fitBand(100, [one])
-  const line = fitLine(100, { icon: '●', description: LONG_TASK, model: 'Opus', action: LONG_ACTION, figures: figuresCells({ duration: '66m15', percent: '16%', tokens: '158k' }) })
+test('a ticking time does not move any column: the room of a figure is that of its widest form', () => {
+  const at = (duration: string) => fitBand(110, [row(LONG_TASK, 'Opus', 'Grep toPng', duration, '16%', '158k')])
+  for (const [one, other] of [['8s', '9s'], ['11s', '58s'], ['9m58', '9m59'], ['10m00', '14m03']]) {
+    expect(at(one!).task).toBe(at(other!).task)
+    expect(at(one!).duration).toBe(at(other!).duration)
+  }
+  // One more digit is the only change: from 9s to 10s.
+  expect(at('10s').duration).toBeGreaterThan(at('9s').duration)
+  // Every share takes the room of 100%.
+  expect(fitBand(110, [row('t', 'Opus', 'a', '1s', '1%')]).percent).toBe(fitBand(110, [row('t', 'Opus', 'a', '1s', '100%')]).percent)
+})
 
-  expect(band.task).toBe(line.description.cells)
-  expect(band.action).toBe(line.action?.cells ?? null)
-  expect(band.slides[0]).toEqual({ task: line.description.slides, action: line.action?.slides ?? false })
+test('when the task and the action share the room, a new action does not move the task column within a step', () => {
+  const at = (action: string) => fitBand(100, [row(LONG_TASK, 'Opus', action, '66m15', '16%', '158k')])
+  expect(at('Read src/a.ts').task).toBe(at('Read src/b.ts').task)
+  expect(at('Read src/a.ts').task).toBe(at('Edit src/c.ts').task)
+  expect(at('Read src/a.ts').task).toBeLessThan(fitBand(100, [row(LONG_TASK, 'Opus', null, '66m15', '16%', '158k')]).task)
 })
 
 test('in a narrow band, only the lines longer than their column slide', () => {
@@ -91,7 +102,7 @@ test('with no action on any line there is no action column; with no bar on any l
   expect(fit.action).toBeNull()
   expect(fit.percent).toBeNull()
   expect(fit.tokens).toBeNull()
-  expect(fit.duration).toBe(cellsOf('1m02'))
+  expect(fit.duration).toBe(stableCells('1m02'))
 })
 
 test('a text column centres its labels when they differ much in width, else starts them at its left', () => {
