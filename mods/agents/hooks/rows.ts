@@ -12,8 +12,11 @@ export type AgentLike = Pick<AgentInfo, 'id' | 'description' | 'status' | 'taskS
 export const LINGER_MS = 60_000
 /** Lines of agents the band shows at most; the others are counted in one line. */
 export const MAX_LINES = 4
-/** The lines past MAX_LINES kept, drawn hidden, shown while the pointer is on the count (a tree has limits). */
-export const MAX_HIDDEN = 12
+/**
+ * The lines past MAX_LINES kept, drawn hidden, shown while the pointer is on the count. The band takes at most about
+ * half the window: 9 revealed lines pushed the Dictée row out of sight and cut the last ones (seen), 5 keep it in.
+ */
+export const MAX_HIDDEN = 5
 /**
  * Longest task description and last action, in characters: they slide by when longer than their room
  * (fit.ts), so this only bounds what one sliding picture holds.

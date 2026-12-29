@@ -72,7 +72,10 @@ export const RULE_BLEED = 1.6
 /** The rule between two lines: thinner than the band's (about one pixel), with this room around it. */
 export const LINE_RULE_ROWS = 0.04
 export const LINE_RULE_GAP = 0.35
-/** The hover group of the count of the agents left out and of their hidden lines. */
+/**
+ * The hover group of the count of the agents left out and of their hidden lines. The count needs a hover style of its
+ * own to join the group (with the scope alone it did not light it: seen); it lights with the border's colour.
+ */
 export const MORE_SCOPE = 'agents-more'
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
