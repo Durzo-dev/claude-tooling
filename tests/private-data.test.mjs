@@ -106,7 +106,8 @@ test('the history holds none either: contents, messages, file names, author addr
   const problems = [...new Set(findPrivateData(everything))];
 
   assert.deepEqual(problems, []);
-  assert.equal(git('tag', '--list').trim(), '', 'no tag');
+  // The release tags only (the update mod compares them): a backup tag could keep what was rewritten.
+  assert.deepEqual(git('tag', '--list').split('\n').filter((tag) => tag.trim() !== '' && !/^v\d+\.\d+\.\d+$/.test(tag.trim())), [], 'no tag but releases');
 });
 
 test('no version of any file and no commit message names a folder of one machine', { skip: !isRepository() }, () => {

@@ -1,19 +1,23 @@
 // Installs claude-tooling on this PC in one command, from the root of the clone:
-//   npm run setup                  everything: Dictée (dependencies, engines, models), Régie, the five mods
-//   npm run setup -- --light       only the mods that need nothing on the PC (agents, highlights)
+//   npm run setup                  everything: Dictée (dependencies, engines, models), Régie, the six mods
+//   npm run setup -- --light       only the mods that need nothing on the PC (agents, highlights, update)
 //   npm run setup -- --remove      unloads the mods and stops starting the Dictée at logon (files stay)
 // Other options: --yes (no question), --no-autostart (the logon start of the Dictée left as it is), --dry-run (shows the
 // plan, changes nothing). Running it again is safe: what is already there is kept, an interrupted download
-// resumes. The decisions are in setup-lib.mjs, tested; this file only does what they say.
+// resumes. Each step is printed as "[n/total] …", which the update mod follows, and the Dictée and the regulator
+// are closed while their files are replaced. The decisions are in setup-lib.mjs, tested; this file only does what
+// they say.
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { DOWNLOADS, downloadsToMake, isYes, languageOf, modsFor, nextSettings, parseArgs, size, TEXTS } from './setup-lib.mjs';
+import { setTimeout as wait } from 'node:timers/promises';
+import { DOWNLOADS, downloadsToMake, INSTALL_FILE, installText, isYes, languageOf, modsFor, nextSettings, parseArgs, runningTools, sessionsOf, size, stepLine, stepsFor, TEXTS } from './setup-lib.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
-const language = languageOf(Intl.DateTimeFormat().resolvedOptions().locale);
+// The update mod runs the setup in the language of its own row.
+const language = languageOf(process.env.CLAUDE_TOOLING_LANG || Intl.DateTimeFormat().resolvedOptions().locale);
 const text = TEXTS[language];
 const say = (line) => process.stdout.write(`${line}\n`);
 const at = (path) => join(ROOT, ...path.split('/'));
@@ -122,7 +126,46 @@ function buildRegie() {
 function startDictee() {
   const electron = at('dictee/node_modules/electron/dist/electron.exe');
   // A second launch is ignored by the app, so starting it when it runs already is harmless.
-  spawn(electron, [at('dictee')], { cwd: at('dictee'), detached: true, stdio: 'ignore' }).unref();
+  const child = spawn(electron, [at('dictee')], { cwd: at('dictee'), detached: true, stdio: 'ignore' });
+  // An install that failed may have left no app to start: its own error is the one to show.
+  child.on('error', () => {});
+  child.unref();
+}
+
+/** The processes of the system, with what each runs. */
+function processes() {
+  const script = '[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process | Where-Object ExecutablePath | ForEach-Object { @{ pid = $_.ProcessId; path = $_.ExecutablePath; commandLine = $_.CommandLine } } | ConvertTo-Json -Compress';
+  const result = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  try {
+    return [JSON.parse(result.stdout)].flat();
+  } catch {
+    return [];
+  }
+}
+
+/** Asks the new regulator to follow a conversation the old one followed: it starts it, outside any conversation. */
+function startRegie() {
+  const folder = at('regie/data/sessions');
+  const exe = at('regie/regulator/bin/regie.exe');
+  if (!existsSync(folder) || !existsSync(exe)) return;
+  const files = readdirSync(folder).map((name) => [name, readFileSync(join(folder, name), 'utf8')]);
+  // A conversation that ended is refused: the next one is tried.
+  sessionsOf(files).some(({ id, pid, score }) => spawnSync(exe, ['set', id, String(pid), String(score)], { stdio: 'ignore' }).status === 0);
+}
+
+/** The last version tag the clone has, or null. */
+function version() {
+  const result = spawnSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*'], { cwd: ROOT, encoding: 'utf8' });
+  return result.status === 0 ? result.stdout.trim() : null;
+}
+
+/** The version of the last setup that went through, or null. */
+function installedVersion() {
+  try {
+    return JSON.parse(readFileSync(at(INSTALL_FILE), 'utf8')).version ?? null;
+  } catch {
+    return null;
+  }
 }
 
 async function main() {
@@ -154,7 +197,12 @@ async function main() {
     if (app && !options.noAutostart) say(`  - ${text.planAutostart}`);
     if (missing.length > 0) say(text.licenses);
   }
+  const running = app && !options.remove ? runningTools(ROOT, processes()) : { dictee: [], isDicteeRunning: false, regie: [] };
+  const restart = app && (!options.noAutostart || running.isDicteeRunning);
+  const steps = options.remove ? [] : stepsFor(options, missing, restart);
+  const step = (id) => say(stepLine(steps.indexOf(id) + 1, steps.length, text.steps[id]));
   if (options.dryRun) {
+    steps.forEach(step);
     updateSettings(mods, options.remove, true);
     return say(text.dry);
   }
@@ -167,37 +215,72 @@ async function main() {
 
   if (options.remove) {
     updateSettings(mods, true, false);
+    rmSync(at(INSTALL_FILE), { force: true });
     // --no-autostart leaves the logon start as it is, here too.
     if (!options.noAutostart && existsSync(at('dictee/node_modules'))) run(process.execPath, [at('dictee/tools/autostart.mjs'), '--remove']);
     return say(text.removed);
   }
 
+  // Kept from the start, so that an install cut short is taken up as it was chosen.
+  writeFileSync(at(INSTALL_FILE), installText(options, installedVersion()));
+
   if (app) {
-    say(text.step(text.planDeps));
-    run('npm', ['install', '--no-audit', '--no-fund'], at('dictee'));
+    step('stop');
+    // What was closed is started again however the setup ends.
+    let needsRestart = true;
+    process.on('exit', () => {
+      if (!needsRestart) return;
+      // A build that failed leaves the previous regulator in place.
+      const exe = at('regie/regulator/bin/regie.exe');
+      const old = at('regie/regulator/bin/regie.old.exe');
+      if (!existsSync(exe) && existsSync(old)) renameSync(old, exe);
+      if (running.isDicteeRunning) startDictee();
+      if (running.regie.length > 0) startRegie();
+    });
+    for (const pid of [...running.dictee, ...running.regie]) {
+      try {
+        process.kill(pid);
+      } catch {
+        // Ended on its own.
+      }
+    }
+    // The regulator's guard looks every half second, and releases what it held.
+    if (running.regie.length > 0) await wait(1500);
+    step('deps');
+    // --no-save: an update must not rewrite the tracked lock file, which would refuse the next one.
+    run('npm', ['install', '--no-audit', '--no-fund', '--no-save'], at('dictee'));
+    if (missing.length > 0) step('download');
     for (const item of missing) {
       mkdirSync(at(item.into), { recursive: true });
       const file = join(at(item.into), basename(new URL(item.url).pathname));
-      say(text.step(text.downloading(item.label[language])));
+      say(text.downloading(item.label[language]));
       await download(item.url, file);
       if (item.unpack) {
-        say(text.step(text.unpacking(item.label[language])));
+        say(text.unpacking(item.label[language]));
         // Windows' own tar reads both .tar.bz2 and .zip.
         // Windows' own tar.exe by its path: another tar on the PATH (Git's) reads "C:" as a host name.
         run(join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', file, '-C', at(item.into)]);
         rmSync(file);
       }
     }
-    say(text.step(text.planBuild));
+    step('build');
     buildRegie();
+    if (running.regie.length > 0) startRegie();
+    // From here the regulator is back: only the Dictée is left to start.
+    running.regie = [];
+    step('mods');
+    updateSettings(mods, false, false);
+    if (restart) {
+      step('start');
+      if (!options.noAutostart) run(process.execPath, [at('dictee/tools/autostart.mjs')]);
+      startDictee();
+    }
+    needsRestart = false;
+  } else {
+    step('mods');
+    updateSettings(mods, false, false);
   }
-  say(text.step(text.planMods(mods.length, settingsFile())));
-  updateSettings(mods, false, false);
-  if (app && !options.noAutostart) {
-    say(text.step(text.planAutostart));
-    run(process.execPath, [at('dictee/tools/autostart.mjs')]);
-    startDictee();
-  }
+  writeFileSync(at(INSTALL_FILE), installText(options, version()));
   say(text.done);
 }
 

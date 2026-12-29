@@ -21,6 +21,7 @@
   <a href="#-agents">Agents</a> ·
   <a href="#-points-à-voir">Points à voir</a> ·
   <a href="#-jauges">Jauges</a> ·
+  <a href="#-mise-à-jour">Mise à jour</a> ·
   <a href="#-installation">Installation</a> ·
   <a href="#-sous-le-capot">Sous le capot</a>
 </p>
@@ -40,6 +41,7 @@
 | 🤖 **[Agents](#-agents)** | Un bandeau au-dessus de la saisie qui suit les sous-agents : état, tâche, modèle, dernière action, durée, remplissage du contexte. |
 | 🔎 **[Points à voir](#-points-à-voir)** | Sur une longue réponse, un encart liste les phrases à regarder (un échec, un travail non vérifié, une question) et les passe en gras. |
 | 📊 **[Jauges](#-jauges)** | Trois cases qui se remplissent comme des jauges : la conversation, le quota de 5 heures et celui de la semaine. |
+| 🆕 **[Mise à jour](#-mise-à-jour)** | Une rangée au-dessus de la saisie quand une nouvelle version sort, installée en un clic. |
 
 Chaque outil a son **mod Claude Code**, qui dessine sa part de l'interface dans l'onglet Code : rien à ouvrir à
 côté de Claude.
@@ -160,6 +162,18 @@ restent fixes quand le système demande moins d'animations ; `npm run readme-moc
 
 ---
 
+## 🆕 Mise à jour
+
+Quand une nouvelle version de claude-tooling est publiée, une rangée au-dessus de la saisie le dit :
+**Nouveautés** ouvre sa Release, **Mettre à jour** l'installe (`git pull --ff-only`, puis l'installation telle que
+tu l'avais faite) et montre l'étape en cours. **Plus tard** la cache jusqu'à la version suivante ; une version
+obligatoire n'a pas de **Plus tard**. Tant que la rangée est là, celles des autres mods de claude-tooling
+s'effacent. La mise à jour refuse de se faire si tu as modifié des fichiers du clone, et n'écrase rien. La
+dernière Release est demandée à GitHub au plus une fois par jour, sans rien envoyer sur toi. Les mods d'une
+conversation ouverte restent ce qu'ils sont : la nouvelle version se charge dans les suivantes.
+
+Détails : [`mods/update/`](mods/update/README.fr.md).
+
 ## 🧰 Installation
 
 Il faut Windows 11, [Node.js](https://nodejs.org) 22 ou plus récent, [Git](https://git-scm.com) et l'application
@@ -180,7 +194,7 @@ Ce qu'elle fait, et ce qu'elle garde d'un passage à l'autre :
 - télécharge ce dont la Dictée a besoin et que le dépôt ne contient pas (ci-dessous), en sautant ce qui est déjà
   là et en reprenant un téléchargement interrompu ;
 - compile le régulateur de la Régie avec le compilateur C# de Windows (rien à installer) ;
-- nomme les cinq mods dans `~/.claude/settings.json`, sans toucher à tes autres réglages ni à tes autres mods,
+- nomme les six mods dans `~/.claude/settings.json`, sans toucher à tes autres réglages ni à tes autres mods,
   et garde l'ancien fichier à côté ;
 - lance la Dictée, tout de suite et à chaque ouverture de session.
 
@@ -192,13 +206,31 @@ Ce qu'elle fait, et ce qu'elle garde d'un passage à l'autre :
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `npm run setup -- --light` | Seulement **Agents** et **Points à voir**, les deux mods qui ne demandent rien sur le PC : aucun téléchargement. |
-| `git pull`, puis `npm run setup` | Met tout à jour ; ce qui est là reste. |
+| `npm run setup -- --light` | Seulement **Agents**, **Points à voir** et **Mise à jour**, les mods qui ne demandent rien sur le PC : aucun téléchargement. |
 | `npm run setup -- --remove` | Retire les mods de Claude et ne lance plus la Dictée à l'ouverture de session ; les fichiers restent. |
 | `--yes`, `--no-autostart`, `--dry-run` | Aucune question ; ne pas toucher au lancement à l'ouverture de session ; montrer le plan sans rien changer. |
 
 `npm test` lance les tests du dépôt et ceux de la Dictée ; les tests propres à chaque mod se lancent avec
 `claude plugin test <dossier du mod>`.
+
+## 🔄 Mise à jour à la main
+
+Dans le dossier du clone, dans PowerShell :
+
+```powershell
+git pull
+npm run setup
+```
+
+Ce qui est là reste ; ajoute `-- --light` si tu as installé ainsi. Si `git pull` refuse parce que tu as modifié
+des fichiers du clone, mets d'abord tes changements de côté (commite-les, ou copie-les ailleurs puis
+`git restore <fichier>`). Une installation plus ancienne que la rangée de mise à jour la reçoit ainsi, une fois.
+
+## 🚀 Releases
+
+Chaque version validée est publiée en Release GitHub étiquetée `vX.Y.Z`, ce que la rangée de mise à jour
+cherche ; un brouillon ou une pré-version n'est pas annoncé. Un commentaire `<!-- required -->` dans ses notes la
+rend obligatoire.
 
 ## 📂 Sous le capot
 
@@ -211,7 +243,8 @@ claude-tooling/
 ├── mods/
 │   ├── agents/              # le bandeau des sous-agents
 │   ├── highlights/          # l'encart des points à voir
-│   └── gauge/               # les chiffres des trois jauges
+│   ├── gauge/               # les chiffres des trois jauges
+│   └── update/              # la rangée d'une nouvelle version
 ├── tests/                   # gardes du dépôt : textes dans les deux langues, aucune donnée privée, images du README
 ├── tools/                   # setup.mjs (npm run setup) ; readme-mockups.cjs et apng.cjs, les images de cette page
 └── docs/readme/             # ces images, fixes et animées, en anglais et en français, sombres et claires

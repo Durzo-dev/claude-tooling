@@ -21,6 +21,7 @@
   <a href="#-agents">Agents</a> ·
   <a href="#-highlights">Highlights</a> ·
   <a href="#-gauge">Gauge</a> ·
+  <a href="#-update">Update</a> ·
   <a href="#-install">Install</a> ·
   <a href="#-under-the-hood">Under the hood</a>
 </p>
@@ -40,6 +41,7 @@
 | 🤖 **[Agents](#-agents)** | A band above the prompt that follows the subagents: state, task, model, last action, time, context fill. |
 | 🔎 **[Highlights](#-highlights)** | On a long reply, a box lists the sentences worth a look (a failure, unverified work, a question) and puts them in bold. |
 | 📊 **[Gauge](#-gauge)** | Three boxes that fill up like gauges: the conversation, the 5-hour quota and the weekly quota. |
+| 🆕 **[Update](#-update)** | A row above the prompt when a new version is out, installed in one click. |
 
 Each tool comes with a **Claude Code mod** that draws its part of the interface in the Code tab: nothing to
 open beside Claude.
@@ -157,6 +159,17 @@ less motion; `npm run readme-mockups` draws them again.</sub>
 
 ---
 
+## 🆕 Update
+
+When a new version of claude-tooling is published, a row above the prompt says so: **What's new** opens its
+release, **Update** installs it (`git pull --ff-only`, then the setup as you installed it) and shows the step it
+is at. **Later** hides it until the next version; a required version has no **Later**. While the row is there, the
+rows of the other claude-tooling mods give way. It refuses to run when you have changed files of the clone, and
+overwrites nothing. It asks GitHub for the latest release at most once a day, and sends nothing about you. The
+mods of a conversation that is open stay as they are: the new version loads in the next ones.
+
+Details: [`mods/update/`](mods/update/README.md).
+
 ## 🧰 Install
 
 You need Windows 11, [Node.js](https://nodejs.org) 22 or later, [Git](https://git-scm.com) and the Claude desktop
@@ -177,7 +190,7 @@ What it does, and what it keeps from a run to the next:
 - downloads what the Dictée needs and the repository does not hold (below), skipping what is already there and
   resuming a download that was cut;
 - builds the Régie regulator with the C# compiler of Windows (nothing to install);
-- names the five mods in `~/.claude/settings.json`, leaving your other settings and mods as they are, and keeps
+- names the six mods in `~/.claude/settings.json`, leaving your other settings and mods as they are, and keeps
   the previous file beside it;
 - starts the Dictée, now and at each logon.
 
@@ -189,13 +202,30 @@ What it does, and what it keeps from a run to the next:
 
 | Command | What it does |
 |---|---|
-| `npm run setup -- --light` | Only **Agents** and **Highlights**, the two mods that need nothing on the PC: no download. |
-| `git pull`, then `npm run setup` | Updates everything; what is there stays. |
+| `npm run setup -- --light` | Only **Agents**, **Highlights** and **Update**, the mods that need nothing on the PC: no download. |
 | `npm run setup -- --remove` | Takes the mods out of Claude and stops starting the Dictée at logon; the files stay. |
 | `--yes`, `--no-autostart`, `--dry-run` | No question; leave the logon start as it is; show the plan and change nothing. |
 
 `npm test` runs the tests of the repository and of the Dictée; each mod's own tests run with
 `claude plugin test <mod folder>`.
+
+## 🔄 Update by hand
+
+In the folder of the clone, in PowerShell:
+
+```powershell
+git pull
+npm run setup
+```
+
+What is already there stays; add `-- --light` if you installed that way. If `git pull` refuses because you
+changed files of the clone, set your changes aside first (commit them, or copy them elsewhere and run
+`git restore <file>`). An install older than the update row gets it this way, once.
+
+## 🚀 Releases
+
+Each validated version is published as a GitHub Release tagged `vX.Y.Z`, which is what the update row looks
+for; a draft or a pre-release is not announced. A comment `<!-- required -->` in its notes makes it mandatory.
 
 ## 📂 Under the hood
 
@@ -208,7 +238,8 @@ claude-tooling/
 ├── mods/
 │   ├── agents/              # the subagents band
 │   ├── highlights/          # the box of points to check
-│   └── gauge/               # the figures of the three gauges
+│   ├── gauge/               # the figures of the three gauges
+│   └── update/              # the row of a new version
 ├── tests/                   # repository guards: texts in both languages, no private data, README images
 ├── tools/                   # setup.mjs (npm run setup); readme-mockups.cjs and apng.cjs, the images of this page
 └── docs/readme/             # those images, still and animated, English and French, dark and light

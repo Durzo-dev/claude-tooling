@@ -8,6 +8,7 @@ export const MODS = [
   { name: 'agents', path: 'mods/agents', needsApp: false },
   { name: 'highlights', path: 'mods/highlights', needsApp: false },
   { name: 'gauge', path: 'mods/gauge', needsApp: true },
+  { name: 'update', path: 'mods/update', needsApp: false },
 ];
 
 /** What the setup downloads for the Dictée, none of it in the repository, each with its own license. */
@@ -89,6 +90,53 @@ export function nextSettings(settings, root, mods, remove) {
   return { settings: next, changed: JSON.stringify(next) !== JSON.stringify(settings) };
 }
 
+/**
+ * The steps of an install, in order, named after the keys of `TEXTS[language].steps`: what the setup announces
+ * and the update mod follows. `missing` are the downloads to make; `restart` says the Dictée must be started
+ * again at the end (the logon start, or it was running).
+ */
+export function stepsFor(options, missing, restart) {
+  if (options.light) return ['mods'];
+  return ['stop', 'deps', ...(missing.length > 0 ? ['download'] : []), 'build', 'mods', ...(restart ? ['start'] : [])];
+}
+
+/** A step as the setup prints it and mods/update reads it: "[3/5] Régie: …". */
+export const stepLine = (n, total, label) => `[${n}/${total}] ${label}`;
+
+/**
+ * The processes of this clone to close before an install replaces their files, from the list of the system's
+ * (`{ pid, path, commandLine }`): every one run from the Dictée's folder (the app and its engine), and the
+ * regulator itself. Its guard is left: it releases what the regulator held, then ends.
+ */
+export function runningTools(root, processes) {
+  const under = (path, folder) => (path ?? '').replace(/\//g, '\\').toLowerCase().startsWith(`${join(root, folder)}\\`.toLowerCase());
+  const dictee = processes.filter((p) => under(p.path, 'dictee'));
+  return {
+    dictee: dictee.map((p) => p.pid),
+    isDicteeRunning: dictee.some((p) => under(p.path, 'dictee/node_modules/electron/dist')),
+    regie: processes.filter((p) => under(p.path, 'regie/regulator/bin') && /\.exe"?\s+run(\s|$)/i.test(p.commandLine ?? '')).map((p) => p.pid),
+  };
+}
+
+/** The conversations the regulator follows, from its session files (`[name, text]`): asking again for one starts it. */
+export function sessionsOf(files) {
+  return files.flatMap(([name, text]) => {
+    try {
+      const { pid, score } = JSON.parse(text);
+      const id = name.match(/^([A-Za-z0-9_-]{1,64})\.json$/)?.[1];
+      return id && Number.isInteger(pid) && Number.isInteger(score) ? [{ id, pid, score }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** The file at the root of the clone that keeps how it was installed, read by mods/update; ignored by git. */
+export const INSTALL_FILE = '.install.json';
+
+/** Its content: how it was chosen, and the version of the last setup that went through (null before one). */
+export const installText = (options, version) => `${JSON.stringify({ light: options.light, autostart: !options.noAutostart, version })}\n`;
+
 /** Bytes as a person reads them. */
 export function size(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return '?';
@@ -121,7 +169,14 @@ export const TEXTS = {
     licenses: 'Each download comes under its own license, shown above; check it before you use or share it.',
     ask: 'Go on? [Y/n] ',
     stopped: 'Nothing done.',
-    step: (text) => `→ ${text}`,
+    steps: {
+      stop: 'Closing the Dictée and the Régie',
+      deps: 'Dictée: dependencies',
+      download: 'Dictée: downloads',
+      build: 'Régie: building the regulator',
+      mods: 'Loading the mods in Claude',
+      start: 'Starting the Dictée again',
+    },
     downloading: (label) => `Downloading ${label}`,
     unpacking: (label) => `Unpacking ${label}`,
     present: (label) => `${label}: already there`,
@@ -148,7 +203,14 @@ export const TEXTS = {
     licenses: 'Chaque téléchargement a sa propre licence, indiquée ci-dessus ; vérifie-la avant de l\'utiliser ou de le partager.',
     ask: 'Continuer ? [O/n] ',
     stopped: 'Rien n\'a été fait.',
-    step: (text) => `→ ${text}`,
+    steps: {
+      stop: 'Arrêt de la Dictée et de la Régie',
+      deps: 'Dictée : dépendances',
+      download: 'Dictée : téléchargements',
+      build: 'Régie : compilation du régulateur',
+      mods: 'Chargement des mods dans Claude',
+      start: 'Relance de la Dictée',
+    },
     downloading: (label) => `Téléchargement : ${label}`,
     unpacking: (label) => `Décompression : ${label}`,
     present: (label) => `${label} : déjà là`,

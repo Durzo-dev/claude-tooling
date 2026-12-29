@@ -2,7 +2,8 @@
 // how the Claude settings change, since the setup writes the user's own file.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DOWNLOADS, downloadsToMake, isYes, languageOf, MODS, modsFor, nextSettings, parseArgs, size, TEXTS } from '../tools/setup-lib.mjs';
+import { DOWNLOADS, downloadsToMake, installText, isYes, languageOf, MODS, modsFor, nextSettings, parseArgs, runningTools, sessionsOf, size, stepLine, stepsFor, TEXTS } from '../tools/setup-lib.mjs';
+import { parseChoice, parseStep } from '../mods/update/hooks/update.ts';
 
 const ROOT = 'C:\\Tools\\claude-tooling';
 const ALL = modsFor({ light: false });
@@ -16,7 +17,7 @@ test('options: the known ones, an unknown one refused, --remove with --light ref
 });
 
 test('--light loads only the mods that need nothing on the PC, and downloads nothing', () => {
-  assert.deepEqual(modsFor({ light: true }).map((mod) => mod.name), ['agents', 'highlights']);
+  assert.deepEqual(modsFor({ light: true }).map((mod) => mod.name), ['agents', 'highlights', 'update']);
   assert.equal(ALL.length, MODS.length);
   assert.deepEqual(downloadsToMake({ light: true }, () => false), []);
 });
@@ -87,6 +88,43 @@ test('texts: the same keys in English and French, the language from the system',
   assert.equal(languageOf('en-US'), 'en');
   assert.equal(languageOf('frisian'), 'en');
   assert.equal(languageOf(undefined), 'en');
+});
+
+test('the steps of an install, printed in the form the update mod reads', () => {
+  const full = stepsFor({ light: false }, DOWNLOADS, true);
+  assert.deepEqual(full, ['stop', 'deps', 'download', 'build', 'mods', 'start']);
+  assert.deepEqual(stepsFor({ light: false }, [], true), ['stop', 'deps', 'build', 'mods', 'start']);
+  assert.deepEqual(stepsFor({ light: false }, [], false), ['stop', 'deps', 'build', 'mods']);
+  assert.deepEqual(stepsFor({ light: true }, [], false), ['mods']);
+  for (const language of ['en', 'fr']) {
+    assert.deepEqual(Object.keys(TEXTS[language].steps).sort(), [...full].sort());
+    for (const [index, id] of full.entries()) {
+      const label = TEXTS[language].steps[id];
+      assert.deepEqual(parseStep(stepLine(index + 1, full.length, label)), { n: index + 1, total: full.length, text: label });
+    }
+  }
+});
+
+test('closed before an install: what runs from the Dictée folder and the regulator, never its guard nor another clone', () => {
+  const electron = `${ROOT}\\dictee\\node_modules\\electron\\dist\\electron.exe`;
+  const regie = `${ROOT}\\regie\\regulator\\bin\\regie.exe`;
+  const running = runningTools(ROOT, [
+    { pid: 1, path: electron.toUpperCase() },
+    { pid: 2, path: `${ROOT}\\dictee\\engines\\llama\\llama-server.exe` },
+    { pid: 3, path: regie, commandLine: `"${regie}" run --home "x" --linger 30` },
+    { pid: 4, path: regie, commandLine: `"${regie}" guard 3` },
+    { pid: 5, path: 'D:\\other\\dictee\\node_modules\\electron\\dist\\electron.exe' },
+    { pid: 6, path: `${ROOT}\\dictee-copy\\a.exe` },
+  ]);
+
+  assert.deepEqual(running, { dictee: [1, 2], isDicteeRunning: true, regie: [3] });
+  assert.equal(runningTools(ROOT, [{ pid: 2, path: `${ROOT}\\dictee\\engines\\llama\\llama-server.exe` }]).isDicteeRunning, false);
+  assert.deepEqual(sessionsOf([['a-1.json', '{"pid":12,"score":5,"born":1}'], ['x.tmp', '{"pid":1,"score":1}'], ['b.json', 'no']]), [{ id: 'a-1', pid: 12, score: 5 }]);
+});
+
+test('what the setup keeps of the install is what the update mod reads', () => {
+  assert.deepEqual(parseChoice(installText({ light: true, noAutostart: true }, 'v1.2.0')), { light: true, autostart: false, version: 'v1.2.0' });
+  assert.deepEqual(parseChoice(installText({ light: false, noAutostart: false }, null)), { light: false, autostart: true, version: null });
 });
 
 test('the confirmation: Enter, y, yes, o, oui say yes; anything else says no', () => {
