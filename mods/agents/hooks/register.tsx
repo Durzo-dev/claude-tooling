@@ -40,6 +40,9 @@ const TEXT_BAR_CELLS = 8
 /** The rules above and under the lines: their height, in rows (about one pixel and a half), and the room around them. */
 export const RULE_ROWS = 0.08
 export const RULE_GAP = 0.3
+/** The rule between two lines: thinner than the band's (about one pixel), with this room around it. */
+export const LINE_RULE_ROWS = 0.04
+export const LINE_RULE_GAP = 0.15
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
@@ -409,11 +412,12 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={RULE_GAP}>
         {rule('rule-top')}
-        <Box key="lines" flexDirection="column">
-        {rows.map(({ line, row, eta }, index) => {
+        <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
+        {rows.flatMap(({ line, row, eta }, index) => {
           const slides = fit.slides[index]!
+          const between = index === 0 ? [] : [<Box key={`rule-${line.id}`} height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />]
 
-          return (
+          return [...between, (
             <Box key={line.id} flexDirection="row" alignItems="center" gap={GAP_CELLS}>
               <Box width={fit.icon} flexShrink={0}>
                 <Text color={COLORS[line.state]}>{row.icon}</Text>
@@ -457,7 +461,7 @@ export const register: Register = on => {
                 </Box>
               )}
             </Box>
-          )
+          )]
         })}
         {shown.more > 0 ? <Text dimColor>{moreText(shown.more, run.t)}</Text> : null}
         </Box>

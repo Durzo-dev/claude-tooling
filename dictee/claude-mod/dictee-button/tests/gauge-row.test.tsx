@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import before from './fixtures/row-before-gauge'
-import { GAUGE_BORDER, GAUGE_BORDER_WARNING, GAUGE_FILL, GAUGE_FILL_WARNING } from '../hooks/register'
+import { GAUGE_BORDER, GAUGE_BORDER_WARNING, GAUGE_FILL, GAUGE_FILL_WARNING, ROW_MARGIN_Y } from '../hooks/register'
 import { CELL_PX } from '../hooks/layout'
 import { MARQUEE_HEIGHT } from '../hooks/marquee'
 
@@ -109,7 +109,11 @@ for (const surface of ['desktop', 'terminal'] as const) {
       const expected = (before as Record<string, unknown>)[`${surface}/${name}`]
 
       // Since, the Régie's detail left the row for the dial's tooltip: the rest is the row of before.
-      expect(withoutDialTitle(withoutHandles(tree))).toEqual(withoutDialTitle(withoutRegieDetail(withoutHandles(expected))))
+      // And the desktop row now takes back part of the app's room around it (a negative margin, the terminal has none).
+      const drawn = withoutHandles(tree) as Tree
+      expect(propsOf(drawn).marginY).toBe(surface === 'desktop' ? ROW_MARGIN_Y : undefined)
+      const { marginY: _margin, ...rootProps } = propsOf(drawn)
+      expect(withoutDialTitle({ ...drawn, props: rootProps })).toEqual(withoutDialTitle(withoutRegieDetail(withoutHandles(expected))))
     })
   }
 }

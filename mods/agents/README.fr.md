@@ -142,6 +142,8 @@ claude plugin test mods/agents
 - La ligne de l'application entre deux rangées du bandeau est pâle (46 sur un fond de 37, sur 255) : le bandeau
   dessine ses propres traits au-dessus et en dessous de ses lignes, dans la couleur de remplissage des jauges
   (`RULE_ROWS` de haut, `RULE_GAP` autour).
+  Entre deux lignes, un trait plus fin de la même couleur (`LINE_RULE_ROWS`), aucun avant la première ni après la
+  dernière.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
 - L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
   retard au plus.

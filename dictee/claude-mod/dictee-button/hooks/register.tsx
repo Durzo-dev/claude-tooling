@@ -130,6 +130,12 @@ export function dialSvg(used: number, color: string, isDimmed: boolean, title?: 
 }
 
 /** What the row writes between − and +: the score as a share ("70%"), or "P7" from a Régie mod that gives none. */
+/**
+ * The row's vertical margin, in rows: negative, it takes back part of the room the app leaves above and under each row
+ * of the band (measured: 18 px of a screenshot each side), which made the row tall.
+ */
+export const ROW_MARGIN_Y = -0.25
+
 export function scoreText(meter: NonNullable<Meter>): string {
   return meter.target ?? `P${meter.score}`
 }
@@ -500,7 +506,7 @@ export const register: Register = on => {
     }
 
     return (
-      <Box flexDirection="row" alignItems="center">
+      <Box flexDirection="row" alignItems="center" {...(e.surface === 'terminal' ? {} : { marginY: ROW_MARGIN_Y })}>
         <Box key="dictate-frame" position="relative" flexDirection="row" alignItems="center">
           <Button
             key="dictate"

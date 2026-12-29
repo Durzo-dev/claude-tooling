@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { READ_EVERY_MS, REPORT_TOOL_NAME, RULE_GAP, textBar, textLine } from '../hooks/register'
+import { LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -492,4 +492,26 @@ test('a rule above and under the lines, in the gauges\' fill colour: the app\'s 
   expect(kids[1]?.props?.key).toBe('lines')
   expect(kids.at(-1)?.props).toMatchObject({ key: 'rule-bottom', backgroundColor: 'promptBorder' })
   expect(Number(kids[0]?.props?.height)).toBeLessThan(0.2)
+})
+
+test('between two lines, a thinner rule; none before the first line nor after the last', async ($, on) => {
+  const { state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: 'Un' }), agent('b', { description: 'Deux' }), agent('c', { description: 'Trois' })]
+  await spawn($)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]
+  await ui.unmount()
+
+  const lines = boxes.find(box => box.props?.key === 'lines')
+  const kids = (lines?.children ?? []).filter(child => typeof child === 'object')
+  const rules = kids.filter(child => String(child.props?.key).startsWith('rule-'))
+  // Three lines, two rules, each between two lines.
+  expect(kids).toHaveLength(5)
+  expect(rules).toHaveLength(2)
+  expect(String(kids[0]?.props?.key).startsWith('rule-')).toBe(false)
+  expect(String(kids.at(-1)?.props?.key).startsWith('rule-')).toBe(false)
+  expect(rules.every(rule => rule.props?.height === LINE_RULE_ROWS && rule.props?.backgroundColor === 'promptBorder')).toBe(true)
+  expect(LINE_RULE_ROWS).toBeLessThan(RULE_ROWS)
 })

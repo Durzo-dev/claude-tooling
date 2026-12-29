@@ -129,6 +129,7 @@ claude plugin test mods/agents
   it, the full path or command, up to `MAX_TITLE`), apart from the texts cut for the line (a target of 32 characters).
 - The app's own line between two rows of the band is faint (46 on a ground of 37, out of 255): the band draws its own
   rules above and under its lines, in the gauges' fill colour (`RULE_ROWS` high, `RULE_GAP` around them).
+  Between two lines, a thinner rule of the same colour (`LINE_RULE_ROWS`), none before the first or after the last.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
 - A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.
