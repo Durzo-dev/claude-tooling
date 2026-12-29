@@ -490,8 +490,9 @@ test('a rounded border around the lines, to the panel\'s edges, floating over a 
   await ui.unmount()
 
   // The border: rounded, in the gauges' border colour, from one edge of the panel to the other; inside, the lines keep
-  // their place (in line with the rows below).
-  expect(floating?.props).toMatchObject({ position: 'absolute', top: -BAND_LIFT, left: -RULE_BLEED, width: 100 + 2 * RULE_BLEED, borderStyle: 'round', borderColor: 'promptBorder', paddingY: RULE_GAP })
+  // their place (in line with the rows below). No width of its own: it spans its left and right.
+  expect(floating?.props?.width).toBeUndefined()
+  expect(floating?.props).toMatchObject({ position: 'absolute', top: -BAND_LIFT, left: -RULE_BLEED, right: -RULE_BLEED, borderStyle: 'round', borderColor: 'promptBorder', paddingY: RULE_GAP })
   expect(Math.abs(Number(floating?.props?.paddingX) - (RULE_BLEED - BORDER_CELLS))).toBeLessThan(1e-9)
   expect((floating?.children ?? []).filter(child => typeof child === 'object').map(child => child.props?.key)).toEqual(['lines'])
   // The row keeps a Box shorter than the lines by the app's room above and under it.

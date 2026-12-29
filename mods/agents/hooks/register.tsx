@@ -50,8 +50,10 @@ export const RULE_GAP = 0.35
  * lines over it, floating, lifted by BAND_LIFT rows: they cover that room. Rows here are those of the rules' height
  * (0.08 of a row is 2 px of a screenshot: 25 px a row); to set on screenshots.
  */
-export const BAND_LIFT = 0.72
-export const BAND_DROP = 0.68
+// Set on screenshots: lifted by 0.72 the border's top went past the panel's (cut off), and 0.68 under left 6 px
+// above the app's line under the band.
+export const BAND_LIFT = 0.6
+export const BAND_DROP = 0.92
 /** A line's height, in rows, for the height of the floating lines: measured, 35 px of a screenshot from one rule
  * between two lines to the next, with 0.74 rows of rule and room (1 row was counted, and 35 px stayed under). */
 export const LINE_ROWS = 0.66
@@ -436,7 +438,8 @@ export const register: Register = on => {
     // faint to set the agents apart (measured: 46 on a ground of 37, out of 255).
 
     // The row keeps a Box shorter than the lines by the app's room above and under it; the lines float over it,
-    // lifted into that room. A floating Box takes no width of its own: it is given the body's.
+    // lifted into that room. A floating Box takes no width of its own: it spans its left and right (a width worked out
+    // in cells fell 6 px short of the panel's right edge).
     const lineCount = rows.length + (shown.more > 0 ? 1 : 0)
 
     return (
@@ -446,7 +449,7 @@ export const register: Register = on => {
         position="absolute"
         top={-BAND_LIFT}
         left={-RULE_BLEED}
-        width={e.props.bodyColumns + 2 * RULE_BLEED}
+        right={-RULE_BLEED}
         flexDirection="column"
         borderStyle="round"
         borderColor="promptBorder"
