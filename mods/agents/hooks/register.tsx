@@ -37,8 +37,12 @@ const COLORS = { running: 'claude', done: 'success', failed: 'error', stopped: '
 
 // The bar of the context fill: whole characters on the terminal, a coloured box on the screens (fit.ts BAR_CELLS).
 const TEXT_BAR_CELLS = 8
-/** The rules above and under the lines: their height, in rows (about one pixel and a half), and the room around them. */
+/**
+ * A rounded border around the lines, in the gauges' border colour, to the panel's edges: its height in rows (counted
+ * for the floating lines' height), its width in cells, and the room between it and the lines, in rows.
+ */
 export const RULE_ROWS = 0.08
+export const BORDER_CELLS = 2 / CELL_PX
 export const RULE_GAP = 0.35
 /**
  * The room the app leaves above and under the band's row (18 and 17 px of a screenshot), which no vertical margin
@@ -48,8 +52,9 @@ export const RULE_GAP = 0.35
  */
 export const BAND_LIFT = 0.72
 export const BAND_DROP = 0.68
-/** A line's height, in rows, for the height of the floating lines (to set on screenshots). */
-export const LINE_ROWS = 1
+/** A line's height, in rows, for the height of the floating lines: measured, 35 px of a screenshot from one rule
+ * between two lines to the next, with 0.74 rows of rule and room (1 row was counted, and 35 px stayed under). */
+export const LINE_ROWS = 0.66
 
 /** The height of the lines drawn floating, in rows: the rules, the lines, the rules between them and their room. */
 export function bandRows(lineCount: number): number {
@@ -58,8 +63,8 @@ export function bandRows(lineCount: number): number {
   return 2 * RULE_ROWS + 2 * RULE_GAP + lines * LINE_ROWS + (lines - 1) * (LINE_RULE_ROWS + 2 * LINE_RULE_GAP)
 }
 /**
- * How far the top and bottom rules reach past the band's body on each side, in cells: to the panel's edges (the app
- * keeps 15 px of a screenshot, 1.6 cells, between them and the body).
+ * How far the border reaches past the band's body on each side, in cells: to the panel's edges (the app keeps 15 px
+ * of a screenshot, 1.6 cells, between them and the body). Inside, the lines keep their place, in line with the rows below.
  */
 export const RULE_BLEED = 1.6
 /** The rule between two lines: thinner than the band's (about one pixel), with this room around it. */
@@ -427,9 +432,8 @@ export const register: Register = on => {
     })
     const fit = fitBand(e.props.bodyColumns, rows.map(({ row }) => row))
 
-    // A rule above and under the lines, in the colour of the gauges' fill: the app's own line between two rows of the
-    // band is too faint to set the agents apart (measured: 46 on a ground of 37, out of 255).
-    const rule = (key: string) => <Box key={key} height={RULE_ROWS} marginX={-RULE_BLEED} backgroundColor="promptBorder" flexShrink={0} />
+    // A rounded border around the lines, to the panel's edges: the app's own line between two rows of the band is too
+    // faint to set the agents apart (measured: 46 on a ground of 37, out of 255).
 
     // The row keeps a Box shorter than the lines by the app's room above and under it; the lines float over it,
     // lifted into that room. A floating Box takes no width of its own: it is given the body's.
@@ -437,8 +441,18 @@ export const register: Register = on => {
 
     return (
       <Box key="frame" position="relative" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP)} flexShrink={0}>
-      <Box key="floating" position="absolute" top={-BAND_LIFT} left={0} width={e.props.bodyColumns} flexDirection="column" gap={RULE_GAP}>
-        {rule('rule-top')}
+      <Box
+        key="floating"
+        position="absolute"
+        top={-BAND_LIFT}
+        left={-RULE_BLEED}
+        width={e.props.bodyColumns + 2 * RULE_BLEED}
+        flexDirection="column"
+        borderStyle="round"
+        borderColor="promptBorder"
+        paddingX={RULE_BLEED - BORDER_CELLS}
+        paddingY={RULE_GAP}
+      >
         <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
         {rows.flatMap(({ line, row, eta }, index) => {
           const slides = fit.slides[index]!
@@ -492,7 +506,6 @@ export const register: Register = on => {
         })}
         {shown.more > 0 ? <Text dimColor>{moreText(shown.more, run.t)}</Text> : null}
         </Box>
-        {rule('rule-bottom')}
       </Box>
       </Box>
     )

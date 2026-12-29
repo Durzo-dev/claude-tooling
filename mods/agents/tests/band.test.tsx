@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { BAND_DROP, BAND_LIFT, bandRows, LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -477,31 +477,28 @@ test('a sliding action carries its whole text as a tooltip, not the text cut for
   expect(String(action?.props?.source)).toContain('echo the end of a long command</title>')
 })
 
-test('a rule above and under the lines, in the gauges\' fill colour: the app\'s own line is too faint', async ($, on) => {
+test('a rounded border around the lines, to the panel\'s edges, floating over a shorter row and lifted into the app\'s room', async ($, on) => {
   const { state } = world(on)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   state.agents = [agent('a', { description: 'Court' })]
   await spawn($)
-  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop', props: { ...ROW.props, bodyColumns: 100 } } as never)
   const all = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]
-  const ruled = all.find(box => box.children?.some(child => child?.props?.key === 'rule-top'))
+  const floating = all.find(box => box.props?.key === 'floating')
   const frame = all.find(box => box.props?.key === 'frame')
   await ui.unmount()
 
-  const kids = (ruled?.children ?? []).filter(child => typeof child === 'object')
-  expect(ruled?.props?.gap).toBe(RULE_GAP)
-  // The lines float, lifted into the app's room above the row, over a Box that much shorter than they are.
-  expect(ruled?.props).toMatchObject({ key: 'floating', position: 'absolute', top: -BAND_LIFT, left: 0 })
-  expect(Math.abs(Number(frame?.props?.height) - (bandRows(1) - BAND_LIFT - BAND_DROP))).toBeLessThan(1e-9)
+  // The border: rounded, in the gauges' border colour, from one edge of the panel to the other; inside, the lines keep
+  // their place (in line with the rows below).
+  expect(floating?.props).toMatchObject({ position: 'absolute', top: -BAND_LIFT, left: -RULE_BLEED, width: 100 + 2 * RULE_BLEED, borderStyle: 'round', borderColor: 'promptBorder', paddingY: RULE_GAP })
+  expect(Math.abs(Number(floating?.props?.paddingX) - (RULE_BLEED - BORDER_CELLS))).toBeLessThan(1e-9)
+  expect((floating?.children ?? []).filter(child => typeof child === 'object').map(child => child.props?.key)).toEqual(['lines'])
+  // The row keeps a Box shorter than the lines by the app's room above and under it.
   expect(frame?.props?.position).toBe('relative')
-  expect(kids[0]?.props).toMatchObject({ key: 'rule-top', backgroundColor: 'promptBorder' })
-  expect(kids[1]?.props?.key).toBe('lines')
-  expect(kids.at(-1)?.props).toMatchObject({ key: 'rule-bottom', backgroundColor: 'promptBorder' })
-  // Both reach past the band's body, to the panel's edges.
-  expect(kids[0]?.props?.marginX).toBe(-RULE_BLEED)
-  expect(kids.at(-1)?.props?.marginX).toBe(-RULE_BLEED)
-  expect(Number(kids[0]?.props?.height)).toBeLessThan(0.2)
+  expect(Math.abs(Number(frame?.props?.height) - (bandRows(1) - BAND_LIFT - BAND_DROP))).toBeLessThan(1e-9)
+  // No rule of its own any more above or under the lines.
+  expect(all.some(box => box.props?.key === 'rule-top' || box.props?.key === 'rule-bottom')).toBe(false)
 })
 
 test('between two lines, a thinner rule; none before the first line nor after the last', async ($, on) => {

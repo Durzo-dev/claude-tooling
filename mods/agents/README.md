@@ -127,12 +127,13 @@ claude plugin test mods/agents
   its own way (1.7 cells where 1.1 was counted), and the line overflowed on the right, the tokens cut at the edge.
 - A tooltip shows the whole text: each line keeps `titles` (the task, and the action with its target as the call gave
   it, the full path or command, up to `MAX_TITLE`), apart from the texts cut for the line (a target of 32 characters).
-- The app's own line between two rows of the band is faint (46 on a ground of 37, out of 255): the band draws its own
-  rules above and under its lines, in the gauges' fill colour (`RULE_ROWS` high, `RULE_GAP` around them). The app leaves about 18 px above and under the band's row, which no vertical margin takes
-  back: the row keeps a Box shorter than the lines by `BAND_LIFT` and `BAND_DROP` rows (`bandRows`), and the lines
-  float over it, lifted by `BAND_LIFT`, covering that room.
-  Between two lines, a thinner rule of the same colour (`LINE_RULE_ROWS`), none before the first or after the last.
-  The top and bottom rules reach the panel's edges (`RULE_BLEED`, a negative side margin), past the band's body.
+- The app's own line between two rows of the band is faint (46 on a ground of 37, out of 255): the band draws a
+  rounded border around its lines, in the gauges' border colour, from one edge of the panel to the other (`RULE_BLEED`
+  past the body on each side; inside, the lines keep their place, in line with the rows below), `RULE_GAP` from them.
+  The app leaves about 18 px above and under the band's row, which no vertical margin takes back: the row keeps a Box
+  shorter than the lines by `BAND_LIFT` and `BAND_DROP` rows (`bandRows`, a line counted `LINE_ROWS`, measured), and
+  the lines float over it, lifted by `BAND_LIFT`, covering that room. Between two lines, a thinner rule of the same
+  colour (`LINE_RULE_ROWS`). The border's corners are the app's own: it cannot be given the panel's radius.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
 - A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.

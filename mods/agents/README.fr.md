@@ -140,13 +140,14 @@ claude plugin test mods/agents
   l'appel l'a donnée, le chemin ou la commande complets, jusqu'à `MAX_TITLE`), à part des textes coupés pour la ligne
   (une cible de 32 caractères).
 - La ligne de l'application entre deux rangées du bandeau est pâle (46 sur un fond de 37, sur 255) : le bandeau
-  dessine ses propres traits au-dessus et en dessous de ses lignes, dans la couleur de remplissage des jauges
-  (`RULE_ROWS` de haut, `RULE_GAP` autour). L'application laisse environ 18 px au-dessus et en dessous de la rangée du bandeau,
-  qu'aucune marge verticale ne reprend : la rangée garde une boîte plus courte que les lignes de `BAND_LIFT` et
-  `BAND_DROP` rangs (`bandRows`), et les lignes flottent par-dessus, remontées de `BAND_LIFT`, sur cette place.
-  Entre deux lignes, un trait plus fin de la même couleur (`LINE_RULE_ROWS`), aucun avant la première ni après la
-  dernière. Les traits du haut et du bas vont jusqu'aux bords du panneau (`RULE_BLEED`, une marge latérale
-  négative), au-delà du corps du bandeau.
+  dessine une bordure arrondie autour de ses lignes, dans la couleur de bordure des jauges, d'un bord du panneau à
+  l'autre (`RULE_BLEED` au-delà du corps de chaque côté ; dedans, les lignes gardent leur place, alignées sur les
+  rangées du dessous), à `RULE_GAP` d'elles. L'application laisse environ 18 px au-dessus et en dessous de la rangée
+  du bandeau, qu'aucune marge verticale ne reprend : la rangée garde une boîte plus courte que les lignes de
+  `BAND_LIFT` et `BAND_DROP` rangs (`bandRows`, une ligne comptée `LINE_ROWS`, mesurée), et les lignes flottent
+  par-dessus, remontées de `BAND_LIFT`, sur cette place. Entre deux lignes, un trait plus fin de la même couleur
+  (`LINE_RULE_ROWS`). Les coins de la bordure sont ceux de l'application : on ne peut pas lui donner le rayon du
+  panneau.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
 - L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
   retard au plus.
