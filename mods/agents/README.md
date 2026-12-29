@@ -139,7 +139,8 @@ claude plugin test mods/agents
   pointer is on the agents (a hover group of the surface's, `MORE_SCOPE`; no hook runs, so the mod cannot
   know when the pointer leaves, and cannot keep them open on a click). A Box of the lines' height, hidden in the same group, is revealed with
   them, so that the row grows and the rows under it move down; the count lights while it lights the group. The
-  border's corners are the app's own: it cannot be given the panel's radius.
+  border's corners are the app's own (no radius can be given). Its bottom is square: the border is in a Box that cuts
+  what passes its foot, its rounded bottom passes it by `CORNER_ROWS`, and a rule closes it.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
 - A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.

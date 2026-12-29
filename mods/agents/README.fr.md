@@ -153,8 +153,9 @@ claude plugin test mods/agents
   `MORE_SCOPE` ; aucun hook ne tourne, le mod ne peut donc pas savoir quand le pointeur s'en va, ni les garder
   ouvertes sur un clic). Une boîte de la hauteur des lignes, cachée dans le même groupe, est révélée avec elles,
   pour que la rangée grandisse et que les rangées du dessous descendent ; le compte s'éclaire quand il allume le groupe. Les
-  coins de la bordure sont ceux de l'application : on ne peut pas lui donner le rayon du
-  panneau.
+  coins de la bordure sont ceux de l'application (aucun rayon ne se donne). Son bas est carré : la
+  bordure est dans une boîte qui coupe ce qui dépasse son pied, son bas arrondi le dépasse de `CORNER_ROWS`, et un
+  trait la ferme.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
 - L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
   retard au plus.
