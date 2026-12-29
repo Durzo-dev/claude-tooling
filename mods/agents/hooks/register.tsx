@@ -39,10 +39,15 @@ const COLORS = { running: 'claude', done: 'success', failed: 'error', stopped: '
 const TEXT_BAR_CELLS = 8
 /** The rules above and under the lines: their height, in rows (about one pixel and a half), and the room around them. */
 export const RULE_ROWS = 0.08
-export const RULE_GAP = 0.3
+export const RULE_GAP = 0.35
+/**
+ * How far the top and bottom rules reach past the band's body on each side, in cells: to the panel's edges (the app
+ * keeps 15 px of a screenshot, 1.6 cells, between them and the body).
+ */
+export const RULE_BLEED = 1.6
 /** The rule between two lines: thinner than the band's (about one pixel), with this room around it. */
 export const LINE_RULE_ROWS = 0.04
-export const LINE_RULE_GAP = 0.15
+export const LINE_RULE_GAP = 0.35
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
@@ -407,7 +412,7 @@ export const register: Register = on => {
 
     // A rule above and under the lines, in the colour of the gauges' fill: the app's own line between two rows of the
     // band is too faint to set the agents apart (measured: 46 on a ground of 37, out of 255).
-    const rule = (key: string) => <Box key={key} height={RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />
+    const rule = (key: string) => <Box key={key} height={RULE_ROWS} marginX={-RULE_BLEED} backgroundColor="promptBorder" flexShrink={0} />
 
     return (
       <Box flexDirection="column" gap={RULE_GAP}>

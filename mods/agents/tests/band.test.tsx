@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -491,6 +491,9 @@ test('a rule above and under the lines, in the gauges\' fill colour: the app\'s 
   expect(kids[0]?.props).toMatchObject({ key: 'rule-top', backgroundColor: 'promptBorder' })
   expect(kids[1]?.props?.key).toBe('lines')
   expect(kids.at(-1)?.props).toMatchObject({ key: 'rule-bottom', backgroundColor: 'promptBorder' })
+  // Both reach past the band's body, to the panel's edges.
+  expect(kids[0]?.props?.marginX).toBe(-RULE_BLEED)
+  expect(kids.at(-1)?.props?.marginX).toBe(-RULE_BLEED)
   expect(Number(kids[0]?.props?.height)).toBeLessThan(0.2)
 })
 

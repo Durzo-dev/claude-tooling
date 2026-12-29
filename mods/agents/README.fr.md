@@ -143,7 +143,8 @@ claude plugin test mods/agents
   dessine ses propres traits au-dessus et en dessous de ses lignes, dans la couleur de remplissage des jauges
   (`RULE_ROWS` de haut, `RULE_GAP` autour).
   Entre deux lignes, un trait plus fin de la même couleur (`LINE_RULE_ROWS`), aucun avant la première ni après la
-  dernière.
+  dernière. Les traits du haut et du bas vont jusqu'aux bords du panneau (`RULE_BLEED`, une marge latérale
+  négative), au-delà du corps du bandeau.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
 - L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
   retard au plus.
