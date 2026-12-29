@@ -44,8 +44,8 @@ test('every key exists in both languages, with the same placeholders, none empty
   }
 });
 
-// Texts that are not words: the same in every language.
-const NEUTRAL = new Set([]);
+// Texts that are not words: the same in every language (the 12-hour clock reads the same in both).
+const NEUTRAL = new Set(['time.12']);
 
 test('the two languages really differ where words are shown', () => {
   const same = Object.keys(locales.en).filter((key) => !NEUTRAL.has(key) && locales.en[key] === locales.fr[key]);
@@ -54,7 +54,7 @@ test('the two languages really differ where words are shown', () => {
 });
 
 test('every key the code asks for exists, and every key is asked for', () => {
-  const code = codeFiles.filter((name) => name !== 'i18n.ts').map((name) => readFileSync(join(HOOKS, name), 'utf8')).join('\n');
+  const code = codeFiles.filter((name) => name !== 'i18n.ts' && name !== MODEL_TEXTS).map((name) => readFileSync(join(HOOKS, name), 'utf8')).join('\n');
   const asked = new Set([...code.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]));
 
   assert.ok(asked.size >= 3);
@@ -62,8 +62,12 @@ test('every key the code asks for exists, and every key is asked for', () => {
   assert.deepEqual(Object.keys(locales.en).filter((key) => !asked.has(key)), []);
 });
 
+// model-texts.ts holds what the model reads and the person never sees (the report tool's description, the line
+// added to a subagent's task, the reasons a report is refused): English on purpose, outside the locales.
+const MODEL_TEXTS = 'model-texts.ts';
+
 test('no visible text is written in the code of the mod', () => {
-  for (const name of codeFiles.filter((file) => file !== 'i18n.ts')) {
+  for (const name of codeFiles.filter((file) => file !== 'i18n.ts' && file !== MODEL_TEXTS)) {
     assert.deepEqual(visibleLiterals(readFileSync(join(HOOKS, name), 'utf8')), [], name);
   }
 });

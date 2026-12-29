@@ -2,7 +2,7 @@
 // of the band out. Nothing here reads the engine, so every rule is tested alone.
 import type { AgentInfo } from 'claude-code'
 
-import type { Action, AgentState, Banner, Line } from '../types'
+import type { Action, AgentState, Banner, Eta, Line } from '../types'
 
 /** What the band needs of an agent: a subset of what `$.agent.list()` gives. */
 export type AgentLike = Pick<AgentInfo, 'id' | 'description' | 'status' | 'taskStatus' | 'label' | 'startTime' | 'tokenCount'> &
@@ -12,8 +12,11 @@ export type AgentLike = Pick<AgentInfo, 'id' | 'description' | 'status' | 'taskS
 export const LINGER_MS = 60_000
 /** Lines of agents the band shows at most; the others are counted in one line. */
 export const MAX_LINES = 4
-/** Longest task description and last action, in characters. */
-export const MAX_TEXT = 40
+/**
+ * Longest task description and last action, in characters: they slide by when longer than their room
+ * (fit.ts), so this only bounds what one sliding picture holds.
+ */
+export const MAX_TEXT = 160
 
 /** True while the agent has work in hand or waits on something. */
 export function isActive(agent: Pick<AgentLike, 'status' | 'taskStatus'>): boolean {
@@ -128,6 +131,8 @@ export function buildBanner(
   actions: Readonly<Record<string, Action>>,
   seen: Readonly<Record<string, number | null>>,
   now: number,
+  /** When each shown agent will be done (progress.ts): none by default. */
+  etaOf: (agent: AgentLike, endedAt: number | null) => Eta = () => ({ kind: 'none' }),
 ): Banner {
   const ended = (agent: AgentLike): number => seen[agent.id] ?? now
   const shown = agents.filter(agent => isActive(agent) || now - ended(agent) < LINGER_MS)
@@ -150,6 +155,7 @@ export function buildBanner(
       seconds: Math.max(0, Math.round(((isActive(agent) ? now : ended(agent)) - agent.startTime) / 1000)),
       percent: contextPercent(agent.tokenCount, agent.contextWindowSize),
       tokens: agent.tokenCount,
+      eta: etaOf(agent, isActive(agent) ? null : ended(agent)),
     }
   })
 

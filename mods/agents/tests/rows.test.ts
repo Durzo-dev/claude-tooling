@@ -9,6 +9,7 @@ import {
   shortModel,
   trackEnds,
   truncate,
+  MAX_TEXT,
 } from '../hooks/rows'
 import type { AgentLike } from '../hooks/rows'
 
@@ -91,13 +92,13 @@ test('a waiting agent still counts as running', () => {
   expect(buildBanner([agent('w', { status: 'waiting' })], {}, {}, NOW).lines[0]?.state).toBe('running')
 })
 
-test('the task and the summary are cut to one short line', () => {
+test('the task and the summary are one line, bounded at MAX_TEXT (what slides by holds no more)', () => {
   const long = 'x'.repeat(200)
   const [line] = buildBanner([agent('a', { description: long, label: `first line\n\n  second   ${long}` })], {}, {}, NOW).lines
 
-  expect(line?.description.length).toBe(40)
+  expect(line?.description.length).toBe(MAX_TEXT)
   expect(line?.description.endsWith('…')).toBe(true)
-  expect(line?.action?.length).toBeLessThanOrEqual(40)
+  expect(line?.action?.length).toBeLessThanOrEqual(MAX_TEXT)
   expect(line?.action).not.toMatch(/\n/)
   expect(truncate('a\nb   c')).toBe('a b c')
   expect(truncate('short')).toBe('short')

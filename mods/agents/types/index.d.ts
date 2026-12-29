@@ -21,7 +21,18 @@ export type Line = {
   percent: number | null
   /** Tokens in use. */
   tokens: number
+  /** When it will be done, from its reports (none yet: kind 'none'). */
+  eta: Eta
 }
+
+/** One report of an agent's progress, as its tool call gave it (`at`: ms since the epoch). */
+export type Report = { at: number; done: number; total: number; estimateMinutes?: number }
+
+/** What the band says of an agent's end. */
+export type Eta =
+  | { kind: 'none' }
+  | { kind: 'running'; endAt: number; remainingMs: number; done: number | null; total: number | null }
+  | { kind: 'ended'; endAt: number }
 
 /** What the band shows: the lines, and how many agents are left out below them. */
 export type Banner = { lines: Line[]; more: number }
@@ -35,6 +46,10 @@ declare module 'claude-code' {
       actions: Record<string, Action>
       /** Each agent seen: null while it runs, else when it was seen finished (ms since the epoch). */
       seen: Record<string, number | null>
+      /** Each agent's progress reports, by agent id. */
+      reports: Record<string, Report[]>
+      /** The agents whose end was already learnt from, by agent id. */
+      learnt: Record<string, true>
     }
   }
 }

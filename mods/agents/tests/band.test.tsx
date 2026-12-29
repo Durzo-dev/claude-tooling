@@ -1,7 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { READ_EVERY_MS, textBar, textLine } from '../hooks/register'
+import { READ_EVERY_MS, REPORT_TOOL_NAME, textBar, textLine } from '../hooks/register'
+import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { createTranslator } from '../hooks/i18n'
 import { firstOf } from '../hooks/rows'
 import type { AgentLike } from '../hooks/rows'
@@ -40,14 +41,31 @@ type On = Parameters<Extract<Parameters<typeof test>[1], (...args: never[]) => u
 
 function world(on: On) {
   const clock = mock.clock(on, { now: START })
-  const state = { agents: [] as AgentLike[], reads: 0, language: 'en' }
+  const state = { agents: [] as AgentLike[], reads: 0, language: 'en', store: {} as Record<string, unknown>, tools: [] as string[], prompts: [] as string[] }
+
+  // The store kept across sessions, and the tools the mod declares.
+  on('store.get', (_, e: { key: string }) => ({ value: state.store[e.key] }))
+  on('store.set', (_, e: { key: string; value: unknown }) => {
+    state.store[e.key] = e.value
+
+    return { value: undefined }
+  })
+  on('tool.register', (_, e: { name: string }) => {
+    state.tools.push(e.name)
+
+    return { value: { tool: `mcp__agents__${e.name}` } }
+  })
 
   on('agent.list', () => {
     state.reads += 1
 
     return { value: state.agents as unknown as AgentInfo[] }
   })
-  on('agent.spawn', () => ({ model: 'claude-haiku-4-5', agentId: 'x' }))
+  on('agent.spawn', (_, e: { prompt: string }) => {
+    state.prompts.push(e.prompt)
+
+    return { model: 'claude-haiku-4-5', agentId: 'x' }
+  })
   on('tool.call', () => ({ result: {} }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   // No regie mod here: the language is the Dictée's file, else the system's.
@@ -201,4 +219,87 @@ test('a line of text, in both languages', () => {
   expect(textLine(line, createTranslator('en'))).toBe('↳ ✓ Find files · Haiku · Grep foo · 1m05 · ▰▰▰▰▱▱▱▱ 50% · 850')
   expect(textBar(100)).toBe('▰▰▰▰▰▰▰▰')
   expect(textLine({ ...line, state: 'running', action: null }, createTranslator('fr'))).toContain('démarrage')
+})
+
+const report = ($: { tool: { call: (input: never) => Promise<unknown> } }, input: Record<string, unknown>) =>
+  $.tool.call({ tool: REPORT_TOOL_NAME, agentId: 'a', ...input } as never) as Promise<{ result?: unknown; deny?: string }>
+
+test('a new subagent is asked to report its progress, once; the tool is declared for the session', async ($, on) => {
+  const { state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(state.tools).toContain('report_progress')
+  await spawn($)
+  expect(state.prompts.at(-1)).toBe(`go\n\n${REPORT_INSTRUCTION}`)
+  // A task that already names the tool is left as it is.
+  await $.agent.spawn({ prompt: `do it, ${REPORT_TOOL_NAME}`, tool_use_id: 't2', description: 'd', subagentType: 'Explore', provider: { plugin: 'engine', tier: 'core' }, parentModel: 'm', background: true, fork: false } as never)
+  expect(state.prompts.at(-1)).toBe(`do it, ${REPORT_TOOL_NAME}`)
+})
+
+test('a report gives the end estimate shown over the bar; a bad one is refused with its reason', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a')]
+  await spawn($)
+  expect((await report($, { done: 0, total: 4, estimate_minutes: 20 })).result).toEqual({ noted: true, done: 0, total: 4 })
+  expect((await report($, { done: 9, total: 4 })).deny).toContain('done must')
+  await clock.advance(READ_EVERY_MS)
+
+  let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  let shown = await texts(ui)
+  expect(shown.some(text => /^done ≈ .+ · in \d+ min · step 0\/4$/.test(text))).toBe(true)
+  await ui.unmount()
+
+  // Half done after 5 minutes: the end moves to the pace.
+  await clock.advance(5 * 60_000)
+  await report($, { done: 2, total: 4 })
+  await clock.advance(READ_EVERY_MS)
+  ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  shown = await texts(ui)
+  expect(shown.some(text => text.includes('step 2/4'))).toBe(true)
+  await ui.unmount()
+})
+
+test('the main conversation is not offered the report tool, and cannot use it', async ($, on) => {
+  world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const answer = (await $.tool.call({ tool: REPORT_TOOL_NAME, done: 0, total: 3 } as never)) as { deny?: string }
+  expect(answer.deny).toContain('subagents')
+})
+
+test('an agent that ended after its own estimate leaves what it teaches in the store, once', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a')]
+  await spawn($)
+  await report($, { done: 0, total: 3, estimate_minutes: 40 })
+  await clock.advance(10 * 60_000 - READ_EVERY_MS)
+  state.agents = [agent('a', { status: 'completed', taskStatus: 'completed' })]
+  await clock.advance(READ_EVERY_MS)
+  await clock.advance(READ_EVERY_MS)
+
+  expect(state.store.estimateRatios).toEqual([0.25])
+})
+
+test('a task longer than its room slides by, a short one does not; the bar keeps its 24 cells', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: 'G36 formes de corpulence : régler les six morphologies, leurs transitions et les captures de chacune' })]
+  await spawn($)
+  await clock.advance(READ_EVERY_MS)
+  let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  expect((await ui.findAll({ type: 'Svg' } as never)).length).toBe(1)
+  const bars = (await ui.findAll({ type: 'Box' } as never)) as { props?: { width?: unknown; backgroundColor?: unknown } }[]
+  expect(bars.some(box => box.props?.width === 24 && box.props?.backgroundColor === 'promptBorder')).toBe(true)
+  await ui.unmount()
+
+  state.agents = [agent('a')]
+  await clock.advance(READ_EVERY_MS)
+  ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  expect((await ui.findAll({ type: 'Svg' } as never)).length).toBe(0)
+  await ui.unmount()
 })

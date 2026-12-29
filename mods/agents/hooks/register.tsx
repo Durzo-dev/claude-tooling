@@ -1,10 +1,17 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Banner, Line } from '../types'
+import type { Banner, Line, Report } from '../types'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import type { Language, Translate } from './i18n'
 import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, trackEnds } from './rows'
+import type { AgentLike } from './rows'
+import { estimateEnd, etaText, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
+import { REPORT_ERRORS } from './model-texts'
+import { BAR_CELLS, cellsOf, figuresCells, fitLine } from './fit'
+import type { Room } from './fit'
+import { CELL_PX } from './shared/text-width'
+import { BODY_LINE, DIM_LINE, marqueeSvg } from './shared/marquee'
 
 /** How often the agents are read, while the band has lines: never otherwise. */
 export const READ_EVERY_MS = 2000
@@ -14,13 +21,19 @@ const EMPTY: Banner = { lines: [], more: 0 }
 const banner = atom({ plugin: 'agents', key: 'banner' } as const, EMPTY)
 const actions = atom({ plugin: 'agents', key: 'actions' } as const, {})
 const seen = atom({ plugin: 'agents', key: 'seen' } as const, {})
+const reports = atom({ plugin: 'agents', key: 'reports' } as const, {})
+const learnt = atom({ plugin: 'agents', key: 'learnt' } as const, {})
+
+/** The tool the subagents report their progress with, as the model calls it. */
+export const REPORT_TOOL_NAME = `mcp__agents__${REPORT_TOOL.name}`
+/** Where the ratios learnt from ended agents are kept, across sessions ($.store). */
+const RATIOS_KEY = 'estimateRatios'
 
 const ICONS = { running: '●', done: '✓', failed: '✗', stopped: '■' } as const
 const COLORS = { running: 'claude', done: 'success', failed: 'error', stopped: 'warning' } as const
 
-// The bar of the context fill: whole cells on the terminal, a coloured box on the screens.
-const BAR_CELLS = 8
-const BAR_WIDTH = 80
+// The bar of the context fill: whole characters on the terminal, a coloured box on the screens (fit.ts BAR_CELLS).
+const TEXT_BAR_CELLS = 8
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
@@ -29,9 +42,9 @@ const barColor = (percent: number) => (percent >= ALERT_PERCENT ? 'error' : perc
 
 /** The bar as characters. */
 export function textBar(percent: number): string {
-  const filled = Math.round((percent / 100) * BAR_CELLS)
+  const filled = Math.round((percent / 100) * TEXT_BAR_CELLS)
 
-  return '▰'.repeat(filled) + '▱'.repeat(BAR_CELLS - filled)
+  return '▰'.repeat(filled) + '▱'.repeat(TEXT_BAR_CELLS - filled)
 }
 
 /** One agent as a single line of plain text (the terminal's line). */
@@ -59,6 +72,43 @@ const run = {
   language: 'en' as Language,
   isSystemAsked: false,
   system: null as unknown,
+}
+
+// The ratios learnt from the agents of earlier sessions: real run over the agent's own estimate.
+async function readRatios($: EngineInterface): Promise<number[]> {
+  const kept = await $.store.get(RATIOS_KEY)
+
+  return Array.isArray(kept) ? kept.filter((ratio): ratio is number => typeof ratio === 'number') : []
+}
+
+// An agent that ended after giving its own estimate teaches how far off estimates are: once per agent.
+async function learnFromEnded(
+  $: EngineInterface,
+  agents: readonly AgentLike[],
+  ends: Readonly<Record<string, number | null>>,
+  reported: Readonly<Record<string, readonly Report[]>>,
+  ratios: readonly number[],
+): Promise<void> {
+  const already = await read($, learnt)
+  let next = [...ratios]
+  const done: string[] = []
+
+  for (const agent of agents) {
+    const endedAt = ends[agent.id]
+    const own = ownEstimateMs(reported[agent.id] ?? [])
+
+    if (endedAt === null || endedAt === undefined || already[agent.id] || own === null) {
+      continue
+    }
+
+    next = learnRatio(next, own, endedAt - agent.startTime)
+    done.push(agent.id)
+  }
+
+  if (done.length > 0) {
+    await $.store.set(RATIOS_KEY, next)
+    await update($, learnt, current => ({ ...current, ...Object.fromEntries(done.map(id => [id, true as const])) }))
+  }
 }
 
 // The language the other mods follow: asked at each reading, which only runs while the band has lines.
@@ -109,11 +159,18 @@ async function readAgents($: EngineInterface): Promise<void> {
     const now = await $.clock.now()
     const known = await read($, seen)
     const ends = trackEnds(agents, known, now)
-    const next = buildBanner(agents, await read($, actions), ends, now)
+    const reported = await read($, reports)
+    const ratios = await readRatios($)
+    const ratio = ratioOf(ratios)
+    const etaOf = (agent: AgentLike, endedAt: number | null) =>
+      estimateEnd({ startTime: agent.startTime, now, reports: reported[agent.id] ?? [], isActive: endedAt === null, endedAt, ratio })
+    const next = buildBanner(agents, await read($, actions), ends, now, etaOf)
 
     if (JSON.stringify(ends) !== JSON.stringify(known)) {
       await update($, seen, () => ends)
     }
+
+    await learnFromEnded($, agents, ends, reported, ratios)
 
     await refreshLanguage($)
     await update($, banner, () => next)
@@ -124,6 +181,8 @@ async function readAgents($: EngineInterface): Promise<void> {
       // Nothing left to follow: what was kept for the lines goes too.
       await update($, seen, () => ({}))
       await update($, actions, () => ({}))
+      await update($, reports, () => ({}))
+      await update($, learnt, () => ({}))
     }
   } catch (error) {
     $.ui.log(`${$.plugin.name}: ${String(error)}`)
@@ -146,6 +205,13 @@ export const register: Register = on => {
   // After a reload the module's variables start over, but what the band follows stays in $.state:
   // the clock starts again only if there was something on the band. A session with no agent reads nothing.
   on('session.start', async ($, e, next) => {
+    // The tool the subagents report with: its schema in their tool list from the start, so they need not look for it.
+    try {
+      await $.tool.register({ ...REPORT_TOOL, inputSchema: { ...REPORT_TOOL.inputSchema }, isDeferred: false, isReadOnly: true })
+    } catch (error) {
+      $.ui.log(`${$.plugin.name}: ${REPORT_TOOL_NAME}: ${String(error)}`)
+    }
+
     if (hasLines(await read($, banner))) {
       ensureClock($)
     }
@@ -153,17 +219,41 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // The report tool is the subagents' alone: the main conversation is not offered it.
+  on('tool.offer', { tool: REPORT_TOOL_NAME }, ($, e, next) => (e.agentId === undefined ? { isOffered: false } : next(e)))
+
+  // A report: checked, kept with the agent's others, answered at once (no permission asked, nothing else done).
+  on('tool.call', { tool: REPORT_TOOL_NAME }, async ($, e) => {
+    if (e.agentId === undefined) {
+      return { deny: REPORT_ERRORS.mainConversation }
+    }
+
+    const id = e.agentId
+    const report = parseReport(e, await $.clock.now())
+
+    if ('error' in report) {
+      return { deny: report.error }
+    }
+
+    await update($, reports, current => ({ ...current, [id]: withReport(current[id] ?? [], report) }))
+    ensureClock($)
+
+    return { result: { noted: true, done: report.done, total: report.total } }
+  })
+
   // A subagent starts, in the foreground or the background, or an agent's own: the band has a line to follow.
+  // A new one (not a resumed run, nor a workflow's, whose prompt is not the agent's own) is asked to report.
   on('agent.spawn', async ($, e, next) => {
-    const started = await next(e)
+    const asks = e.resume === undefined && e.workflow === undefined && e.prompt.trim() !== '' && !e.prompt.includes(REPORT_TOOL_NAME)
+    const started = await next(asks ? { ...e, prompt: `${e.prompt}\n\n${REPORT_INSTRUCTION}` } : e)
     ensureClock($)
 
     return started
   })
 
-  // The last action of an agent. The main conversation's calls are none of this mod's business.
+  // The last action of an agent. The main conversation's calls are none of this mod's business, nor the reports.
   on('tool.call', async ($, e, next) => {
-    if (e.agentId !== undefined) {
+    if (e.agentId !== undefined && e.tool !== REPORT_TOOL_NAME) {
       const id = e.agentId
       const action = describeAction(e as unknown as { tool: string } & Record<string, unknown>)
 
@@ -202,25 +292,61 @@ export const register: Register = on => {
       )
     }
 
+    const columns = e.props.bodyColumns
+    // A text on one line: whole when it fits its room, else sliding by (cut by "…" with less motion asked).
+    const oneLine = (text: string, room: Room, isDim: boolean, key: string) =>
+      room.slides && 'Svg' in ui ? (
+        <Box key={key} width={room.cells} flexShrink={0}>
+          {h(ui.Svg, { source: marqueeSvg(text, room.cells * CELL_PX, isDim ? DIM_LINE : BODY_LINE), alt: text, width: room.cells * CELL_PX, height: BODY_LINE.height, isInteractive: true })}
+        </Box>
+      ) : (
+        <Box key={key} width={room.cells} flexShrink={0}>
+          <Text dimColor={isDim} wrap="truncate-end">
+            {text}
+          </Text>
+        </Box>
+      )
+
     return (
       <Box flexDirection="column">
-        {shown.lines.map(line => (
-          <Box key={line.id} flexDirection="row" alignItems="center" gap="sm">
-            <Text color={COLORS[line.state]}>{`${line.isNested ? '↳ ' : ''}${ICONS[line.state]}`}</Text>
-            <Text>{line.description}</Text>
-            {line.model ? <Text dimColor>{line.model}</Text> : null}
-            <Text dimColor>{line.action ?? (line.state === 'running' ? run.t('action.starting') : '')}</Text>
-            <Box flexGrow={1} />
-            <Text dimColor>{formatDuration(line.seconds)}</Text>
-            {line.percent === null ? null : (
-              <Box width={BAR_WIDTH} height={0.3} backgroundColor="promptBorder">
-                <Box width={`${line.percent}%`} height={0.3} backgroundColor={barColor(line.percent)} />
+        {shown.lines.map(line => {
+          const icon = `${line.isNested ? '↳ ' : ''}${ICONS[line.state]}`
+          const action = line.action ?? (line.state === 'running' ? run.t('action.starting') : null)
+          const duration = formatDuration(line.seconds)
+          const percent = line.percent === null ? null : `${line.percent}%`
+          const tokens = line.tokens > 0 ? formatTokens(line.tokens) : null
+          const eta = etaText(line.eta, run.t)
+          // The figures and the end estimate share one room: the wider of the two.
+          const figures = Math.max(figuresCells({ duration, percent, tokens }), cellsOf(eta))
+          const fit = fitLine(columns, { icon, description: line.description, model: line.model, action, figures })
+
+          return (
+            <Box key={line.id} flexDirection="row" alignItems="center" gap="sm">
+              <Text color={COLORS[line.state]}>{icon}</Text>
+              {oneLine(line.description, fit.description, false, 'task')}
+              {line.model ? <Text dimColor>{line.model}</Text> : null}
+              {fit.action && action ? oneLine(action, fit.action, true, 'action') : null}
+              <Box flexGrow={1} />
+              {/* The pointer on the figures puts the end estimate in their place: the figures move out of the band
+                  (it clips them), the estimate comes in; no hook runs, and nothing is drawn over anything. */}
+              <Box key={`figures-${line.id}`} width={fit.figures} height={1} position="relative" flexShrink={0}>
+                <Box position="absolute" top={0} right={0} flexDirection="row" alignItems="center" gap="sm" hover={{ right: -1000 }}>
+                  <Text dimColor>{duration}</Text>
+                  {line.percent === null ? null : (
+                    <Box width={BAR_CELLS} height={0.3} backgroundColor="promptBorder" flexShrink={0}>
+                      <Box width={`${line.percent}%`} height={0.3} backgroundColor={barColor(line.percent)} />
+                    </Box>
+                  )}
+                  {percent === null ? null : <Text dimColor>{percent}</Text>}
+                  {tokens === null ? null : <Text dimColor>{tokens}</Text>}
+                </Box>
+                <Box position="absolute" top={0} right={0} display="none" hover={{ display: 'flex' }}>
+                  <Text wrap="truncate-end">{eta}</Text>
+                </Box>
               </Box>
-            )}
-            {line.percent === null ? null : <Text dimColor>{`${line.percent}%`}</Text>}
-            {line.tokens > 0 ? <Text dimColor>{formatTokens(line.tokens)}</Text> : null}
-          </Box>
-        ))}
+            </Box>
+          )
+        })}
         {shown.more > 0 ? <Text dimColor>{moreText(shown.more, run.t)}</Text> : null}
       </Box>
     )
