@@ -17,8 +17,12 @@ one line each:
 - the last action: the last tool and file called, else the agent's own progress summary when that says something new;
 - the elapsed time, a bar of the context window filled (24 cells, it never shrinks), its percentage, the tokens.
 
-The task and the action each stay on one line: what is longer than its room slides by, one way, round and round
-(cut by "…" when the system asks for less motion), as the gauges' long lines do.
+The band is laid out as a table: each column (icon, task, model, action, then time, bar, share, tokens) is as wide
+as its widest text among the lines, so that every column lines up from one line to the next; the room left over
+stays between the action and the figures, which are aligned to the right. The task and the action each stay on one
+line: when their columns cannot both hold their widest text, they share the room (the task at least half), and a
+line longer than its column slides by, one way, round and round (cut by "…" when the system asks for less
+motion), as the gauges' long lines do.
 
 **The end, on hover.** With the pointer on the bar, the bar gives its place to the end estimate, in the longest
 form its room holds ("done ≈ 2:32 PM · in 12 min · step 3/7", else without the steps, else the time alone); "end
@@ -61,7 +65,7 @@ The band is drawn first: the row of the `dictee-button` mod (Dictée button and 
 | `hooks/rows.ts` | Pure: agents and last actions in, lines out (order, limit, model, percent, tokens, end of an agent). |
 | `hooks/progress.ts` | Pure: reports checked, pace, estimate, ratios learnt, the texts of the estimate. |
 | `hooks/main.ts` | Pure: the main conversation's task list, its reports, its line, its system prompt section. |
-| `hooks/fit.ts` | Pure: the room of each part of a line, and what slides. |
+| `hooks/fit.ts` | Pure: the band's columns (`fitBand`), the room of each part, and what slides. |
 | `hooks/model-texts.ts` | What the model reads and the person never sees (tool description, task line, refusals): English. |
 | `hooks/shared/` | Copies of the repository's `shared/` (text widths, sliding line): edit `shared/`, run `npm run sync-shared`. |
 | `hooks/i18n.ts`, `hooks/locales/` | Language choice and the texts, one file per language. |

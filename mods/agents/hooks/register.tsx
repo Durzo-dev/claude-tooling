@@ -9,8 +9,8 @@ import type { AgentLike } from './rows'
 import { estimateEnd, etaChoices, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS, reportNoted } from './model-texts'
 import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, reportsAfterPlan, withEstimateSection } from './main'
-import { BAR_CELLS, cellsOf, figuresCells, fitLine } from './fit'
-import type { Room } from './fit'
+import { BAR_CELLS, cellsOf, fitBand } from './fit'
+import type { BandRow, Room } from './fit'
 import { CELL_PX } from './shared/text-width'
 import { BODY_LINE, DIM_LINE, marqueeSvg } from './shared/marquee'
 
@@ -365,7 +365,6 @@ export const register: Register = on => {
       )
     }
 
-    const columns = e.props.bodyColumns
     // A text on one line: whole when it fits its room, else sliding by (cut by "…" with less motion asked).
     const oneLine = (text: string, room: Room, isDim: boolean, key: string) =>
       room.slides && 'Svg' in ui ? (
@@ -380,30 +379,51 @@ export const register: Register = on => {
         </Box>
       )
 
+    // The lines as texts, then the band's columns: as wide as their widest text, the same for every line.
+    const rows = shown.lines.map(line => {
+      const row: BandRow = {
+        icon: `${line.isNested ? '↳ ' : ''}${ICONS[line.state]}`,
+        description: line.description,
+        model: line.model,
+        action: line.action ?? (line.state === 'running' ? run.t('action.starting') : null),
+        duration: formatDuration(line.seconds),
+        percent: line.percent === null ? null : `${line.percent}%`,
+        tokens: line.tokens > 0 ? formatTokens(line.tokens) : null,
+      }
+      // On hover, the end estimate takes the bar's place: its longest form that the bar's room holds.
+      const choices = etaChoices(line.eta, run.t)
+
+      return { line, row, eta: choices.find(text => cellsOf(text) <= BAR_CELLS) ?? choices.at(-1)! }
+    })
+    const fit = fitBand(e.props.bodyColumns, rows.map(({ row }) => row))
+
     return (
       <Box flexDirection="column">
-        {shown.lines.map(line => {
-          const icon = `${line.isNested ? '↳ ' : ''}${ICONS[line.state]}`
-          const action = line.action ?? (line.state === 'running' ? run.t('action.starting') : null)
-          const duration = formatDuration(line.seconds)
-          const percent = line.percent === null ? null : `${line.percent}%`
-          const tokens = line.tokens > 0 ? formatTokens(line.tokens) : null
-          // On hover, the end estimate takes the bar's place: its longest form that the bar's room holds.
-          const eta = etaChoices(line.eta, run.t).find(text => cellsOf(text) <= BAR_CELLS) ?? etaChoices(line.eta, run.t).at(-1)!
-          const figures = figuresCells({ duration, percent, tokens })
-          const fit = fitLine(columns, { icon, description: line.description, model: line.model, action, figures })
+        {rows.map(({ line, row, eta }, index) => {
+          const slides = fit.slides[index]!
 
           return (
             <Box key={line.id} flexDirection="row" alignItems="center" gap="sm">
-              <Text color={COLORS[line.state]}>{icon}</Text>
-              {oneLine(line.description, fit.description, false, 'task')}
-              {line.model ? <Text dimColor>{line.model}</Text> : null}
-              {fit.action && action ? oneLine(action, fit.action, true, 'action') : null}
+              <Box width={fit.icon} flexShrink={0}>
+                <Text color={COLORS[line.state]}>{row.icon}</Text>
+              </Box>
+              {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task')}
+              {fit.model > 0 ? (
+                <Box width={fit.model} flexShrink={0}>
+                  <Text dimColor>{row.model}</Text>
+                </Box>
+              ) : null}
+              {fit.action === null ? null : oneLine(row.action ?? '', { cells: fit.action, slides: slides.action }, true, 'action')}
               <Box flexGrow={1} />
-              <Text dimColor>{duration}</Text>
+              {/* Each figure in its column, aligned to the right: the columns line up from one line to the next. */}
+              <Box width={fit.duration} flexShrink={0} justifyContent="flex-end">
+                <Text dimColor>{row.duration}</Text>
+              </Box>
               {/* The pointer on the bar puts the end estimate in its place: the bar moves out of the band (it clips
                   it) and the text comes in, in the bar's own room; the time, share and tokens stay. No hook runs. */}
-              {line.percent === null ? null : (
+              {fit.percent === null ? null : line.percent === null ? (
+                <Box width={BAR_CELLS} flexShrink={0} />
+              ) : (
                 <Box key={`bar-${line.id}`} width={BAR_CELLS} height={1} position="relative" flexShrink={0}>
                   <Box position="absolute" top={0.35} left={0} width={BAR_CELLS} height={0.3} backgroundColor="promptBorder" hover={{ left: 1000 }}>
                     <Box width={`${line.percent}%`} height={0.3} backgroundColor={barColor(line.percent)} />
@@ -413,8 +433,16 @@ export const register: Register = on => {
                   </Box>
                 </Box>
               )}
-              {percent === null ? null : <Text dimColor>{percent}</Text>}
-              {tokens === null ? null : <Text dimColor>{tokens}</Text>}
+              {fit.percent === null ? null : (
+                <Box width={fit.percent} flexShrink={0} justifyContent="flex-end">
+                  <Text dimColor>{row.percent ?? ''}</Text>
+                </Box>
+              )}
+              {fit.tokens === null ? null : (
+                <Box width={fit.tokens} flexShrink={0} justifyContent="flex-end">
+                  <Text dimColor>{row.tokens ?? ''}</Text>
+                </Box>
+              )}
             </Box>
           )
         })}

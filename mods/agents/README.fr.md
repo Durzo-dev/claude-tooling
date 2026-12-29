@@ -18,8 +18,12 @@ fin, le bandeau montre une ligne pour chacun :
   quelque chose de neuf ;
 - la durée, une barre du contexte rempli (24 cellules, elle ne rétrécit jamais), son pourcentage, les tokens.
 
-La tâche et l'action restent chacune sur une ligne : ce qui dépasse sa place défile, dans un seul sens, en boucle
-(coupé par « … » si le système demande moins d'animations), comme les lignes longues des jauges.
+Le bandeau est disposé en tableau : chaque colonne (icône, tâche, modèle, action, puis durée, barre, pourcentage,
+tokens) a la largeur de son texte le plus long parmi les lignes, pour que toutes s'alignent d'une ligne à l'autre ;
+la place qui reste va entre l'action et les chiffres, alignés à droite. La tâche et l'action restent chacune sur une
+ligne : quand leurs colonnes ne peuvent pas toutes deux tenir leur texte le plus long, elles se partagent la place
+(la tâche au moins la moitié), et une ligne plus longue que sa colonne défile, dans un seul sens, en boucle (coupée
+par « … » si le système demande moins d'animations), comme les lignes longues des jauges.
 
 **La fin, au survol.** Souris sur la barre, elle laisse sa place à la fin estimée, dans la forme la plus longue qui
 y tient (« fin ≈ 14 h 32 · dans 12 min · étape 3/7 », sinon sans les étapes, sinon l'heure seule) ; « fin pas encore
@@ -66,7 +70,7 @@ un hook `AbovePromptList` qui met la rangée du bandeau en tête.
 | `hooks/rows.ts` | Pur : agents et dernières actions en entrée, lignes en sortie (ordre, limite, modèle, pourcentage, tokens, fin d'un agent). |
 | `hooks/progress.ts` | Pur : comptes rendus vérifiés, rythme, estimation, rapports appris, textes de l'estimation. |
 | `hooks/main.ts` | Pur : la liste de tâches de la conversation principale, ses comptes rendus, sa ligne, sa section de prompt. |
-| `hooks/fit.ts` | Pur : la place de chaque partie d'une ligne, et ce qui défile. |
+| `hooks/fit.ts` | Pur : les colonnes du bandeau (`fitBand`), la place de chaque partie, et ce qui défile. |
 | `hooks/model-texts.ts` | Ce que lit le modèle et jamais la personne (description de l'outil, ligne de consigne, refus) : en anglais. |
 | `hooks/shared/` | Copies du `shared/` du dépôt (largeurs des textes, ligne qui défile) : modifier `shared/`, puis `npm run sync-shared`. |
 | `hooks/i18n.ts`, `hooks/locales/` | Choix de la langue et textes, un fichier par langue. |

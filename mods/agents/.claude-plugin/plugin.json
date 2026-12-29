@@ -1,6 +1,6 @@
 {
   "name": "agents",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "A band above the prompt that follows the session's subagents: one line each with state, task, model, last action, time and context fill, in English or French",
   "types": "./types/index.d.ts"
 }

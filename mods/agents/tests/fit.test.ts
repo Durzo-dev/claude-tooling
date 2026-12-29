@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { BAR_CELLS, cellsOf, figuresCells, fitLine, GAP_CELLS, MIN_ACTION_CELLS, SLACK } from '../hooks/fit'
+import { BAR_CELLS, cellsOf, figuresCells, fitBand, fitLine, GAP_CELLS, MIN_ACTION_CELLS, SLACK } from '../hooks/fit'
+import type { BandRow } from '../hooks/fit'
 
 const LONG_TASK = 'G36 formes de corpulence : régler les six morphologies et leurs transitions'
 const LONG_ACTION = 'Bash cd ~/projects/demo-app; npm run capture -- --all'
@@ -47,4 +48,48 @@ test('a line narrower than its figures gives the texts no room, never a negative
   const fit = fitLine(10, line(LONG_TASK, LONG_ACTION))
   expect(fit.description.cells).toBe(0)
   expect(fit.action).toBeNull()
+})
+
+const row = (description: string, model: string, action: string | null, duration = '12s', percent: string | null = '34%', tokens: string | null = '68.0k'): BandRow => ({ icon: '●', description, model, action, duration, percent, tokens })
+
+test('the band is a table: each column as wide as its widest text, the same for every line', () => {
+  const rows = [row('Conversation principale', 'Opus', 'démarrage', '12s', '86%', '856k'), row("T43 · bouton d'export", 'Sonnet', 'Edit src/export.mjs', '6m12'), row('Chercher les appels de toPng', 'Haiku', 'Grep toPng', '48s', '6%', '12.0k')]
+  const fit = fitBand(160, rows)
+
+  expect(fit.task).toBe(Math.max(...rows.map(one => cellsOf(one.description))))
+  expect(fit.model).toBe(cellsOf('Sonnet'))
+  expect(fit.action).toBe(cellsOf('Edit src/export.mjs'))
+  // Figures are proportional: the widest text of each column, whichever line it is on.
+  const widest = (pick: (one: BandRow) => string | null) => Math.max(...rows.map(one => cellsOf(pick(one) ?? '')))
+  expect(fit.duration).toBe(widest(one => one.duration))
+  expect(fit.percent).toBe(widest(one => one.percent))
+  expect(fit.tokens).toBe(widest(one => one.tokens))
+  expect(fit.slides.every(one => !one.task && !one.action)).toBe(true)
+})
+
+test('one line alone is laid out as before: the band columns are its own', () => {
+  const one = row(LONG_TASK, 'Opus', LONG_ACTION, '66m15', '16%', '158k')
+  const band = fitBand(100, [one])
+  const line = fitLine(100, { icon: '●', description: LONG_TASK, model: 'Opus', action: LONG_ACTION, figures: figuresCells({ duration: '66m15', percent: '16%', tokens: '158k' }) })
+
+  expect(band.task).toBe(line.description.cells)
+  expect(band.action).toBe(line.action?.cells ?? null)
+  expect(band.slides[0]).toEqual({ task: line.description.slides, action: line.action?.slides ?? false })
+})
+
+test('in a narrow band, only the lines longer than their column slide', () => {
+  const fit = fitBand(90, [row(LONG_TASK, 'Opus', 'Grep toPng'), row('T43', 'Haiku', 'Read a.ts')])
+
+  expect(fit.slides[0]!.task).toBe(true)
+  expect(fit.slides[1]!.task).toBe(false)
+  expect(fit.slides.every(one => !one.action)).toBe(true)
+})
+
+test('with no action on any line there is no action column; with no bar on any line, no bar nor share column', () => {
+  const fit = fitBand(160, [row('a task', 'Opus', null, '3s', null, null), row('another', '', null, '1m02', null, null)])
+
+  expect(fit.action).toBeNull()
+  expect(fit.percent).toBeNull()
+  expect(fit.tokens).toBeNull()
+  expect(fit.duration).toBe(cellsOf('1m02'))
 })
