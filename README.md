@@ -92,14 +92,17 @@ Details: [`regie/`](regie/README.md).
   </picture>
 </p>
 
-While a subagent runs, a band above the prompt gives it a row, and the band is gone a minute after the last
-one ends.
+While the main conversation works on a request or a subagent runs, a band above the prompt gives it a row,
+gone a minute after it ends.
 
-- **What it is doing**: its task, its model in short, and its last action (the tool and the file).
+- **What it is doing**: its task (for the main conversation, the step of its task list at hand), its model, its
+  last action; each on one line, sliding by when longer than its room.
 - **How long and how full**: the time it has run, and its context fill as a bar that turns orange at 70 % and
   red at 90 %, with its tokens.
-- **No made-up progress**: Claude Code gives no "percent done" for an agent, so the band shows none.
-- **Four rows at most**, running agents first, then "+ 2 other agents".
+- **When it will be done**: with the pointer on the figures, "done ≈ 2:32 PM · in 12 min · step 3/7". The agents
+  report their steps through the mod's own tool (the main conversation's come from its task list), and the
+  estimate learns, session after session, how far off the agents' own estimates were.
+- **Four rows at most**, running ones first, then "+ 2 other agents".
 
 Details: [`mods/agents/`](mods/agents/README.md).
 

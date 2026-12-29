@@ -2,72 +2,113 @@
 
 # agents
 
-A Claude Code mod: a band above the prompt that follows the session's subagents, one line each.
+A Claude Code mod: a band above the prompt that follows the session's work, one line for the main conversation's
+request and one per subagent, each with the time it should end.
 
 ## Role
 
-While a subagent runs, and for a minute after it ends, the band shows one line per agent:
+While the main conversation works on a request or a subagent runs, and for a minute after it ends, the band shows
+one line each:
 
 - a state icon (running, done, failed, stopped);
-- the task description (cut to 40 characters);
+- the task: for a subagent its description, for the main conversation "Main conversation · " and the step of its
+  task list at hand;
 - the model in short (Sonnet, Haiku, Opus);
-- the last action: the last tool and file the agent called, else its own progress summary when that says something new;
-- the elapsed time;
-- a bar of the context window filled (`tokenCount` / `contextWindowSize`) and its percentage;
-- the tokens in thousands.
+- the last action: the last tool and file called, else the agent's own progress summary when that says something new;
+- the elapsed time, a bar of the context window filled (24 cells, it never shrinks), its percentage, the tokens.
 
-There is no cost (the plan is a subscription) and no progress percentage (the engine has none). Agents that another agent started are marked `↳`; background agents appear like any other. At most 4 agents are shown, the running ones first (oldest first), then the finished ones (latest first); the rest is one line, "+ N other agents". With no agent to show, the mod draws nothing and the engine's band is left as it is.
+The task and the action each stay on one line: what is longer than its room slides by, one way, round and round
+(cut by "…" when the system asks for less motion), as the gauges' long lines do.
 
-On the terminal each line is plain text (`● task · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`); on the desktop it is laid out with a coloured bar.
+**The end, on hover.** With the pointer on the figures, they give their place to the end estimate:
+"done ≈ 2:32 PM · in 12 min · step 3/7"; "end not estimated yet" before the first report; "done at 2:20 PM" once
+it ended. The figures move out of the band (it clips them) and the estimate comes in: nothing is drawn over
+anything, and no hook runs.
 
-The band is drawn first: the row of the `dictee-button` mod (Dictée button and Régie dial), when loaded, stays under it. The mod does this itself, with an `AbovePromptList` hook that puts its own row first, so it does not depend on the order of the folders in `CLAUDE_CODE_PLUGIN_DIRS`.
+There is no cost (the plan is a subscription). Agents that another agent started are marked `↳`; background agents
+appear like any other. At most 4 lines are shown, the running ones first (oldest first), then the finished ones
+(latest first); the rest is one line, "+ N other agents". With nothing to show, the mod draws nothing.
+
+On the terminal each line is plain text (`● task · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`), with no
+estimate (no hover there).
+
+The band is drawn first: the row of the `dictee-button` mod (Dictée button and Régie dial) stays under it, by an
+`AbovePromptList` hook that puts the band's row first.
+
+## How the end is estimated
+
+- **The agents report.** The mod declares a tool, `mcp__agents__report_progress` (`done`, `total`, and on the first
+  call `estimate_minutes`), answered at once with no permission asked. A line is added to each new subagent's task
+  asking it to call the tool at its start and after each step; an agent with a fixed set of tools that lacks it skips
+  the line. A resumed run or a workflow's agent is not asked.
+- **The main conversation** is followed by its turns (`turn.start`, `turn.complete`) and by its task list (the app's
+  `update_plan` tool): each change of the steps done is a report, with no call of its own. A section of its system
+  prompt (only the one that offers `update_plan`) asks it for one call at the start, for its own estimate.
+- **The estimate** (`hooks/progress.ts`): the pace of the latest steps (each step back weighs 0.6 of the next) times
+  the steps left, counted from the latest report, blended with the agent's own estimate; the pace weighs as much as
+  the share of the task done, a quarter at least once a step is done. Never sooner than 30 s from now while it runs.
+- **It learns.** When an agent that gave its own estimate ends, its real run over that estimate is kept (the latest
+  30, in `$.store`, across sessions); the median of those ratios corrects the next agents' estimates.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `.claude-plugin/plugin.json` | Manifest. |
-| `hooks/register.tsx` | The hooks: `agent.spawn` and `tool.call` wake the reading, `ui.render` draws the band (`AbovePrompt`) and puts it first (`AbovePromptList`). |
-| `hooks/rows.ts` | Pure functions: agents and last actions in, lines out (order, limit, truncation, model, percent, tokens, end of an agent). |
-| `hooks/i18n.ts`, `hooks/locales/en.ts`, `hooks/locales/fr.ts` | Language choice and the texts, one file per language. |
+| `hooks/register.tsx` | The hooks: the tool and its reports, turns, task list, system prompt section, reading, drawing. |
+| `hooks/rows.ts` | Pure: agents and last actions in, lines out (order, limit, model, percent, tokens, end of an agent). |
+| `hooks/progress.ts` | Pure: reports checked, pace, estimate, ratios learnt, the texts of the estimate. |
+| `hooks/main.ts` | Pure: the main conversation's task list, its reports, its line, its system prompt section. |
+| `hooks/fit.ts` | Pure: the room of each part of a line, and what slides. |
+| `hooks/model-texts.ts` | What the model reads and the person never sees (tool description, task line, refusals): English. |
+| `hooks/shared/` | Copies of the repository's `shared/` (text widths, sliding line): edit `shared/`, run `npm run sync-shared`. |
+| `hooks/i18n.ts`, `hooks/locales/` | Language choice and the texts, one file per language. |
 | `types/index.d.ts` | Contract of the values kept in `$.state`. |
-| `tests/` | `rows.test.ts` (pure functions), `band.test.tsx` (hooks, clock, rendering). |
+| `tests/` | `rows`, `progress`, `main`, `fit` (pure functions), `band.test.tsx` (hooks, clock, tool, turns, drawing). |
 
 ## Data
 
-Kept in `$.state` (so a reload of the mod keeps them): the band being shown, the last action of each agent, and when each agent was seen to finish. They are emptied when the band empties. Nothing is written to disk and nothing leaves the computer.
+In `$.state` (a reload keeps them): the band, each agent's last action, reports and end, the main conversation's
+request and task list. Emptied when the band empties. In `$.store` (across sessions): the ratios learnt, numbers only.
+Nothing leaves the computer.
 
 ## How it runs
 
-1. Nothing happens in a session with no agent: no timer, no reading of `$.agent.list()`.
-2. When an agent starts (`agent.spawn`) or calls a tool (`tool.call` with an `agentId`), a clock starts. The main conversation's own tool calls are ignored.
-3. Every 2 seconds the clock reads `$.agent.list()`, notes which agents finished (the end is the first reading that finds the agent no longer running), builds the lines and stores them; the drawing only reads what is stored.
-4. When no line is left (every agent finished more than 60 seconds ago) the clock stops and the stored values are cleared.
+1. Nothing happens in a session with no work: no timer, no reading.
+2. A turn of the main conversation, an agent starting, a tool call or a report starts a clock.
+3. Every 2 seconds the clock reads `$.agent.list()` and the session's context, adds the main conversation's line,
+   notes which agents ended, estimates each one's end, learns from those that ended, and stores the lines; the
+   drawing only reads what is stored.
+4. When no line is left (all ended more than 60 seconds ago) the clock stops and the stored values are cleared.
 
-Language: the one the `regie` mod settled on (`$.regie.language()`: `/regie lang`, else the Dictée's saved choice, else the system's). Without the `regie` mod, the Dictée's `data/language.txt` is read, then the system language. A mod folder must work alone, so `hooks/i18n.ts` repeats the Régie's picking code; `tests/agents-texts.test.mjs` fails if the two drift apart.
+Language: the one the `regie` mod settled on (`$.regie.language()`), else the Dictée's saved choice, else the system's;
+`hooks/i18n.ts` repeats the Régie's picking code, held to it by `tests/agents-texts.test.mjs`.
 
 ## Load it
 
-`npm run setup` at the root of the repository loads it (see the [main README](../../README.md#-install)), then open a new session. By hand: add the folder to `CLAUDE_CODE_PLUGIN_DIRS`.
+`npm run setup` at the root of the repository loads it (see the [main README](../../README.md#-install)), then open a
+new session. By hand: add the folder to `CLAUDE_CODE_PLUGIN_DIRS`.
 
 ## Extend it
 
-- Limits and delays: `MAX_LINES`, `LINGER_MS`, `MAX_TEXT` in `hooks/rows.ts`; `READ_EVERY_MS` in `hooks/register.tsx`.
+- Limits and delays: `MAX_LINES`, `LINGER_MS`, `MAX_TEXT` in `hooks/rows.ts`; `READ_EVERY_MS` in `hooks/register.tsx`;
+  `PACE_DECAY`, `FLOOR_MS`, `KEPT_RATIOS` in `hooks/progress.ts`; `BAR_CELLS` in `hooks/fit.ts`.
 - Another language: add `hooks/locales/<code>.ts` with the same keys and list it in `hooks/i18n.ts`.
-- Another column: add a field to `Line` (`types/index.d.ts`), fill it in `buildBanner`, draw it in `register.tsx` (`textLine` for the terminal).
 
 ## Test it
 
 ```
-npm test                         # at the repository root: texts and language, personal-data guard
+npm test                         # at the repository root: texts, shared copies, personal-data guard
 claude plugin validate mods/agents
-claude plugin test mods/agents   # pure functions, hooks, timer absent without agent
+claude plugin test mods/agents
 ```
 
 ## Pitfalls
 
-- An agent's `label` is a model's text: any length, line breaks. It is flattened and cut.
-- The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 seconds late. An agent first seen already finished (the mod loaded later) counts from its last request.
-- A reload of the mod erases the module's variables: what must last is in `$.state`, and the clock restarts at `session.start` only if the band had lines.
-- Teammates between two turns count as finished; agents that wait count as running.
-- The order of the rows of several mods is the engine's (`AbovePromptList`); the mod only moves its own row first.
+- A mod cannot measure text: widths come from the app font's advances (`shared/text-width.ts`), with a margin.
+- The `prompt.compose` hook is not raised by the test kit: its decision is a pure function (`withEstimateSection`),
+  tested alone; the hook itself is checked in the app.
+- The bar's width is in cells: it once asked for 80 and shrank, squeezing the task onto three lines.
+- An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
+- The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
+- A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.

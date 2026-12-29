@@ -2,72 +2,121 @@
 
 # agents
 
-Un mod Claude Code : un bandeau au-dessus de la saisie qui suit les sous-agents de la session, une ligne chacun.
+Un mod Claude Code : un bandeau au-dessus de la saisie qui suit le travail de la session, une ligne pour la demande
+de la conversation principale et une par sous-agent, chacune avec l'heure à laquelle elle devrait finir.
 
 ## Rôle
 
-Tant qu'un sous-agent tourne, et pendant une minute après sa fin, le bandeau montre une ligne par agent :
+Tant que la conversation principale travaille sur une demande ou qu'un sous-agent tourne, et une minute après la
+fin, le bandeau montre une ligne pour chacun :
 
-- une icône d'état (en cours, terminé, échoué, arrêté) ;
-- la description de la tâche (coupée à 40 caractères) ;
+- une icône d'état (en cours, fini, échoué, arrêté) ;
+- la tâche : pour un sous-agent sa description, pour la conversation principale « Conversation principale · » et
+  l'étape en cours de sa liste de tâches ;
 - le modèle en court (Sonnet, Haiku, Opus) ;
-- la dernière action : le dernier outil et fichier appelés par l'agent, sinon son propre résumé d'avancement s'il apprend quelque chose ;
-- la durée écoulée ;
-- une barre de remplissage de la fenêtre de contexte (`tokenCount` / `contextWindowSize`) et son pourcentage ;
-- les tokens en milliers.
+- la dernière action : le dernier outil et fichier appelés, sinon le résumé d'avancement de l'agent quand il dit
+  quelque chose de neuf ;
+- la durée, une barre du contexte rempli (24 cellules, elle ne rétrécit jamais), son pourcentage, les tokens.
 
-Pas de coût (l'offre est un abonnement) ni de pourcentage d'avancement (le moteur n'en a pas). Les agents lancés par un autre agent sont marqués `↳` ; les agents de fond apparaissent comme les autres. Quatre agents au plus sont montrés, les agents en cours d'abord (du plus ancien au plus récent), puis les terminés (le plus récent d'abord) ; le reste tient en une ligne « + N autres agents ». Sans agent à montrer, le mod ne dessine rien et la bande du moteur reste telle quelle.
+La tâche et l'action restent chacune sur une ligne : ce qui dépasse sa place défile, dans un seul sens, en boucle
+(coupé par « … » si le système demande moins d'animations), comme les lignes longues des jauges.
 
-En terminal chaque ligne est du texte simple (`● tâche · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`) ; sur le bureau elle est mise en page avec une barre colorée.
+**La fin, au survol.** Souris sur les chiffres, ils laissent la place à la fin estimée :
+« fin ≈ 14 h 32 · dans 12 min · étape 3/7 » ; « fin pas encore estimée » avant le premier compte rendu ;
+« terminé à 14 h 20 » une fois fini. Les chiffres sortent du bandeau (qui les coupe) et l'estimation entre : rien
+n'est dessiné par-dessus rien, et aucun hook ne tourne.
 
-Le bandeau est dessiné en premier : la rangée du mod `dictee-button` (bouton Dictée et cadran Régie), quand il est chargé, reste en dessous. Le mod s'en charge lui-même, par un hook `AbovePromptList` qui met sa rangée en tête : cela ne dépend pas de l'ordre des dossiers dans `CLAUDE_CODE_PLUGIN_DIRS`.
+Aucun coût (l'offre est un abonnement). Les agents lancés par un autre agent sont marqués `↳` ; les agents de fond
+apparaissent comme les autres. 4 lignes au plus, celles en cours d'abord (la plus ancienne en tête), puis les finies
+(la plus récente en tête) ; le reste tient en une ligne, « + N autres agents ». Sans rien à montrer, le mod ne
+dessine rien.
+
+En terminal, chaque ligne est du texte simple (`● tâche · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`), sans
+estimation (pas de survol).
+
+Le bandeau passe en premier : la rangée du mod `dictee-button` (bouton Dictée et cadran Régie) reste en dessous, par
+un hook `AbovePromptList` qui met la rangée du bandeau en tête.
+
+## Comment la fin est estimée
+
+- **Les agents rendent compte.** Le mod déclare un outil, `mcp__agents__report_progress` (`done`, `total`, et au
+  premier appel `estimate_minutes`), qui répond aussitôt, sans demande de permission. Une ligne ajoutée à la consigne
+  de chaque nouveau sous-agent lui demande de l'appeler au départ puis après chaque étape ; un agent aux outils fixes
+  qui ne l'a pas saute la ligne. Une reprise ou un agent de flux de travail n'est pas sollicité.
+- **La conversation principale** est suivie par ses tours (`turn.start`, `turn.complete`) et par sa liste de tâches
+  (l'outil `update_plan` de l'application) : chaque changement du nombre d'étapes faites est un compte rendu, sans
+  appel de sa part. Une section de son prompt système (seulement celui qui propose `update_plan`) lui demande un
+  appel au départ, pour sa propre estimation.
+- **L'estimation** (`hooks/progress.ts`) : le rythme des dernières étapes (chaque étape plus ancienne pèse 0,6 de la
+  suivante) fois les étapes restantes, compté depuis le dernier compte rendu, mêlé à l'estimation de l'agent ; le
+  rythme pèse autant que la part de la tâche faite, un quart au moins dès qu'une étape est faite. Jamais moins de
+  30 s à partir de maintenant tant que ça tourne.
+- **Il apprend.** Quand un agent qui avait donné son estimation finit, sa durée réelle rapportée à cette estimation
+  est gardée (les 30 dernières, dans `$.store`, d'une session à l'autre) ; la médiane de ces rapports corrige les
+  estimations des agents suivants.
 
 ## Fichiers
 
-| Fichier | Rôle |
+| Fichier | Ce que c'est |
 |---|---|
 | `.claude-plugin/plugin.json` | Manifeste. |
-| `hooks/register.tsx` | Les hooks : `agent.spawn` et `tool.call` réveillent la relecture, `ui.render` dessine le bandeau (`AbovePrompt`) et le met en tête (`AbovePromptList`). |
-| `hooks/rows.ts` | Fonctions pures : agents et dernières actions en entrée, lignes en sortie (ordre, limite, troncature, modèle, pourcentage, tokens, fin d'un agent). |
-| `hooks/i18n.ts`, `hooks/locales/en.ts`, `hooks/locales/fr.ts` | Choix de la langue et textes, un fichier par langue. |
+| `hooks/register.tsx` | Les hooks : l'outil et ses comptes rendus, les tours, la liste de tâches, la section du prompt système, la lecture, le dessin. |
+| `hooks/rows.ts` | Pur : agents et dernières actions en entrée, lignes en sortie (ordre, limite, modèle, pourcentage, tokens, fin d'un agent). |
+| `hooks/progress.ts` | Pur : comptes rendus vérifiés, rythme, estimation, rapports appris, textes de l'estimation. |
+| `hooks/main.ts` | Pur : la liste de tâches de la conversation principale, ses comptes rendus, sa ligne, sa section de prompt. |
+| `hooks/fit.ts` | Pur : la place de chaque partie d'une ligne, et ce qui défile. |
+| `hooks/model-texts.ts` | Ce que lit le modèle et jamais la personne (description de l'outil, ligne de consigne, refus) : en anglais. |
+| `hooks/shared/` | Copies du `shared/` du dépôt (largeurs des textes, ligne qui défile) : modifier `shared/`, puis `npm run sync-shared`. |
+| `hooks/i18n.ts`, `hooks/locales/` | Choix de la langue et textes, un fichier par langue. |
 | `types/index.d.ts` | Contrat des valeurs gardées dans `$.state`. |
-| `tests/` | `rows.test.ts` (fonctions pures), `band.test.tsx` (hooks, horloge, rendu). |
+| `tests/` | `rows`, `progress`, `main`, `fit` (fonctions pures), `band.test.tsx` (hooks, horloge, outil, tours, dessin). |
 
 ## Données
 
-Gardées dans `$.state` (une recharge du mod les conserve) : le bandeau affiché, la dernière action de chaque agent, et le moment où chaque agent a été vu terminé. Elles sont vidées quand le bandeau se vide. Rien n'est écrit sur le disque et rien ne quitte l'ordinateur.
+Dans `$.state` (une recharge les garde) : le bandeau, la dernière action, les comptes rendus et la fin de chaque
+agent, la demande et la liste de tâches de la conversation principale. Vidés quand le bandeau se vide. Dans
+`$.store` (d'une session à l'autre) : les rapports appris, des nombres seulement. Rien ne sort du PC.
 
 ## Déroulé
 
-1. Rien ne se passe dans une session sans agent : ni minuteur, ni lecture de `$.agent.list()`.
-2. Quand un agent démarre (`agent.spawn`) ou appelle un outil (`tool.call` portant un `agentId`), une horloge démarre. Les appels d'outils de la conversation principale sont ignorés.
-3. Toutes les 2 secondes l'horloge relit `$.agent.list()`, note les agents terminés (la fin est la première lecture qui trouve l'agent arrêté), construit les lignes et les range ; le dessin ne fait que lire ce rangement.
-4. Quand plus aucune ligne ne reste (tous les agents ont fini depuis plus de 60 secondes), l'horloge s'arrête et les valeurs rangées sont vidées.
+1. Rien ne se passe dans une session sans travail : ni horloge, ni lecture.
+2. Un tour de la conversation principale, un agent qui démarre, un appel d'outil ou un compte rendu lance une horloge.
+3. Toutes les 2 secondes, elle lit `$.agent.list()` et le contexte de la session, ajoute la ligne de la conversation
+   principale, note les agents finis, estime la fin de chacun, apprend de ceux qui ont fini, et range les lignes ;
+   le dessin ne lit que ce qui est rangé.
+4. Quand il ne reste aucune ligne (tous finis depuis plus de 60 secondes), l'horloge s'arrête et tout est vidé.
 
-Langue : celle sur laquelle le mod `regie` s'est arrêté (`$.regie.language()` : `/regie lang`, sinon le choix enregistré de la Dictée, sinon la langue du système). Sans le mod `regie`, on lit `data/language.txt` de la Dictée, puis la langue du système. Un dossier de mod doit fonctionner seul : `hooks/i18n.ts` reprend donc le code de choix de la Régie ; `tests/agents-texts.test.mjs` échoue si les deux divergent.
+Langue : celle retenue par le mod `regie` (`$.regie.language()`), sinon le choix enregistré de la Dictée, sinon celle
+du système ; `hooks/i18n.ts` reprend le code de choix de la Régie, tenu au même par `tests/agents-texts.test.mjs`.
 
 ## Le charger
 
-`npm run setup` à la racine du dépôt le charge (voir le [README principal](../../README.fr.md#-installation)), puis ouvrir une nouvelle session. À la main : ajouter le dossier à `CLAUDE_CODE_PLUGIN_DIRS`.
+`npm run setup` à la racine du dépôt le charge (voir le [README principal](../../README.fr.md#-installation)), puis
+ouvrir une nouvelle session. À la main : ajouter le dossier à `CLAUDE_CODE_PLUGIN_DIRS`.
 
 ## L'étendre
 
-- Limites et délais : `MAX_LINES`, `LINGER_MS`, `MAX_TEXT` dans `hooks/rows.ts` ; `READ_EVERY_MS` dans `hooks/register.tsx`.
+- Limites et délais : `MAX_LINES`, `LINGER_MS`, `MAX_TEXT` dans `hooks/rows.ts` ; `READ_EVERY_MS` dans
+  `hooks/register.tsx` ; `PACE_DECAY`, `FLOOR_MS`, `KEPT_RATIOS` dans `hooks/progress.ts` ; `BAR_CELLS` dans `hooks/fit.ts`.
 - Une autre langue : ajouter `hooks/locales/<code>.ts` avec les mêmes clés et la déclarer dans `hooks/i18n.ts`.
-- Une autre colonne : ajouter un champ à `Line` (`types/index.d.ts`), le remplir dans `buildBanner`, le dessiner dans `register.tsx` (`textLine` pour le terminal).
 
 ## Le tester
 
 ```
-npm test                         # à la racine du dépôt : textes et langue, garde des données personnelles
+npm test                         # à la racine du dépôt : textes, copies partagées, garde des données personnelles
 claude plugin validate mods/agents
-claude plugin test mods/agents   # fonctions pures, hooks, minuteur absent sans agent
+claude plugin test mods/agents
 ```
 
 ## Pièges
 
-- Le `label` d'un agent est un texte de modèle : longueur et retours à la ligne quelconques. Il est aplati et coupé.
-- Le moteur ne donne pas d'heure de fin : la minute se compte depuis la première lecture qui voit l'agent terminé, jusqu'à 2 secondes de retard. Un agent vu terminé d'emblée (mod chargé après) se compte depuis sa dernière requête.
-- Une recharge du mod efface les variables du module : ce qui doit durer est dans `$.state`, et l'horloge ne redémarre à `session.start` que si le bandeau avait des lignes.
-- Un coéquipier entre deux tours compte comme terminé ; un agent en attente compte comme en cours.
-- L'ordre des rangées de plusieurs mods est celui du moteur (`AbovePromptList`) ; le mod ne fait que mettre sa rangée en tête.
+- Un mod ne peut pas mesurer un texte : les largeurs viennent des avances de la police de l'application
+  (`shared/text-width.ts`), avec une marge.
+- Le kit de test ne déclenche pas le hook `prompt.compose` : sa décision est une fonction pure (`withEstimateSection`),
+  testée seule ; le hook lui-même se vérifie dans l'application.
+- La largeur de la barre est en cellules : elle en demandait autrefois 80 et rétrécissait, ce qui mettait la tâche
+  sur trois lignes.
+- Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
+- L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
+  retard au plus.
+- Une recharge du mod efface ses variables : ce qui doit durer est dans `$.state` ou `$.store`.

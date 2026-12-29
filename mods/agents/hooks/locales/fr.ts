@@ -13,4 +13,5 @@ export default {
   'left.soon': 'moins d’une minute',
   'left.minutes': '{minutes} min',
   'left.hours': '{hours} h {minutes}',
+  'main.task': 'Conversation principale',
 }

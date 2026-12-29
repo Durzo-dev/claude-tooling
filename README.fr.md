@@ -95,15 +95,17 @@ Détails : [`regie/`](regie/README.fr.md).
   </picture>
 </p>
 
-Tant qu'un sous-agent tourne, un bandeau au-dessus de la saisie lui donne une ligne ; le bandeau disparaît une
-minute après la fin du dernier.
+Tant que la conversation principale travaille sur une demande ou qu'un sous-agent tourne, un bandeau au-dessus
+de la saisie lui donne une ligne, qui disparaît une minute après la fin.
 
-- **Ce qu'il fait** : sa tâche, son modèle en court, et sa dernière action (l'outil et le fichier).
+- **Ce qu'il fait** : sa tâche (pour la conversation principale, l'étape en cours de sa liste de tâches), son
+  modèle, sa dernière action ; chacune sur une ligne, qui défile quand elle dépasse sa place.
 - **Depuis quand et à quel point il est plein** : sa durée, et le remplissage de son contexte en barre, orange
   à 70 % et rouge à 90 %, avec ses tokens.
-- **Pas d'avancement inventé** : Claude Code ne donne aucun « pourcentage fait » pour un agent, le bandeau n'en
-  montre donc pas.
-- **Quatre lignes au plus**, les agents en cours d'abord, puis « + 2 autres agents ».
+- **Quand il aura fini** : souris sur les chiffres, « fin ≈ 14 h 32 · dans 12 min · étape 3/7 ». Les agents rendent
+  compte de leurs étapes par l'outil du mod (celles de la conversation principale viennent de sa liste de tâches),
+  et l'estimation apprend, d'une session à l'autre, de combien les estimations des agents se trompaient.
+- **Quatre lignes au plus**, celles en cours d'abord, puis « + 2 autres agents ».
 
 Détails : [`mods/agents/`](mods/agents/README.fr.md).
 

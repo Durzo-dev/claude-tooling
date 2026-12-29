@@ -34,6 +34,18 @@ export type Eta =
   | { kind: 'running'; endAt: number; remainingMs: number; done: number | null; total: number | null }
   | { kind: 'ended'; endAt: number }
 
+/** One step of the main conversation's task list, as the app's plan tool gives it. */
+export type PlanItem = { content: string; status: 'pending' | 'in_progress' | 'completed' }
+
+/** What the band keeps of the main conversation's current request. */
+export type MainState = {
+  turnId: string
+  startTime: number
+  /** When its turn ended; null while it runs. */
+  endedAt: number | null
+  plan: PlanItem[]
+}
+
 /** What the band shows: the lines, and how many agents are left out below them. */
 export type Banner = { lines: Line[]; more: number }
 
@@ -50,6 +62,10 @@ declare module 'claude-code' {
       reports: Record<string, Report[]>
       /** The agents whose end was already learnt from, by agent id. */
       learnt: Record<string, true>
+      /** The main conversation's current request: its turn and its task list; null before any. */
+      main: MainState | null
+      /** The main conversation's model, as its system prompt names it. */
+      mainModel: string
     }
   }
 }

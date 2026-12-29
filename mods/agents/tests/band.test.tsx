@@ -3,6 +3,8 @@ import type { AgentInfo } from 'claude-code'
 
 import { READ_EVERY_MS, REPORT_TOOL_NAME, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
+import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
+import { PLAN_TOOL } from '../hooks/main'
 import { createTranslator } from '../hooks/i18n'
 import { firstOf } from '../hooks/rows'
 import type { AgentLike } from '../hooks/rows'
@@ -68,6 +70,11 @@ function world(on: On) {
   })
   on('tool.call', () => ({ result: {} }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  // The main conversation's turns, its system prompt and its context, beneath the mod.
+  on('turn.start', (_, e: { turnId: string }) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e: { answer: string }) => ({ text: e.answer }))
+  on('prompt.compose', () => ({ sections: [{ id: 'engine', text: 'You are Claude.', scope: 'shared' }] }))
+  on('session.usage', () => ({ value: { context: { tokens: 50_000, window: 200_000, percent: 25 }, rateLimits: [], startedAt: START } }))
   // No regie mod here: the language is the Dictée's file, else the system's.
   on('fs.read', () => ({ value: state.language }))
   on('process.run', () => ({ value: { exitCode: 0, stdout: 'en\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
@@ -261,12 +268,12 @@ test('a report gives the end estimate shown over the bar; a bad one is refused w
   await ui.unmount()
 })
 
-test('the main conversation is not offered the report tool, and cannot use it', async ($, on) => {
+test('before any request has started, the main conversation has nothing to report', async ($, on) => {
   world(on)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const answer = (await $.tool.call({ tool: REPORT_TOOL_NAME, done: 0, total: 3 } as never)) as { deny?: string }
-  expect(answer.deny).toContain('subagents')
+  expect(answer.deny).toContain('No request')
 })
 
 test('an agent that ended after its own estimate leaves what it teaches in the store, once', async ($, on) => {
@@ -301,5 +308,50 @@ test('a task longer than its room slides by, a short one does not; the bar keeps
   await clock.advance(READ_EVERY_MS)
   ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   expect((await ui.findAll({ type: 'Svg' } as never)).length).toBe(0)
+  await ui.unmount()
+})
+
+const plan = ($: { tool: { call: (input: never) => Promise<unknown> } }, input: Record<string, unknown>) => $.tool.call({ tool: PLAN_TOOL, ...input } as never)
+
+test('the matchers name the tools as the constants do', () => {
+  expect(REPORT_TOOL_NAME).toBe('mcp__agents__report_progress')
+  expect(PLAN_TOOL).toBe('mcp__ccd_turn__update_plan')
+})
+
+test('a request of the main conversation is a line: its step, its steps done, its end; then it ends', async ($, on) => {
+  const { clock } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.turn.start({ text: 'build it', turnId: 'turn-1' } as never)
+  await $.tool.call({ tool: REPORT_TOOL_NAME, done: 0, total: 3, estimate_minutes: 30 } as never)
+  await plan($, { intro: 'x', scope: 'continuation', items: [{ content: 'Read the code', status: 'in_progress' }, { content: 'Write the fix', status: 'pending' }, { content: 'Test it', status: 'pending' }] })
+  await clock.advance(READ_EVERY_MS)
+
+  let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  let shown = await texts(ui)
+  expect(shown).toContain('Main conversation · Read the code')
+  expect(shown).toContain('25%')
+  expect(shown.some(text => /^done ≈ .+ · in \d+ min · step 0\/3$/.test(text))).toBe(true)
+  await ui.unmount()
+
+  // A step done: the next one is the line's task, and the steps move.
+  await clock.advance(4 * 60_000)
+  await plan($, { advance: true })
+  await clock.advance(READ_EVERY_MS)
+  ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  shown = await texts(ui)
+  expect(shown).toContain('Main conversation · Write the fix')
+  expect(shown.some(text => text.includes('step 1/3'))).toBe(true)
+  await ui.unmount()
+
+  // Its turn ends: a check mark, then nothing a minute later.
+  await $.turn.complete({ answer: 'done', durationMs: 1, isAborted: false, turnId: 'turn-1' } as never)
+  await clock.advance(READ_EVERY_MS)
+  ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  expect(await texts(ui)).toContain('✓')
+  await ui.unmount()
+  await clock.advance(70_000)
+  ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  expect(await texts(ui)).toEqual(['engine'])
   await ui.unmount()
 })

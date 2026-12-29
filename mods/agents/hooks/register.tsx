@@ -7,7 +7,8 @@ import type { Language, Translate } from './i18n'
 import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, trackEnds } from './rows'
 import type { AgentLike } from './rows'
 import { estimateEnd, etaText, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
-import { REPORT_ERRORS } from './model-texts'
+import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS } from './model-texts'
+import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, reportsAfterPlan, withEstimateSection } from './main'
 import { BAR_CELLS, cellsOf, figuresCells, fitLine } from './fit'
 import type { Room } from './fit'
 import { CELL_PX } from './shared/text-width'
@@ -23,6 +24,8 @@ const actions = atom({ plugin: 'agents', key: 'actions' } as const, {})
 const seen = atom({ plugin: 'agents', key: 'seen' } as const, {})
 const reports = atom({ plugin: 'agents', key: 'reports' } as const, {})
 const learnt = atom({ plugin: 'agents', key: 'learnt' } as const, {})
+const main = atom({ plugin: 'agents', key: 'main' } as const, null)
+const mainModel = atom({ plugin: 'agents', key: 'mainModel' } as const, '')
 
 /** The tool the subagents report their progress with, as the model calls it. */
 export const REPORT_TOOL_NAME = `mcp__agents__${REPORT_TOOL.name}`
@@ -72,6 +75,17 @@ const run = {
   language: 'en' as Language,
   isSystemAsked: false,
   system: null as unknown,
+}
+
+// The main conversation's context: the session's window, as the status line reads it (none known: 0).
+async function mainContext($: EngineInterface): Promise<{ tokens: number; window: number | undefined }> {
+  try {
+    const { context } = await $.session.usage()
+
+    return { tokens: context.tokens ?? 0, window: context.window }
+  } catch {
+    return { tokens: 0, window: undefined }
+  }
 }
 
 // The ratios learnt from the agents of earlier sessions: real run over the agent's own estimate.
@@ -155,8 +169,13 @@ async function readAgents($: EngineInterface): Promise<void> {
   run.isReading = true
 
   try {
-    const agents = await $.agent.list()
     const now = await $.clock.now()
+    const agents: AgentLike[] = [...(await $.agent.list())]
+    const request = await read($, main)
+
+    if (request !== null) {
+      agents.push(mainAgent(request, await mainContext($), run.t('main.task'), (await read($, mainModel)) || undefined))
+    }
     const known = await read($, seen)
     const ends = trackEnds(agents, known, now)
     const reported = await read($, reports)
@@ -183,6 +202,7 @@ async function readAgents($: EngineInterface): Promise<void> {
       await update($, actions, () => ({}))
       await update($, reports, () => ({}))
       await update($, learnt, () => ({}))
+      await update($, main, () => null)
     }
   } catch (error) {
     $.ui.log(`${$.plugin.name}: ${String(error)}`)
@@ -219,16 +239,15 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // The report tool is the subagents' alone: the main conversation is not offered it.
-  on('tool.offer', { tool: REPORT_TOOL_NAME }, ($, e, next) => (e.agentId === undefined ? { isOffered: false } : next(e)))
 
   // A report: checked, kept with the agent's others, answered at once (no permission asked, nothing else done).
-  on('tool.call', { tool: REPORT_TOOL_NAME }, async ($, e) => {
-    if (e.agentId === undefined) {
+  on('tool.call', { tool: 'mcp__agents__report_progress' }, async ($, e) => {
+    // The main conversation reports for its current request, which it has once its turn started.
+    if (e.agentId === undefined && (await read($, main)) === null) {
       return { deny: REPORT_ERRORS.mainConversation }
     }
 
-    const id = e.agentId
+    const id = e.agentId ?? MAIN_ID
     const report = parseReport(e, await $.clock.now())
 
     if ('error' in report) {
@@ -241,6 +260,44 @@ export const register: Register = on => {
     return { result: { noted: true, done: report.done, total: report.total } }
   })
 
+  // The main conversation starts a request: a new line, its task list and reports anew.
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      const now = await $.clock.now()
+      await update($, main, () => ({ turnId: e.turnId, startTime: now, endedAt: null, plan: [] }))
+      await update($, reports, current => ({ ...current, [MAIN_ID]: [] }))
+      await update($, learnt, current => Object.fromEntries(Object.entries(current).filter(([id]) => id !== MAIN_ID)))
+      await update($, actions, current => Object.fromEntries(Object.entries(current).filter(([id]) => id !== MAIN_ID)))
+      ensureClock($)
+    }
+
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      const now = await $.clock.now()
+      await update($, main, current => (current !== null && current.turnId === e.turnId ? { ...current, endedAt: now } : current))
+    }
+
+    return next(e)
+  })
+
+  // The main conversation's system prompt (the one with the task-list tool) asks for its own estimate, once.
+  on('prompt.compose', async ($, e, next) => {
+    const composed = await next(e)
+
+    if (!e.tools.includes(PLAN_TOOL)) {
+      return composed
+    }
+
+    if ((await read($, mainModel)) !== e.model) {
+      await update($, mainModel, () => e.model)
+    }
+
+    return { ...composed, sections: withEstimateSection(composed.sections, e.tools, { id: MAIN_SECTION_ID, text: MAIN_INSTRUCTION }) }
+  })
+
   // A subagent starts, in the foreground or the background, or an agent's own: the band has a line to follow.
   // A new one (not a resumed run, nor a workflow's, whose prompt is not the agent's own) is asked to report.
   on('agent.spawn', async ($, e, next) => {
@@ -251,10 +308,25 @@ export const register: Register = on => {
     return started
   })
 
-  // The last action of an agent. The main conversation's calls are none of this mod's business, nor the reports.
+  // The main conversation's task list: its steps are its progress reports.
+  on('tool.call', { tool: 'mcp__ccd_turn__update_plan' }, async ($, e, next) => {
+    if (e.agentId === undefined && (await read($, main)) !== null) {
+      const now = await $.clock.now()
+      const request = (await read($, main))!
+      const plan = nextPlan(request.plan, e as unknown as Record<string, unknown>)
+
+      await update($, main, current => (current === null ? current : { ...current, plan }))
+      await update($, reports, current => ({ ...current, [MAIN_ID]: reportsAfterPlan(current[MAIN_ID] ?? [], plan, now) }))
+      ensureClock($)
+    }
+
+    return next(e)
+  })
+
+  // The last action of an agent, and of the main conversation; not the reports nor the task list.
   on('tool.call', async ($, e, next) => {
-    if (e.agentId !== undefined && e.tool !== REPORT_TOOL_NAME) {
-      const id = e.agentId
+    if (e.tool !== REPORT_TOOL_NAME && e.tool !== PLAN_TOOL && (e.agentId !== undefined || (await read($, main)) !== null)) {
+      const id = e.agentId ?? MAIN_ID
       const action = describeAction(e as unknown as { tool: string } & Record<string, unknown>)
 
       await update($, actions, current => ({ ...current, [id]: action }))
