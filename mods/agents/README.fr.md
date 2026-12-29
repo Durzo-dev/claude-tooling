@@ -141,7 +141,7 @@ claude plugin test mods/agents
   (une cible de 32 caractères).
 - La ligne de l'application entre deux rangées du bandeau est pâle (46 sur un fond de 37, sur 255) : le bandeau
   dessine ses propres traits au-dessus et en dessous de ses lignes, dans la couleur de remplissage des jauges
-  (`RULE_ROWS` de haut, `RULE_GAP` autour).
+  (`RULE_ROWS` de haut, collés à la première et à la dernière ligne : `RULE_GAP` vaut 0).
   Entre deux lignes, un trait plus fin de la même couleur (`LINE_RULE_ROWS`), aucun avant la première ni après la
   dernière. Les traits du haut et du bas vont jusqu'aux bords du panneau (`RULE_BLEED`, une marge latérale
   négative), au-delà du corps du bandeau.

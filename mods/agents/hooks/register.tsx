@@ -39,7 +39,8 @@ const COLORS = { running: 'claude', done: 'success', failed: 'error', stopped: '
 const TEXT_BAR_CELLS = 8
 /** The rules above and under the lines: their height, in rows (about one pixel and a half), and the room around them. */
 export const RULE_ROWS = 0.08
-export const RULE_GAP = 0.35
+// No room between them and the first and last lines (Durzo): the room is only around the rules between two lines.
+export const RULE_GAP = 0
 /**
  * How far the top and bottom rules reach past the band's body on each side, in cells: to the panel's edges (the app
  * keeps 15 px of a screenshot, 1.6 cells, between them and the body).

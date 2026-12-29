@@ -484,10 +484,13 @@ test('a rule above and under the lines, in the gauges\' fill colour: the app\'s 
   state.agents = [agent('a', { description: 'Court' })]
   await spawn($)
   const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
-  const ruled = ((await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]).find(box => box.props?.gap === RULE_GAP)
+  const ruled = ((await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]).find(box => box.children?.some(child => child?.props?.key === 'rule-top'))
   await ui.unmount()
 
   const kids = (ruled?.children ?? []).filter(child => typeof child === 'object')
+  // Right against the first and the last lines: no room between them.
+  expect(ruled?.props?.gap).toBe(RULE_GAP)
+  expect(RULE_GAP).toBe(0)
   expect(kids[0]?.props).toMatchObject({ key: 'rule-top', backgroundColor: 'promptBorder' })
   expect(kids[1]?.props?.key).toBe('lines')
   expect(kids.at(-1)?.props).toMatchObject({ key: 'rule-bottom', backgroundColor: 'promptBorder' })
