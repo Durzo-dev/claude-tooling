@@ -128,8 +128,9 @@ claude plugin test mods/agents
 - A tooltip shows the whole text: each line keeps `titles` (the task, and the action with its target as the call gave
   it, the full path or command, up to `MAX_TITLE`), apart from the texts cut for the line (a target of 32 characters).
 - The app's own line between two rows of the band is faint (46 on a ground of 37, out of 255): the band draws its own
-  rules above and under its lines, in the gauges' fill colour (`RULE_ROWS` high, `RULE_GAP` around them). The band's own Box has a negative bottom margin (`BAND_MARGIN_BOTTOM`):
-  of the room the app leaves around each row of the band, only that one can be taken back.
+  rules above and under its lines, in the gauges' fill colour (`RULE_ROWS` high, `RULE_GAP` around them). The app leaves about 18 px above and under the band's row, which no vertical margin takes
+  back: the row keeps a Box shorter than the lines by `BAND_LIFT` and `BAND_DROP` rows (`bandRows`), and the lines
+  float over it, lifted by `BAND_LIFT`, covering that room.
   Between two lines, a thinner rule of the same colour (`LINE_RULE_ROWS`), none before the first or after the last.
   The top and bottom rules reach the panel's edges (`RULE_BLEED`, a negative side margin), past the band's body.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).

@@ -41,11 +41,22 @@ const TEXT_BAR_CELLS = 8
 export const RULE_ROWS = 0.08
 export const RULE_GAP = 0.35
 /**
- * The band's bottom margin, in rows: negative, it takes back part of the room the app leaves under each row of the
- * band (measured on the Dictée row: 18 px of a screenshot became 12). Only a negative bottom margin on a row's own
- * outer Box is honoured: a negative top margin, a relative `top` or a margin on a Box inside change nothing.
+ * The room the app leaves above and under the band's row (18 and 17 px of a screenshot), which no vertical margin
+ * takes back (measured four times). The band keeps in the row a Box that much shorter than its lines, and draws the
+ * lines over it, floating, lifted by BAND_LIFT rows: they cover that room. Rows here are those of the rules' height
+ * (0.08 of a row is 2 px of a screenshot: 25 px a row); to set on screenshots.
  */
-export const BAND_MARGIN_BOTTOM = -0.45
+export const BAND_LIFT = 0.72
+export const BAND_DROP = 0.68
+/** A line's height, in rows, for the height of the floating lines (to set on screenshots). */
+export const LINE_ROWS = 1
+
+/** The height of the lines drawn floating, in rows: the rules, the lines, the rules between them and their room. */
+export function bandRows(lineCount: number): number {
+  const lines = Math.max(1, lineCount)
+
+  return 2 * RULE_ROWS + 2 * RULE_GAP + lines * LINE_ROWS + (lines - 1) * (LINE_RULE_ROWS + 2 * LINE_RULE_GAP)
+}
 /**
  * How far the top and bottom rules reach past the band's body on each side, in cells: to the panel's edges (the app
  * keeps 15 px of a screenshot, 1.6 cells, between them and the body).
@@ -420,8 +431,13 @@ export const register: Register = on => {
     // band is too faint to set the agents apart (measured: 46 on a ground of 37, out of 255).
     const rule = (key: string) => <Box key={key} height={RULE_ROWS} marginX={-RULE_BLEED} backgroundColor="promptBorder" flexShrink={0} />
 
+    // The row keeps a Box shorter than the lines by the app's room above and under it; the lines float over it,
+    // lifted into that room. A floating Box takes no width of its own: it is given the body's.
+    const lineCount = rows.length + (shown.more > 0 ? 1 : 0)
+
     return (
-      <Box flexDirection="column" gap={RULE_GAP} marginBottom={BAND_MARGIN_BOTTOM}>
+      <Box key="frame" position="relative" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP)} flexShrink={0}>
+      <Box key="floating" position="absolute" top={-BAND_LIFT} left={0} width={e.props.bodyColumns} flexDirection="column" gap={RULE_GAP}>
         {rule('rule-top')}
         <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
         {rows.flatMap(({ line, row, eta }, index) => {
@@ -477,6 +493,7 @@ export const register: Register = on => {
         {shown.more > 0 ? <Text dimColor>{moreText(shown.more, run.t)}</Text> : null}
         </Box>
         {rule('rule-bottom')}
+      </Box>
       </Box>
     )
   })

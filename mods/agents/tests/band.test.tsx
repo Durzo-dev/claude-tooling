@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { BAND_MARGIN_BOTTOM, LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { BAND_DROP, BAND_LIFT, bandRows, LINE_RULE_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -370,7 +370,7 @@ test('on hover only the bar gives way: the estimate takes its room, the time, sh
   // The test kit keeps no `hover` prop (the app applies it).
   // The bar floats (it moves out on hover); the estimate is in the line's flow, hidden until the pointer comes, in
   // the bar's width: revealed in place, not as a floating card.
-  const placed = boxes.filter(box => box.props?.position === 'absolute')
+  const placed = boxes.filter(box => box.props?.position === 'absolute' && box.props?.key !== 'floating')
   expect(placed).toHaveLength(1)
   expect(placed[0]!.props).toMatchObject({ width: BAR_CELLS, left: 0, backgroundColor: 'promptBorder' })
   const hidden = boxes.filter(box => box.props?.display === 'none')
@@ -484,14 +484,17 @@ test('a rule above and under the lines, in the gauges\' fill colour: the app\'s 
   state.agents = [agent('a', { description: 'Court' })]
   await spawn($)
   const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
-  const ruled = ((await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]).find(box => box.children?.some(child => child?.props?.key === 'rule-top'))
+  const all = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]
+  const ruled = all.find(box => box.children?.some(child => child?.props?.key === 'rule-top'))
+  const frame = all.find(box => box.props?.key === 'frame')
   await ui.unmount()
 
   const kids = (ruled?.children ?? []).filter(child => typeof child === 'object')
   expect(ruled?.props?.gap).toBe(RULE_GAP)
-  // The bottom margin the desktop honours, taking back part of the room the app leaves under the band's row.
-  expect(ruled?.props?.marginBottom).toBe(BAND_MARGIN_BOTTOM)
-  expect(BAND_MARGIN_BOTTOM).toBeLessThan(0)
+  // The lines float, lifted into the app's room above the row, over a Box that much shorter than they are.
+  expect(ruled?.props).toMatchObject({ key: 'floating', position: 'absolute', top: -BAND_LIFT, left: 0 })
+  expect(Math.abs(Number(frame?.props?.height) - (bandRows(1) - BAND_LIFT - BAND_DROP))).toBeLessThan(1e-9)
+  expect(frame?.props?.position).toBe('relative')
   expect(kids[0]?.props).toMatchObject({ key: 'rule-top', backgroundColor: 'promptBorder' })
   expect(kids[1]?.props?.key).toBe('lines')
   expect(kids.at(-1)?.props).toMatchObject({ key: 'rule-bottom', backgroundColor: 'promptBorder' })

@@ -141,8 +141,9 @@ claude plugin test mods/agents
   (une cible de 32 caractères).
 - La ligne de l'application entre deux rangées du bandeau est pâle (46 sur un fond de 37, sur 255) : le bandeau
   dessine ses propres traits au-dessus et en dessous de ses lignes, dans la couleur de remplissage des jauges
-  (`RULE_ROWS` de haut, `RULE_GAP` autour). La boîte du bandeau a une marge basse négative (`BAND_MARGIN_BOTTOM`) :
-  de la place que l'application laisse autour de chaque rangée du bandeau, seule celle-là peut être reprise.
+  (`RULE_ROWS` de haut, `RULE_GAP` autour). L'application laisse environ 18 px au-dessus et en dessous de la rangée du bandeau,
+  qu'aucune marge verticale ne reprend : la rangée garde une boîte plus courte que les lignes de `BAND_LIFT` et
+  `BAND_DROP` rangs (`bandRows`), et les lignes flottent par-dessus, remontées de `BAND_LIFT`, sur cette place.
   Entre deux lignes, un trait plus fin de la même couleur (`LINE_RULE_ROWS`), aucun avant la première ni après la
   dernière. Les traits du haut et du bas vont jusqu'aux bords du panneau (`RULE_BLEED`, une marge latérale
   négative), au-delà du corps du bandeau.
