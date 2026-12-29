@@ -551,7 +551,9 @@ test('the agents left out are counted on a line of their own, after a rule, cent
   expect(inSlot.map(child => String(child.props?.key))).toEqual(['first-hidden', 'more'])
   expect(inSlot[0]?.props?.display).toBe('none')
   expect((inSlot[0]?.children ?? []).filter(child => typeof child === 'object').map(child => String((child as { props?: Record<string, unknown> }).props?.key))).toEqual(['e'])
-  expect(inSlot[1]?.props).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0, justifyContent: 'center' })
+  expect(inSlot[1]?.props).toMatchObject({ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', alignItems: 'center' })
+  // The place has a line's height of its own (its children float or are hidden): the count is centred in it.
+  expect(slot.props?.height).toBe(LINE_ROWS)
   expect(MOVED_OUT).toBeGreaterThan(100)
   // The other one left out: hidden, after its rule, revealed with the first.
   const hidden = kids.at(-1) as { props?: Record<string, unknown>; children?: unknown[] }

@@ -530,13 +530,15 @@ export const register: Register = on => {
         {shown.more > 0
           ? [
               <Box key="rule-more" height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />,
-              <Box key="more-slot" position="relative" flexDirection="column" minHeight={LINE_ROWS} flexShrink={0}>
+              // A line's height of its own: its children float or are hidden, and a least height was not kept (the count
+              // sat low, past it). The count fills it and is centred in it, as a line's text is.
+              <Box key="more-slot" position="relative" flexDirection="column" height={LINE_ROWS} flexShrink={0}>
                 {hidden.length > 0 ? (
                   <Box key="first-hidden" flexDirection="column" display="none" hover={{ display: 'flex', scope: MORE_SCOPE }}>
                     {lineBoxes(rows[shown.lines.length]!, shown.lines.length).at(-1)}
                   </Box>
                 ) : null}
-                <Box key="more" position="absolute" top={0} left={0} right={0} flexDirection="row" justifyContent="center" hover={{ scope: MORE_SCOPE, left: MOVED_OUT }}>
+                <Box key="more" position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="row" justifyContent="center" alignItems="center" hover={{ scope: MORE_SCOPE, left: MOVED_OUT }}>
                   <Text dimColor>{moreText(shown.more, run.t)}</Text>
                 </Box>
               </Box>,
