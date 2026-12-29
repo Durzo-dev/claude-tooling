@@ -70,6 +70,8 @@ declare module 'claude-code' {
       main: MainState | null
       /** The main conversation's model, as its system prompt names it. */
       mainModel: string
+      /** True while the person has unfolded the agents left out (pressed the count). */
+      unfolded: boolean
     }
   }
 }

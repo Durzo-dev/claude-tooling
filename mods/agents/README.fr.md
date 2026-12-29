@@ -146,13 +146,12 @@ claude plugin test mods/agents
   du bandeau, qu'aucune marge verticale ne reprend : la rangée garde une boîte plus courte que les lignes de
   `BAND_LIFT` et `BAND_DROP` rangs (`bandRows`, une ligne comptée `LINE_ROWS`, mesurée), et les lignes flottent
   par-dessus, remontées de `BAND_LIFT`, sur cette place. Entre deux lignes, un trait plus fin de la même couleur
-  (`LINE_RULE_ROWS`) ; les agents laissés de côté sont comptés sur une ligne à eux après un tel trait, centrée, et leurs lignes (jusqu'à
-  `MAX_HIDDEN`, 5 : le bandeau prend au plus la moitié de la fenêtre environ) la suivent, dessinées cachées : le pointeur n'importe où sur les agents (toute la bordure est dans le
-  groupe) les révèle et fait sortir le compte du bandeau (`MOVED_OUT`), la première prenant sa place ; elles restent
-  tant que le pointeur est sur les agents (un groupe de survol de la surface,
-  `MORE_SCOPE` ; aucun hook ne tourne, le mod ne peut donc pas savoir quand le pointeur s'en va, ni les garder
-  ouvertes sur un clic). Une boîte de la hauteur des lignes, cachée dans le même groupe, est révélée avec elles,
-  pour que la rangée grandisse et que les rangées du dessous descendent ; le compte s'éclaire quand il allume le groupe. Les
+  (`LINE_RULE_ROWS`) ; les agents laissés de côté sont comptés sur une ligne à eux après un tel trait, centrée,
+  un bouton sans cadre : un clic déplie leurs lignes (jusqu'à `MAX_HIDDEN`, 5 : le bandeau prend au plus la moitié de
+  la fenêtre environ) avant lui, qui devient « Réduire » et les replie. L'état est celui du mod (`unfolded`, replié de
+  lui-même quand plus aucun n'est laissé de côté) : un groupe de survol de la surface les révélait bien, mais chaque
+  redessin du bandeau (toutes les 2 s) le remettait à zéro sous un pointeur immobile. La rangée grandit avec elles, et
+  les rangées du dessous descendent.Les
   coins de la bordure sont ceux de l'application, tous arrondis (aucun rayon ne se donne, ni un
   coin laissé carré : une boîte qui coupait le pied de la bordure n'a rien coupé, vu).
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).

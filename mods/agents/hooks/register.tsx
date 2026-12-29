@@ -26,6 +26,8 @@ const reports = atom({ plugin: 'agents', key: 'reports' } as const, {})
 const learnt = atom({ plugin: 'agents', key: 'learnt' } as const, {})
 const main = atom({ plugin: 'agents', key: 'main' } as const, null)
 const mainModel = atom({ plugin: 'agents', key: 'mainModel' } as const, '')
+// True while the person has unfolded the agents left out (a press on the count; a press on « Fold » folds them).
+const unfolded = atom({ plugin: 'agents', key: 'unfolded' } as const, false)
 
 /** The tool the subagents report their progress with, as the model calls it. */
 export const REPORT_TOOL_NAME = `mcp__agents__${REPORT_TOOL.name}`
@@ -58,9 +60,9 @@ export const BAND_DROP = 1.08
  * between two lines to the next, with 0.74 rows of rule and room (1 row was counted, and 35 px stayed under). */
 export const LINE_ROWS = 0.66
 /**
- * The height of the count's place, in rows: a line's box, as the first line left out takes it (0.66 let the rule under
- * it run over its text; 0.88 left it 38 px from rule to rule where a line takes 42: seen). Its excess over LINE_ROWS
- * is added to the row, so that the border's foot stays put.
+ * The height of the count's line, in rows: a line's box (0.66 let the rule under a line in that place run over its text;
+ * 0.88 left it 38 px from rule to rule where a line takes 42: seen). Its excess over LINE_ROWS is added to the row, so
+ * that the border's foot stays put.
  */
 export const SLOT_ROWS = 1.04
 
@@ -78,13 +80,6 @@ export const RULE_BLEED = 1.6
 /** The rule between two lines: thinner than the band's (about one pixel), with this room around it. */
 export const LINE_RULE_ROWS = 0.04
 export const LINE_RULE_GAP = 0.35
-/**
- * The hover group of the count of the agents left out and of their hidden lines. The count needs a hover style of its
- * own to join the group (with the scope alone it did not light it: seen): it moves out of the band, by MOVED_OUT
- * cells, as the bar does on hover, the first hidden line showing in its place.
- */
-export const MORE_SCOPE = 'agents-more'
-export const MOVED_OUT = 1000
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
@@ -241,6 +236,9 @@ async function readAgents($: EngineInterface): Promise<void> {
 
     await refreshLanguage($)
     await update($, banner, () => next)
+    if (next.more === 0 && (await read($, unfolded))) {
+      await update($, unfolded, () => false)
+    }
 
     if (!hasLines(next) && !hasRunning(agents)) {
       run.timer?.cancel()
@@ -398,7 +396,7 @@ export const register: Register = on => {
     }
 
     const ui = $.ui.resolve(e)
-    const { Box, Text } = ui
+    const { Box, Text, Button } = ui
 
     if (e.surface === 'terminal') {
       return (
@@ -454,7 +452,8 @@ export const register: Register = on => {
     // The row keeps a Box shorter than the lines by the app's room above and under it; the lines float over it,
     // lifted into that room. A floating Box takes no width of its own: it spans its left and right (a width worked out
     // in cells fell 6 px short of the panel's right edge).
-    const lineCount = shown.lines.length + (shown.more > 0 ? 1 : 0)
+    const isUnfolded = shown.more > 0 && (await read($, unfolded))
+    const lineCount = shown.lines.length + (isUnfolded ? hidden.length : 0) + (shown.more > 0 ? 1 : 0)
 
     // One line, after a rule when it is not the first: the shown lines and the hidden ones alike.
     const lineBoxes = ({ line, row, eta }: (typeof rows)[number], index: number) => {
@@ -511,13 +510,8 @@ export const register: Register = on => {
     return (
       <Box key="frame" position="relative" flexDirection="column" flexShrink={0}>
       <Box key="base" height={Math.max(0, bandRows(lineCount) - BAND_LIFT - BAND_DROP) + (shown.more > 0 ? SLOT_ROWS - LINE_ROWS : 0)} flexShrink={0} />
-      {/* Revealed with the hidden lines: the row grows by them, and the rows under it move down. */}
-      {hidden.length > 1 ? (
-        <Box key="reveal-room" height={(hidden.length - 1) * (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP)} flexShrink={0} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }} />
-      ) : null}
-      {/* The floating lines. The whole border is in the hover group of the lines left out: the pointer anywhere on the
-          agents reveals them, and they stay while it is on them. Its corners are all rounded: a Box that cuts what
-          passes its foot, with the border's bottom pushed past it, cut nothing (seen). */}
+      {/* The floating lines. Its corners are all rounded: a Box that cuts what passes its foot, with the border's bottom
+          pushed past it, cut nothing (seen). */}
       <Box key="floating" position="absolute" top={-BAND_LIFT} left={-RULE_BLEED} right={-RULE_BLEED} flexDirection="column">
       <Box
         key="bordered"
@@ -526,36 +520,29 @@ export const register: Register = on => {
         borderColor="promptBorder"
         paddingX={RULE_BLEED - BORDER_CELLS}
         paddingY={RULE_GAP}
-        hover={{ scope: MORE_SCOPE, borderColor: 'promptBorder' }}
       >
         <Box key="lines" flexDirection="column" gap={LINE_RULE_GAP}>
         {rows.slice(0, shown.lines.length).flatMap(lineBoxes)}
-        {/* The agents left out: a line of their own, after a rule like the others, centred. The count lies over the
-            first hidden line's place: the pointer on it reveals the hidden lines (a hover group of the surface's, no
-            hook runs) and moves the count out of the band, so that the first hidden line shows in its place. */}
+        {/* Unfolded, the lines left out follow the others, each after its rule. */}
+        {isUnfolded ? rows.slice(shown.lines.length).flatMap((found, index) => lineBoxes(found, shown.lines.length + index)) : null}
+        {/* The count, a line of its own after a rule, centred: pressed, it unfolds the lines left out, and the line becomes
+            « Fold », which folds them. The state is the mod's: a hover was reset at each redraw (every 2 s). */}
         {shown.more > 0
           ? [
               <Box key="rule-more" height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />,
-              // A line's height of its own: its children float or are hidden, and a least height was not kept (the count
-              // sat low, past it). The count fills it and is centred in it, as a line's text is.
-              <Box key="more-slot" position="relative" flexDirection="column" height={SLOT_ROWS} flexShrink={0}>
-                {hidden.length > 0 ? (
-                  <Box key="first-hidden" flexDirection="column" display="none" hover={{ display: 'flex', scope: MORE_SCOPE }}>
-                    {lineBoxes(rows[shown.lines.length]!, shown.lines.length).at(-1)}
-                  </Box>
-                ) : null}
-                <Box key="more" position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="row" justifyContent="center" alignItems="center" hover={{ scope: MORE_SCOPE, left: MOVED_OUT }}>
-                  <Text dimColor>{moreText(shown.more, run.t)}</Text>
-                </Box>
+              <Box key="more" flexDirection="row" justifyContent="center" alignItems="center" height={SLOT_ROWS} flexShrink={0}>
+                <Button
+                  key={isUnfolded ? 'fold' : 'unfold'}
+                  plain
+                  dimColor
+                  label={isUnfolded ? run.t('band.fold') : moreText(shown.more, run.t)}
+                  onPress={async () => {
+                    await update($, unfolded, () => !isUnfolded)
+                  }}
+                />
               </Box>,
             ]
           : null}
-        {/* The other lines left out, drawn hidden, revealed with the first. */}
-        {hidden.length > 1 ? (
-          <Box key="hidden" flexDirection="column" gap={LINE_RULE_GAP} display="none" hover={{ display: 'flex', scope: MORE_SCOPE }}>
-            {rows.slice(shown.lines.length + 1).flatMap((found, index) => lineBoxes(found, shown.lines.length + 1 + index))}
-          </Box>
-        ) : null}
         </Box>
       </Box>
       </Box>

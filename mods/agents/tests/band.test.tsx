@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, MORE_SCOPE, MOVED_OUT, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -529,46 +529,45 @@ test('between two lines, a thinner rule; none before the first line nor after th
   expect(LINE_RULE_ROWS).toBeLessThan(RULE_ROWS)
 })
 
-test('the agents left out are counted on a line of their own, after a rule, centred', async ($, on) => {
+test('the agents left out are counted on a line of their own, after a rule, centred; a press unfolds them, « Fold » folds them', async ($, on) => {
   const { state } = world(on)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   state.agents = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => agent(id, { description: `Tâche ${id}` }))
   await spawn($)
-  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
-  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: unknown[] }[]
+  type Found = { props?: Record<string, unknown>; children?: unknown[] }
+  const linesOf = async (ui: { findAll: (query: never) => Promise<unknown> }) => {
+    const boxes = (await ui.findAll({ type: 'Box' } as never)) as Found[]
+    const lines = boxes.find(box => box.props?.key === 'lines')
+
+    return { boxes, keys: (lines?.children ?? []).filter((child): child is Found => typeof child === 'object' && child !== null).map(child => String(child.props?.key)) }
+  }
+
+  // Folded: four lines and three rules between them, then a rule and the count, centred, a plain button.
+  let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  let drawn = await linesOf(ui)
+  expect(drawn.keys).toEqual(['a', 'rule-b', 'b', 'rule-c', 'c', 'rule-d', 'd', 'rule-more', 'more'])
+  expect(drawn.boxes.find(box => box.props?.key === 'more')?.props).toMatchObject({ justifyContent: 'center', alignItems: 'center', height: SLOT_ROWS })
+  const count = (await ui.find({ type: 'Button', key: 'unfold' } as never)) as Found | undefined
+  expect(count?.props).toMatchObject({ plain: true, label: '+ 2 other agents' })
+  await ui.press({ key: 'unfold' } as never)
   await ui.unmount()
 
-  const lines = boxes.find(box => box.props?.key === 'lines')
-  const kids = (lines?.children ?? []).filter((child): child is { props?: Record<string, unknown> } => typeof child === 'object' && child !== null)
-  // Four lines and three rules between them, then a rule and the count's place, then the other one left out, hidden.
-  expect(kids.map(child => String(child.props?.key)).slice(-3)).toEqual(['rule-more', 'more-slot', 'hidden'])
-  expect(kids.filter(child => !String(child.props?.key).startsWith('rule-'))).toHaveLength(6)
-  // The count's place: the first line left out, drawn hidden, under the count laid over it (moved out of the band on
-  // hover, the test kit keeping no hover prop), centred.
-  const slot = kids.at(-2) as { props?: Record<string, unknown>; children?: unknown[] }
-  const inSlot = (slot.children ?? []).filter((child): child is { props?: Record<string, unknown>; children?: unknown[] } => typeof child === 'object' && child !== null)
-  expect(inSlot.map(child => String(child.props?.key))).toEqual(['first-hidden', 'more'])
-  expect(inSlot[0]?.props?.display).toBe('none')
-  expect((inSlot[0]?.children ?? []).filter(child => typeof child === 'object').map(child => String((child as { props?: Record<string, unknown> }).props?.key))).toEqual(['e'])
-  expect(inSlot[1]?.props).toMatchObject({ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', alignItems: 'center' })
-  // The place has a line's height of its own (its children float or are hidden): the count is centred in it.
-  expect(slot.props?.height).toBe(SLOT_ROWS)
-  expect(SLOT_ROWS).toBeGreaterThan(LINE_ROWS)
-  // The row grows by the place's excess over a counted line, so that the border's foot stays put.
-  const base = boxes.find(box => box.props?.key === 'base')
-  expect(Math.abs(Number(base?.props?.height) - (bandRows(5) - BAND_LIFT - BAND_DROP + SLOT_ROWS - LINE_ROWS))).toBeLessThan(1e-9)
-  expect(MOVED_OUT).toBeGreaterThan(100)
-  // The other one left out: hidden, after its rule, revealed with the first.
-  const hidden = kids.at(-1) as { props?: Record<string, unknown>; children?: unknown[] }
-  expect(hidden.props?.display).toBe('none')
-  const inside = (hidden.children ?? []).filter((child): child is { props?: Record<string, unknown> } => typeof child === 'object' && child !== null)
-  expect(inside.map(child => String(child.props?.key))).toEqual(['rule-f', 'f'])
-  expect(MORE_SCOPE.length).toBeGreaterThan(0)
-  // The row's room for the lines past the first one (it takes the count's place), revealed with them.
-  const room = boxes.find(box => box.props?.key === 'reveal-room')
-  expect(room?.props?.display).toBe('none')
-  expect(Math.abs(Number(room?.props?.height) - (LINE_ROWS + LINE_RULE_ROWS + 2 * LINE_RULE_GAP))).toBeLessThan(1e-9)
+  // Unfolded: the two left out follow, each after its rule, and the count's line is « Fold ».
+  ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  drawn = await linesOf(ui)
+  expect(drawn.keys).toEqual(['a', 'rule-b', 'b', 'rule-c', 'c', 'rule-d', 'd', 'rule-e', 'e', 'rule-f', 'f', 'rule-more', 'more'])
+  expect(((await ui.find({ type: 'Button', key: 'fold' } as never)) as Found | undefined)?.props?.label).toBe('Fold')
+  // The row grows by them, so that the border's foot stays on the app's line.
+  const base = drawn.boxes.find(box => box.props?.key === 'base')
+  expect(Math.abs(Number(base?.props?.height) - (bandRows(7) - BAND_LIFT - BAND_DROP + SLOT_ROWS - LINE_ROWS))).toBeLessThan(1e-9)
+  await ui.press({ key: 'fold' } as never)
+  await ui.unmount()
+
+  // Folded again.
+  ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  expect((await linesOf(ui)).keys.slice(-3)).toEqual(['d', 'rule-more', 'more'])
+  await ui.unmount()
 })
 
 test('with every agent shown, no count and no rule for it', async ($, on) => {
@@ -581,5 +580,5 @@ test('with every agent shown, no count and no rule for it', async ($, on) => {
   const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
   await ui.unmount()
 
-  expect(boxes.some(box => box.props?.key === 'more' || box.props?.key === 'more-slot' || box.props?.key === 'rule-more' || box.props?.key === 'hidden')).toBe(false)
+  expect(boxes.some(box => box.props?.key === 'more' || box.props?.key === 'rule-more')).toBe(false)
 })

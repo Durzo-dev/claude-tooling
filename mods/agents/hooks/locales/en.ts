@@ -2,6 +2,7 @@
 export default {
   'band.more.one': '+ {count} other agent',
   'band.more.other': '+ {count} other agents',
+  'band.fold': 'Fold',
   'action.starting': 'starting',
   'eta.none': 'end not estimated yet',
   'eta.running': 'done ≈ {time} · in {left}',
