@@ -133,7 +133,8 @@ claude plugin test mods/agents
   The app leaves about 18 px above and under the band's row, which no vertical margin takes back: the row keeps a Box
   shorter than the lines by `BAND_LIFT` and `BAND_DROP` rows (`bandRows`, a line counted `LINE_ROWS`, measured), and
   the lines float over it, lifted by `BAND_LIFT`, covering that room. Between two lines, a thinner rule of the same
-  colour (`LINE_RULE_ROWS`). The border's corners are the app's own: it cannot be given the panel's radius.
+  colour (`LINE_RULE_ROWS`); the agents left out are counted on a line of their own after such a rule, centred. The
+  border's corners are the app's own: it cannot be given the panel's radius.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
 - A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.

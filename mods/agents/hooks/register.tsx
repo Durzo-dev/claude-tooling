@@ -507,7 +507,15 @@ export const register: Register = on => {
             </Box>
           )]
         })}
-        {shown.more > 0 ? <Text dimColor>{moreText(shown.more, run.t)}</Text> : null}
+        {/* The agents left out: a line of their own, after a rule like the others, centred. */}
+        {shown.more > 0
+          ? [
+              <Box key="rule-more" height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />,
+              <Box key="more" flexDirection="row" justifyContent="center">
+                <Text dimColor>{moreText(shown.more, run.t)}</Text>
+              </Box>,
+            ]
+          : null}
         </Box>
       </Box>
       </Box>

@@ -525,3 +525,34 @@ test('between two lines, a thinner rule; none before the first line nor after th
   expect(rules.every(rule => rule.props?.height === LINE_RULE_ROWS && rule.props?.backgroundColor === 'promptBorder')).toBe(true)
   expect(LINE_RULE_ROWS).toBeLessThan(RULE_ROWS)
 })
+
+test('the agents left out are counted on a line of their own, after a rule, centred', async ($, on) => {
+  const { state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => agent(id, { description: `Tâche ${id}` }))
+  await spawn($)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: unknown[] }[]
+  await ui.unmount()
+
+  const lines = boxes.find(box => box.props?.key === 'lines')
+  const kids = (lines?.children ?? []).filter((child): child is { props?: Record<string, unknown> } => typeof child === 'object' && child !== null)
+  // Four lines and three rules between them, then a rule and the count.
+  expect(kids.map(child => String(child.props?.key)).slice(-2)).toEqual(['rule-more', 'more'])
+  expect(kids.at(-1)?.props).toMatchObject({ flexDirection: 'row', justifyContent: 'center' })
+  expect(kids.filter(child => !String(child.props?.key).startsWith('rule-'))).toHaveLength(5)
+})
+
+test('with every agent shown, no count and no rule for it', async ($, on) => {
+  const { state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a'), agent('b')]
+  await spawn($)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  await ui.unmount()
+
+  expect(boxes.some(box => box.props?.key === 'more' || box.props?.key === 'rule-more')).toBe(false)
+})

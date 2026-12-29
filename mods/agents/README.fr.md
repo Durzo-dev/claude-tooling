@@ -146,7 +146,8 @@ claude plugin test mods/agents
   du bandeau, qu'aucune marge verticale ne reprend : la rangée garde une boîte plus courte que les lignes de
   `BAND_LIFT` et `BAND_DROP` rangs (`bandRows`, une ligne comptée `LINE_ROWS`, mesurée), et les lignes flottent
   par-dessus, remontées de `BAND_LIFT`, sur cette place. Entre deux lignes, un trait plus fin de la même couleur
-  (`LINE_RULE_ROWS`). Les coins de la bordure sont ceux de l'application : on ne peut pas lui donner le rayon du
+  (`LINE_RULE_ROWS`) ; les agents laissés de côté sont comptés sur une ligne à eux après un tel trait, centrée. Les
+  coins de la bordure sont ceux de l'application : on ne peut pas lui donner le rayon du
   panneau.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
 - L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
