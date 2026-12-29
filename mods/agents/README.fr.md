@@ -20,7 +20,9 @@ fin, le bandeau montre une ligne pour chacun :
 
 Le bandeau est disposé en tableau : chaque colonne (icône, tâche, modèle, action, puis durée, barre, pourcentage,
 tokens) a la largeur de son texte le plus long parmi les lignes, pour que toutes s'alignent d'une ligne à l'autre ;
-la place qui reste va entre l'action et les chiffres, alignés à droite. La tâche et l'action restent chacune sur une
+la place qui reste va entre l'action et les chiffres, alignés à droite. Une colonne de texte (tâche, modèle, action)
+centre ses libellés quand leurs largeurs varient beaucoup : le plus court sous 60 % du plus large et au moins 4
+cellules d'écart (`CENTER_BELOW`, `CENTER_MIN_GAP` dans `hooks/fit.ts`) ; sinon, ils commencent à sa gauche. La tâche et l'action restent chacune sur une
 ligne : quand leurs colonnes ne peuvent pas toutes deux tenir leur texte le plus long, elles se partagent la place
 (la tâche au moins la moitié), et une ligne plus longue que sa colonne défile, dans un seul sens, en boucle (coupée
 par « … » si le système demande moins d'animations), comme les lignes longues des jauges.

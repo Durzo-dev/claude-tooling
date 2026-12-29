@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { BAR_CELLS, cellsOf, figuresCells, fitBand, fitLine, GAP_CELLS, MIN_ACTION_CELLS, SLACK } from '../hooks/fit'
+import { BAR_CELLS, CENTER_BELOW, CENTER_MIN_GAP, cellsOf, figuresCells, fitBand, fitLine, GAP_CELLS, MIN_ACTION_CELLS, shouldCenter, SLACK } from '../hooks/fit'
 import type { BandRow } from '../hooks/fit'
 
 const LONG_TASK = 'G36 formes de corpulence : régler les six morphologies et leurs transitions'
@@ -92,4 +92,25 @@ test('with no action on any line there is no action column; with no bar on any l
   expect(fit.percent).toBeNull()
   expect(fit.tokens).toBeNull()
   expect(fit.duration).toBe(cellsOf('1m02'))
+})
+
+test('a text column centres its labels when they differ much in width, else starts them at its left', () => {
+  // Opus / Sonnet / Haiku: close widths, left.
+  expect(shouldCenter(['Opus', 'Sonnet', 'Haiku'])).toBe(false)
+  // A short task beside a long one: centred.
+  expect(shouldCenter(['T43', 'Chercher les appels de toPng dans le code'])).toBe(true)
+  // One label alone, or empty ones beside it, centre nothing.
+  expect(shouldCenter(['Conversation principale'])).toBe(false)
+  expect(shouldCenter(['Conversation principale', '', null])).toBe(false)
+  // The narrowest under the share, but too few cells apart: left.
+  const near = ['ab', 'abc']
+  expect(cellsOf('ab') < cellsOf('abc') * CENTER_BELOW).toBe(false)
+  expect(shouldCenter(near)).toBe(false)
+  expect(CENTER_MIN_GAP).toBeGreaterThan(0)
+})
+
+test('the band says which text columns centre; the figures never do (they are right-aligned)', () => {
+  const fit = fitBand(160, [row('T43', 'Opus', 'Read a.ts'), row('Chercher les appels de toPng dans tout le code', 'Sonnet', 'Edit src/export/png-writer.mjs')])
+
+  expect(fit.center).toEqual({ task: true, model: false, action: true })
 })

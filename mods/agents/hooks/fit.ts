@@ -14,6 +14,12 @@ export const GAP_CELLS = 1.1
 export const TEXT_MARGIN = 1.08
 /** Left unused, so that an estimate a little short never pushes a child out of the line. */
 export const SLACK = 2
+/**
+ * A text column centres its labels when they differ much in width: the narrowest under this share of the widest,
+ * and at least CENTER_MIN_GAP cells apart. Otherwise they start at the column's left, as a table's text does.
+ */
+export const CENTER_BELOW = 0.6
+export const CENTER_MIN_GAP = 4
 /** Below this many cells, the last action is not shown: the task takes its room. */
 export const MIN_ACTION_CELLS = 6
 
@@ -85,6 +91,22 @@ export type BandFit = {
   tokens: number | null
   /** Per line: whether its task, its action slide (longer than the column). */
   slides: { task: boolean; action: boolean }[]
+  /** Per text column: centred when its labels differ much in width (shouldCenter). */
+  center: { task: boolean; model: boolean; action: boolean }
+}
+
+/** Whether a column of these labels centres them: the narrowest well under the widest (empty labels left out). */
+export function shouldCenter(texts: readonly (string | null)[]): boolean {
+  const widths = texts.filter((text): text is string => text !== null && text !== '').map(cellsOf)
+
+  if (widths.length < 2) {
+    return false
+  }
+
+  const widest = Math.max(...widths)
+  const narrowest = Math.min(...widths)
+
+  return narrowest < widest * CENTER_BELOW && widest - narrowest >= CENTER_MIN_GAP
 }
 
 const widest = (texts: readonly (string | null)[]): number => Math.max(0, ...texts.map(text => (text === null ? 0 : cellsOf(text))))
@@ -117,5 +139,6 @@ export function fitBand(columns: number, rows: readonly BandRow[]): BandFit {
     percent,
     tokens,
     slides: rows.map(row => ({ task: cellsOf(row.description) > task + 0.01, action: action !== null && row.action !== null && cellsOf(row.action) > action + 0.01 })),
+    center: { task: shouldCenter(rows.map(row => row.description)), model: shouldCenter(rows.map(row => row.model)), action: shouldCenter(rows.map(row => row.action)) },
   }
 }

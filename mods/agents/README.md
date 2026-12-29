@@ -19,7 +19,9 @@ one line each:
 
 The band is laid out as a table: each column (icon, task, model, action, then time, bar, share, tokens) is as wide
 as its widest text among the lines, so that every column lines up from one line to the next; the room left over
-stays between the action and the figures, which are aligned to the right. The task and the action each stay on one
+stays between the action and the figures, which are aligned to the right. A text column (task, model, action) centres
+its labels when they differ much in width: the narrowest under 60 % of the widest and at least 4 cells apart
+(`CENTER_BELOW`, `CENTER_MIN_GAP` in `hooks/fit.ts`); otherwise they start at its left. The task and the action each stay on one
 line: when their columns cannot both hold their widest text, they share the room (the task at least half), and a
 line longer than its column slides by, one way, round and round (cut by "…" when the system asks for less
 motion), as the gauges' long lines do.

@@ -366,13 +366,13 @@ export const register: Register = on => {
     }
 
     // A text on one line: whole when it fits its room, else sliding by (cut by "…" with less motion asked).
-    const oneLine = (text: string, room: Room, isDim: boolean, key: string) =>
+    const oneLine = (text: string, room: Room, isDim: boolean, key: string, isCentered = false) =>
       room.slides && 'Svg' in ui ? (
         <Box key={key} width={room.cells} flexShrink={0}>
           {h(ui.Svg, { source: marqueeSvg(text, room.cells * CELL_PX, isDim ? DIM_LINE : BODY_LINE), alt: text, width: room.cells * CELL_PX, height: BODY_LINE.height, isInteractive: true })}
         </Box>
       ) : (
-        <Box key={key} width={room.cells} flexShrink={0}>
+        <Box key={key} width={room.cells} flexShrink={0} justifyContent={isCentered ? 'center' : 'flex-start'}>
           <Text dimColor={isDim} wrap="truncate-end">
             {text}
           </Text>
@@ -407,13 +407,13 @@ export const register: Register = on => {
               <Box width={fit.icon} flexShrink={0}>
                 <Text color={COLORS[line.state]}>{row.icon}</Text>
               </Box>
-              {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task')}
+              {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task)}
               {fit.model > 0 ? (
-                <Box width={fit.model} flexShrink={0}>
+                <Box width={fit.model} flexShrink={0} justifyContent={fit.center.model ? 'center' : 'flex-start'}>
                   <Text dimColor>{row.model}</Text>
                 </Box>
               ) : null}
-              {fit.action === null ? null : oneLine(row.action ?? '', { cells: fit.action, slides: slides.action }, true, 'action')}
+              {fit.action === null ? null : oneLine(row.action ?? '', { cells: fit.action, slides: slides.action }, true, 'action', fit.center.action)}
               <Box flexGrow={1} />
               {/* Each figure in its column, aligned to the right: the columns line up from one line to the next. */}
               <Box width={fit.duration} flexShrink={0} justifyContent="flex-end">

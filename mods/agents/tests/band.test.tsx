@@ -380,3 +380,24 @@ test('on hover only the bar gives way: the estimate takes its room, the time, sh
   expect(shown).toContain('end not estimated yet')
   await ui.unmount()
 })
+
+test('every line has the same columns: the figures sit at the same place, right-aligned; a varied text column is centred', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: 'T43' }), agent('b', { description: 'Chercher les appels de toPng dans tout le code', startTime: START + 1000 })]
+  await spawn($)
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const lines = ((await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown>; children?: { props?: Record<string, unknown> }[] }[]).filter(box => box.props?.flexDirection === 'row' && box.props?.gap === 'sm')
+
+  expect(lines).toHaveLength(2)
+  // Child by child, the same widths on both lines: the columns line up.
+  const widths = lines.map(line => (line.children ?? []).map(child => child.props?.width ?? null))
+  expect(widths[0]).toEqual(widths[1])
+  // The figures' columns are right-aligned; the task column, whose labels differ much, is centred.
+  const justify = lines[0]!.children!.map(child => child.props?.justifyContent ?? null)
+  expect(justify.filter(value => value === 'flex-end').length).toBe(3)
+  expect(justify[1]).toBe('center')
+  await ui.unmount()
+})
