@@ -1,4 +1,4 @@
-// The drawing of the /reglages row: what it shows is decided in settings.ts, its texts are the locale files'.
+// The drawing of the /claude-tooling row: what it shows is decided in settings.ts, its texts are the locale files'.
 import type { EngineInterface } from 'claude-code'
 
 import { GEAR_SIZE, GEAR_SVG, SWITCH_HEIGHT, SWITCH_WIDTH, switchSvg } from './icons'

@@ -29,5 +29,5 @@ export default {
   'day.4': 'Thu',
   'day.5': 'Fri',
   'day.6': 'Sat',
-  'command.none': 'No gauge is shown: /reglages chooses them.',
+  'command.none': 'No gauge is shown: /claude-tooling chooses them.',
 } as Record<string, string>

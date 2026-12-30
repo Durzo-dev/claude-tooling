@@ -1,4 +1,4 @@
-// The drawings of the /reglages row. They are images: they cannot take the theme's colours, so they carry their own.
+// The drawings of the /claude-tooling row. They are images: they cannot take the theme's colours, so they carry their own.
 
 /** The accent of the app and the grey of a switch that is off, readable on a light ground and on a dark one. */
 export const ACCENT = '#257de0'

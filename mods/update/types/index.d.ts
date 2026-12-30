@@ -31,7 +31,7 @@ export type View = {
   fill: number
 }
 
-/** The /reglages row, while open: the settings' values by /config key, and the language of its texts. */
+/** The /claude-tooling row, while open: the settings' values by /config key, and the language of its texts. */
 export type SettingsView = { values: Record<string, string | number | boolean>; language: 'en' | 'fr' }
 
 declare module 'claude-code' {

@@ -56,7 +56,7 @@ un hook `AbovePromptList` qui met la rangée du bandeau en tête.
 
 Éteint, le mod se met en veille : pas de bandeau, pas d’outil de compte rendu, rien de demandé aux agents, rien de lu. Sans la ligne de la conversation principale, son modèle n’est pas non plus sollicité pour une estimation. Au-delà de 4 lignes, moins de lignes sont gardées derrière le compte, pour que le bandeau déplié en tienne 9 au plus.
 
-`/reglages` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
+`/claude-tooling` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
 
 ## Comment la fin est estimée
 

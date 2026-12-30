@@ -1,4 +1,4 @@
-// The decisions of the /reglages row, with no engine: which mods and settings it shows, what is chosen, what a
+// The decisions of the /claude-tooling row, with no engine: which mods and settings it shows, what is chosen, what a
 // press sets. The values are those of the /config rows `<mod>.<field>` (the mods' userConfig); the fields, bounds
 // and choices here are held to each mod's manifest by tests/settings-catalog.test.mjs.
 
@@ -24,7 +24,7 @@ export type Mod = {
   /** The plugin's name, as in its /config keys. */
   mod: string
   name: string
-  /** False for this mod: it holds /reglages, so it cannot be put to sleep from it. */
+  /** False for this mod: it holds /claude-tooling, so it cannot be put to sleep from it. */
   hasSwitch: boolean
   lines: readonly SettingLine[]
 }

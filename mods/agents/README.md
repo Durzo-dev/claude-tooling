@@ -53,7 +53,7 @@ The band is drawn first: the row of the `dictee-button` mod (Dictée button and 
 
 Off, the mod sleeps: no band, no report tool, nothing asked of the agents, nothing read. Without the main conversation’s line, its model is not asked for an estimate either. With more than 4 lines, fewer are kept out of sight behind the count, so that the band unfolded holds 9 at most.
 
-`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
+`/claude-tooling` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 
 ## How the end is estimated
 

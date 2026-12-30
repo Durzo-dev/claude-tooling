@@ -24,7 +24,7 @@ The text is drawn by the engine's own Markdown (the mod hands it the text with i
 
 Off, the mod sleeps: replies are left as they are and nothing is read.
 
-`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
+`/claude-tooling` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 
 ## Files
 

@@ -70,7 +70,7 @@ Un bouton **Dictée** au-dessus de la saisie lance et arrête le micro ; l'onde 
 - **Les chiffres sont gardés** : un nombre, un nom de fichier ou un identifiant dicté mais absent du texte
   reformulé est signalé en rouge.
 
-**Réglages** (`/reglages`) : l’onde pendant une dictée et le cadran de la Régie sur la rangée, ou le bouton éteint (les jauges et le cadran restent).
+**Réglages** (`/claude-tooling`) : l’onde pendant une dictée et le cadran de la Régie sur la rangée, ou le bouton éteint (les jauges et le cadran restent).
 
 Détails : [`dictee/`](dictee/README.fr.md).
 
@@ -89,7 +89,7 @@ chaque processus qu'elle lance sur le PC (et ceux de ses sous-agents) reçoit mo
 - **`/regie 1-10`** règle le score depuis la saisie.
 - **La langue de la conversation** : tous les mods parlent la langue dans laquelle Claude répond, français ou
   anglais, et démarrent la session suivante dans celle-ci ; le réglage de langue en fixe une à la main.
-- **Réglages** (`/reglages`) : la langue des mods, ou la Régie éteinte.
+- **Réglages** (`/claude-tooling`) : la langue des mods, ou la Régie éteinte.
 
 Détails : [`regie/`](regie/README.fr.md).
 
@@ -119,7 +119,7 @@ de la saisie lui donne une ligne, qui disparaît une minute après la fin.
 - **Quatre lignes au plus**, celles en cours d'abord (celle qui finira le plus tôt en tête), puis « + 2 autres
   agents » : un clic les déplie (jusqu'à cinq de plus), **Réduire** les replie.
 
-**Réglages** (`/reglages`) : le nombre de lignes visibles, la ligne de la conversation principale, ou le bandeau éteint.
+**Réglages** (`/claude-tooling`) : le nombre de lignes visibles, la ligne de la conversation principale, ou le bandeau éteint.
 
 Détails : [`mods/agents/`](mods/agents/README.fr.md).
 
@@ -140,7 +140,7 @@ encart en tête liste les phrases qui portent un mot à regarder (*échec*, *éc
 - **Seul l'affichage change** : le message enregistré reste tel que Claude l'a écrit. Liens, tableaux, listes
   et code restent intacts.
 
-**Réglages** (`/reglages`) : le nombre de phrases dans l’encart, ou le mod éteint.
+**Réglages** (`/claude-tooling`) : le nombre de phrases dans l’encart, ou le mod éteint.
 
 Détails : [`mods/highlights/`](mods/highlights/README.fr.md).
 
@@ -168,7 +168,7 @@ Trois cases sur la rangée Dictée, toujours là, qui se remplissent chacune de 
   dans un seul sens, en boucle (coupée par « … » si le système demande moins d'animations).
 - **Sur une fenêtre étroite**, les libellés passent en version courte.
 
-**Réglages** (`/reglages`) : chacune des trois jauges affichée ou non, ou le mod éteint.
+**Réglages** (`/claude-tooling`) : chacune des trois jauges affichée ou non, ou le mod éteint.
 
 Détails : [`mods/gauge/`](mods/gauge/README.fr.md).
 
@@ -197,7 +197,7 @@ s'effacent. La mise à jour refuse de se faire si tu as modifié des fichiers du
 dernière Release est demandée à GitHub au plus une fois par jour (par semaine si tu le règles ainsi), sans rien envoyer sur toi. Les mods d'une
 conversation ouverte restent ce qu'ils sont : la nouvelle version se charge dans les suivantes.
 
-**Réglages** (`/reglages`) : `/reglages` dans une conversation affiche les réglages de tous les mods au-dessus de la
+**Réglages** (`/claude-tooling`) : `/claude-tooling` dans une conversation affiche les réglages de tous les mods au-dessus de la
 saisie, avec un interrupteur pour éteindre ceux dont tu ne veux pas ; celui de ce mod est la fréquence de sa
 vérification (chaque jour, chaque semaine, ou les seules versions obligatoires). Un terminal les a aussi dans `/config`,
 sous des titres en anglais (un manifeste n’a qu’une langue).

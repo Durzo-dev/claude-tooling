@@ -15,11 +15,11 @@ import {
 import type { CheckMode } from './update'
 
 const view = atom({ plugin: 'update', key: 'view' } as const, null as View | null)
-// The /reglages row: null while it is closed.
+// The /claude-tooling row: null while it is closed.
 const settings = atom({ plugin: 'update', key: 'settings' } as const, null as SettingsView | null)
 
 /** The command that opens and closes the settings row. */
-export const SETTINGS_COMMAND = 'reglages'
+export const SETTINGS_COMMAND = 'claude-tooling'
 
 // Kept across sessions ($.store): the last check, the version put off, the version whose install is not through.
 const CHECK_KEY = 'check'

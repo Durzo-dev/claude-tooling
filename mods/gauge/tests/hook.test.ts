@@ -128,7 +128,7 @@ test('with the three gauges off, /gauge says where to choose them', { options: {
 
   await $.session.measure(MEASURE as never)
 
-  expect(await viewNow($)).toEqual(['No gauge is shown: /reglages chooses them.'])
+  expect(await viewNow($)).toEqual(['No gauge is shown: /claude-tooling chooses them.'])
 })
 
 test('turned off, the gauge mod registers no command and reads nothing', { options: { enabled: false } }, async ($, on) => {

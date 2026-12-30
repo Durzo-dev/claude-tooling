@@ -8,7 +8,7 @@ Says that a new version of claude-tooling is out, and installs it in one click: 
 Code tab, in English or French. While it is shown, the rows of the other claude-tooling mods (the agents band, the
 Dictée row) are not drawn; other plugins' rows stay.
 
-This mod also holds `/reglages`, the row of the settings of every claude-tooling mod (below).
+This mod also holds `/claude-tooling`, the row of the settings of every claude-tooling mod (below).
 
 | State | The row | Buttons |
 | --- | --- | --- |
@@ -21,9 +21,12 @@ This mod also holds `/reglages`, the row of the settings of every claude-tooling
 The row goes only by OK, Later or Close. Later keeps the version put off: the next one, or a required one, shows.
 Close hides it until the next check.
 
-## /reglages
+## /claude-tooling
 
-`/reglages` opens a row above the prompt, and closes it (as does its **Close**): a table of the mods, their settings
+The command bears the repository's name: command names are shared by every plugin, and a name registered again replaces
+the one before, so a common word (a "settings" of another mod) would take its place without a word.
+
+`/claude-tooling` opens a row above the prompt, and closes it (as does its **Close**): a table of the mods, their settings
 and a button for each value, in English or French. The chosen button and the name of a mod that is on are in the
 accent; a number is set with − and +. Each mod but this one has a switch: off, the mod sleeps, and the row shows its
 switch and "off" alone (the Dictée keeps the line of the Régie dial, which its row still draws). Buttons are
@@ -40,7 +43,7 @@ terminal sees it too; a refused change is said in a toast.
 
 How often GitHub is asked for a new version. With `never` it is still asked once a day, but only a required version is shown.
 
-`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
+`/claude-tooling` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 
 ## Update by hand
 
@@ -61,7 +64,7 @@ changed files of the clone, set your changes aside first (commit them, or copy t
 | --- | --- |
 | `hooks/register.tsx` | the check, the row, the update itself |
 | `hooks/update.ts` | the decisions, with no engine: versions, the required mark, the check, what is offered, the setup's step lines |
-| `hooks/settings.ts` | what the `/reglages` row shows and what a press sets, with no engine |
+| `hooks/settings.ts` | what the `/claude-tooling` row shows and what a press sets, with no engine |
 | `hooks/settings-row.tsx`, `icons.ts` | the drawing of that row, its switch and its icon |
 | `hooks/locales/en.ts`, `fr.ts` | the texts |
 | `hooks/i18n.ts` | the language, chosen as the other mods do |

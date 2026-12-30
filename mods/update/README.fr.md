@@ -9,7 +9,7 @@ saisie, dans l'onglet Code, en anglais ou en français. Tant qu'elle est là, le
 claude-tooling (le bandeau des agents, la rangée Dictée) ne sont pas dessinées ; celles des autres plugins
 restent.
 
-Ce mod porte aussi `/reglages`, la rangée des réglages de tous les mods de claude-tooling (plus bas).
+Ce mod porte aussi `/claude-tooling`, la rangée des réglages de tous les mods de claude-tooling (plus bas).
 
 | État | La rangée | Boutons |
 | --- | --- | --- |
@@ -22,9 +22,12 @@ Ce mod porte aussi `/reglages`, la rangée des réglages de tous les mods de cla
 La rangée ne disparaît que par OK, Plus tard ou Fermer. Plus tard garde la version écartée : la suivante, ou une
 obligatoire, est annoncée. Fermer la cache jusqu'à la vérification suivante.
 
-## /reglages
+## /claude-tooling
 
-`/reglages` ouvre une rangée au-dessus de la saisie, et la ferme (comme son bouton **Fermer**) : un tableau des mods,
+La commande porte le nom du dépôt : les noms de commande sont communs à tous les plugins, et un nom déclaré à nouveau
+remplace le précédent, donc un mot courant (un « réglages » d'un autre mod) prendrait sa place sans prévenir.
+
+`/claude-tooling` ouvre une rangée au-dessus de la saisie, et la ferme (comme son bouton **Fermer**) : un tableau des mods,
 de leurs réglages et d’un bouton par valeur, en anglais ou en français. Le bouton choisi et le nom d’un mod allumé sont
 dans la couleur d’accent ; un nombre se règle par − et +. Chaque mod sauf celui-ci a un interrupteur : éteint, le mod se
 met en veille, et la rangée ne montre que son interrupteur et « désactivé » (la Dictée garde la ligne du cadran de la Régie, que sa rangée
@@ -43,7 +46,7 @@ refusé est dit dans un avis.
 
 À quelle fréquence GitHub est interrogé sur une nouvelle version. Avec `never`, il l’est toujours une fois par jour, mais seule une version obligatoire est montrée.
 
-`/reglages` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
+`/claude-tooling` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
 
 ## Mise à jour à la main
 
@@ -64,7 +67,7 @@ des fichiers du clone, mets d'abord tes changements de côté (commite-les, ou c
 | --- | --- |
 | `hooks/register.tsx` | la vérification, la rangée, la mise à jour elle-même |
 | `hooks/update.ts` | les décisions, sans moteur : versions, marque obligatoire, vérification, ce qui est proposé, les lignes d'étape de l'installation |
-| `hooks/settings.ts` | ce que montre la rangée `/reglages` et ce que fixe un appui, sans moteur |
+| `hooks/settings.ts` | ce que montre la rangée `/claude-tooling` et ce que fixe un appui, sans moteur |
 | `hooks/settings-row.tsx`, `icons.ts` | le dessin de cette rangée, son interrupteur et son icône |
 | `hooks/locales/en.ts`, `fr.ts` | les textes |
 | `hooks/i18n.ts` | la langue, choisie comme les autres mods |

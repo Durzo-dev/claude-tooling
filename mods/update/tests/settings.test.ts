@@ -1,4 +1,4 @@
-// The decisions of the /reglages row, with no engine.
+// The decisions of the /claude-tooling row, with no engine.
 import { expect, test } from 'claude-code/testing'
 
 import { changeOf, imposedLanguage, MODS, sections, settingKeys, valuesOf } from '../hooks/settings'

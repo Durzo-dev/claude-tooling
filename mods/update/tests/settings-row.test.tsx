@@ -1,4 +1,4 @@
-// The /reglages row, its command and its presses. The test kit answers $.config here.
+// The /claude-tooling row, its command and its presses. The test kit answers $.config here.
 import { expect, mock, test } from 'claude-code/testing'
 
 import { ACCENT, TRACK_OFF } from '../hooks/icons'
@@ -97,7 +97,7 @@ async function start($: Engine, clock: { settle: () => Promise<void> }) {
   await clock.settle()
 }
 
-const reglages = ($: Engine) => $.command.run({ command: 'reglages', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as never)
+const settingsCommand = ($: Engine) => $.command.run({ command: 'claude-tooling', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as never)
 
 type Found = { key?: string; text?: string; props?: Record<string, unknown> }
 type Ui = { findAll: (query: { type: 'Text' | 'Button' | 'Box' | 'Svg' }) => Promise<Found[]>; press: (query: { key: string }) => Promise<unknown> }
@@ -106,22 +106,22 @@ const texts = async (ui: Ui) => (await ui.findAll({ type: 'Text' })).map(found =
 const buttons = async (ui: Ui) => (await ui.findAll({ type: 'Button' })).map(found => found.key)
 const quiet = { values: { ...VALUES, 'update.check': 'never' } }
 
-test('/reglages opens the row and closes it again; Close closes it too', async ($, on) => {
+test('/claude-tooling opens the row and closes it again; Close closes it too', async ($, on) => {
   const { clock, state } = world(on, quiet)
 
   await start($, clock)
-  expect(state.commands.map(command => command.name)).toEqual(['reglages'])
+  expect(state.commands.map(command => command.name)).toEqual(['claude-tooling'])
   const ui = await $.ui.mount(ROW)
   expect(await buttons(ui)).not.toContain('close-settings')
 
-  expect(await reglages($)).toEqual({})
+  expect(await settingsCommand($)).toEqual({})
   expect(await texts(ui)).toContain('Mod settings')
   expect(await buttons(ui)).toContain('close-settings')
   await ui.press({ key: 'close-settings' })
   expect(await buttons(ui)).not.toContain('close-settings')
 
-  await reglages($)
-  await reglages($)
+  await settingsCommand($)
+  await settingsCommand($)
   expect(await texts(ui)).not.toContain('Mod settings')
 })
 
@@ -129,7 +129,7 @@ test('the row lists every mod and its buttons, with a switch for all but update'
   const { clock } = world(on, quiet)
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount(ROW)
   const shown = await texts(ui)
 
@@ -151,7 +151,7 @@ test('a light install shows no Régie and no Dictée', async ($, on) => {
   const { clock } = world(on, { values })
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount(ROW)
 
   expect(await texts(ui)).not.toContain('Régie')
@@ -163,7 +163,7 @@ test('a press writes the setting, and the row shows the new value', async ($, on
   const { clock, state } = world(on, quiet)
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount(ROW)
 
   await ui.press({ key: 'more:agents.max_lines' })
@@ -188,7 +188,7 @@ test('a mod turned off keeps its switch and says so, and turns on again', async 
   const { clock, state } = world(on, quiet)
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount(ROW)
 
   await ui.press({ key: 'flip:agents.enabled' })
@@ -205,7 +205,7 @@ test('a refused change is said in a toast and changes nothing', async ($, on) =>
   const { clock, state } = world(on, { ...quiet, deny: 'locked by your organization' })
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount(ROW)
   await ui.press({ key: 'more:agents.max_lines' })
 
@@ -218,7 +218,7 @@ test('a language chosen turns the row to it at once; auto and the Régie off fol
   const { clock } = world(on, quiet)
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount(ROW)
   await ui.press({ key: 'choose:regie.language:fr' })
   expect(await texts(ui)).toContain('Réglages des mods')
@@ -234,7 +234,7 @@ test('the chosen button and the name of a mod that is on are in the accent, with
   const { clock } = world(on, { values: { ...quiet.values, 'highlights.enabled': false } })
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount(ROW)
   const boxes = await ui.findAll({ type: 'Box' })
   const cards = boxes.filter(box => box.props?.borderStyle === 'round')
@@ -274,7 +274,7 @@ test('on the terminal the row is drawn without pictures, and its buttons press',
   const { clock, state } = world(on, quiet)
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
 
   expect(await ui.findAll({ type: 'Svg' })).toEqual([])
@@ -295,7 +295,7 @@ test('the settings row goes first and the other rows stay, even while a version 
   })
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   await $.ui.mount(list)
   expect(seen).toEqual(['update', 'agents', 'other', 'dictee-button'])
 })
@@ -304,7 +304,7 @@ test('a version offered stays under the settings, in the row of the update mod',
   const { clock } = world(on)
 
   await start($, clock)
-  await reglages($)
+  await settingsCommand($)
   const ui = await $.ui.mount(ROW)
 
   expect(await texts(ui)).toContain('claude-tooling 1.3.0 available')
@@ -316,7 +316,7 @@ test('with no settings to read, the command says so', async ($, on) => {
 
   await start($, clock)
 
-  expect((await reglages($)).text).toBe('The mods’ settings are not available in this session.')
+  expect((await settingsCommand($)).text).toBe('The mods’ settings are not available in this session.')
 })
 
 // The setting `check` of the update mod itself.

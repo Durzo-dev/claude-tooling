@@ -1,4 +1,4 @@
-// The /reglages row (mods/update/hooks/settings.ts) and the mods' manifests say the same settings: each field of a
+// The /claude-tooling row (mods/update/hooks/settings.ts) and the mods' manifests say the same settings: each field of a
 // userConfig is in the row, with the same kind, choices and bounds, and the row shows no field a manifest lacks.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

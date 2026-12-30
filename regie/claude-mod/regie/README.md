@@ -15,4 +15,4 @@ Documentation: [mod.md](../../docs/en/mod.md).
 
 Off, the Régie sleeps: no score is sent to the regulator, there is no dial and no `/regie`, and the other mods choose their language themselves.
 
-`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
+`/claude-tooling` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).

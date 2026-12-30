@@ -35,7 +35,7 @@ Three gauges, each with two lines of text, in English or French:
 
 A gauge turned off is absent from `$.gauge.view()`, so from the Dictée row and from `/gauge`. With the three off, the row keeps the button and the Régie dial in their places. Off (`enabled`), the mod sleeps: nothing is read, and there is no `$.gauge`.
 
-`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
+`/claude-tooling` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 
 ## Files
 

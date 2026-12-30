@@ -1,7 +1,7 @@
 {
   "name": "update",
-  "version": "0.3.6",
-  "description": "A row above the prompt that says a new version of claude-tooling is out and installs it in one click, and /reglages for the settings of the claude-tooling mods, in English or French",
+  "version": "0.4.0",
+  "description": "A row above the prompt that says a new version of claude-tooling is out and installs it in one click, and /claude-tooling for the settings of the claude-tooling mods, in English or French",
   "types": "./types/index.d.ts",
   "userConfig": {
     "check": {

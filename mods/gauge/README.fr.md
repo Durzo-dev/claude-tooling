@@ -35,7 +35,7 @@ Trois jauges, chacune sur deux lignes de texte, en français ou en anglais :
 
 Une jauge décochée est absente de `$.gauge.view()`, donc de la rangée Dictée et de `/gauge`. Les trois décochées, la rangée garde le bouton et le cadran de la Régie à leur place. Éteint (`enabled`), le mod se met en veille : rien n’est lu, et `$.gauge` n’existe pas.
 
-`/reglages` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
+`/claude-tooling` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
 
 ## Fichiers
 
