@@ -249,8 +249,8 @@ Claude: the mods load there.
 What it does, and what it keeps from a run to the next:
 
 - installs the Dictée app's dependencies;
-- downloads what the Dictée needs and the repository does not hold (below), skipping what is already there and
-  resuming a download that was cut;
+- downloads what the Dictée needs and the repository does not hold (below), skipping what is already there,
+  resuming a download that was cut and refusing a file whose sha256 is not the expected one;
 - builds the Régie regulator with the C# compiler of Windows (nothing to install);
 - names the six mods in `~/.claude/settings.json`, leaving your other settings and mods as they are, and keeps
   the previous file beside it;
@@ -271,6 +271,8 @@ What it does, and what it keeps from a run to the next:
 `npm test` runs the tests of the repository and of the Dictée; each mod's own tests run with
 `claude plugin test <mod folder>`.
 
+For maintainers: `npm run deps-check` checks the dependencies once a month, measures each new version on the bench and prepares a branch, never pushed, and `npm run deps-schedule` installs its scheduled task ([how it works](docs/en/deps.md)).
+
 ## 📂 Under the hood
 
 ```
@@ -285,7 +287,7 @@ claude-tooling/
 │   ├── gauge/               # the figures of the three gauges
 │   └── update/              # the row of a new version
 ├── tests/                   # repository guards: texts in both languages, no private data, README images
-├── tools/                   # setup.mjs (npm run setup); readme-mockups.cjs and apng.cjs, the images of this page
+├── tools/                   # setup.mjs (npm run setup), deps/ (npm run deps-check); readme-mockups.cjs and apng.cjs, the images of this page
 └── docs/readme/             # those images, still and animated, English and French, dark and light
 ```
 

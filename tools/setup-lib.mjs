@@ -11,13 +11,17 @@ export const MODS = [
   { name: 'update', path: 'mods/update', needsApp: false },
 ];
 
-/** What the setup downloads for the Dictée, none of it in the repository, each with its own license. */
+/**
+ * What the setup downloads for the Dictée, none of it in the repository, each with its own license and the
+ * sha256 of the file downloaded: a file that does not match is refused and removed (tools/download.mjs).
+ */
 export const DOWNLOADS = [
   {
     id: 'speech',
     label: { en: 'Parakeet TDT 0.6B V3 (speech recognition, NVIDIA, int8 by sherpa-onnx)', fr: 'Parakeet TDT 0.6B V3 (reconnaissance vocale, NVIDIA, int8 par sherpa-onnx)' },
     license: 'CC-BY-4.0',
     url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2',
+    sha256: '45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d',
     // Unpacked into this folder, which then holds sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/.
     into: 'dictee/models/stt',
     present: 'dictee/models/stt/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/encoder.int8.onnx',
@@ -28,6 +32,7 @@ export const DOWNLOADS = [
     label: { en: 'llama.cpp b12864, Vulkan build for Windows (language model engine)', fr: 'llama.cpp b12864, version Vulkan pour Windows (moteur du modèle de langage)' },
     license: 'MIT',
     url: 'https://github.com/ggml-org/llama.cpp/releases/download/b12864/llama-b12864-bin-win-vulkan-x64.zip',
+    sha256: '9d2ceff2e3c27cea02e6ccdacce21519e18487dd72c973d0737c386df7188e85',
     into: 'dictee/engines/llama',
     present: 'dictee/engines/llama/llama-server.exe',
     unpack: 'zip',
@@ -37,6 +42,7 @@ export const DOWNLOADS = [
     label: { en: 'Gemma 4 12B QAT Q4_0 (language model, Google)', fr: 'Gemma 4 12B QAT Q4_0 (modèle de langage, Google)' },
     license: 'Apache 2.0',
     url: 'https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/main/gemma-4-12b-it-qat-q4_0.gguf',
+    sha256: '93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b',
     into: 'dictee/models/llm',
     present: 'dictee/models/llm/gemma-4-12b-it-qat-q4_0.gguf',
     unpack: null,
@@ -179,6 +185,7 @@ export const TEXTS = {
     },
     downloading: (label) => `Downloading ${label}`,
     unpacking: (label) => `Unpacking ${label}`,
+    badChecksum: (label, expected, actual) => `${label}: the file downloaded does not match its checksum (sha256 ${actual}, expected ${expected}). It was removed and nothing was installed. Run the setup again; if this comes back, the file was changed at its source.`,
     present: (label) => `${label}: already there`,
     settingsInvalid: (file, why) => `${file} cannot be read as JSON (${why}): nothing written. Fix it, then run the setup again.`,
     settingsSaved: (file, backup) => `Mods named in ${file} (previous file kept as ${backup}).`,
@@ -213,6 +220,7 @@ export const TEXTS = {
     },
     downloading: (label) => `Téléchargement : ${label}`,
     unpacking: (label) => `Décompression : ${label}`,
+    badChecksum: (label, expected, actual) => `${label} : le fichier téléchargé ne correspond pas à sa somme de contrôle (sha256 ${actual}, attendu ${expected}). Il a été retiré et rien n'a été installé. Relance l'installation ; si cela revient, le fichier a changé à sa source.`,
     present: (label) => `${label} : déjà là`,
     settingsInvalid: (file, why) => `${file} n'est pas un JSON lisible (${why}) : rien n'a été écrit. Corrige-le, puis relance l'installation.`,
     settingsSaved: (file, backup) => `Mods nommés dans ${file} (ancien fichier gardé en ${backup}).`,

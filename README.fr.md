@@ -256,7 +256,7 @@ Ce qu'elle fait, et ce qu'elle garde d'un passage à l'autre :
 
 - installe les dépendances de l'application Dictée ;
 - télécharge ce dont la Dictée a besoin et que le dépôt ne contient pas (ci-dessous), en sautant ce qui est déjà
-  là et en reprenant un téléchargement interrompu ;
+  là, en reprenant un téléchargement interrompu et en refusant un fichier dont le sha256 n'est pas celui attendu ;
 - compile le régulateur de la Régie avec le compilateur C# de Windows (rien à installer) ;
 - nomme les six mods dans `~/.claude/settings.json`, sans toucher à tes autres réglages ni à tes autres mods,
   et garde l'ancien fichier à côté ;
@@ -277,6 +277,8 @@ Ce qu'elle fait, et ce qu'elle garde d'un passage à l'autre :
 `npm test` lance les tests du dépôt et ceux de la Dictée ; les tests propres à chaque mod se lancent avec
 `claude plugin test <dossier du mod>`.
 
+Pour les mainteneurs : `npm run deps-check` vérifie les dépendances une fois par mois, mesure chaque nouvelle version au banc et prépare une branche, jamais poussée, et `npm run deps-schedule` installe sa tâche planifiée ([fonctionnement](docs/fr/deps.md)).
+
 ## 📂 Sous le capot
 
 ```
@@ -291,7 +293,7 @@ claude-tooling/
 │   ├── gauge/               # les chiffres des trois jauges
 │   └── update/              # la rangée d'une nouvelle version
 ├── tests/                   # gardes du dépôt : textes dans les deux langues, aucune donnée privée, images du README
-├── tools/                   # setup.mjs (npm run setup) ; readme-mockups.cjs et apng.cjs, les images de cette page
+├── tools/                   # setup.mjs (npm run setup), deps/ (npm run deps-check) ; readme-mockups.cjs et apng.cjs, les images de cette page
 └── docs/readme/             # ces images, fixes et animées, en anglais et en français, sombres et claires
 ```
 

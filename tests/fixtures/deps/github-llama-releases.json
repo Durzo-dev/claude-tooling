@@ -1,0 +1,157 @@
+[
+ {
+  "tag_name": "b13815",
+  "prerelease": true,
+  "published_at": "2026-12-30T10:31:19Z",
+  "assets": [
+   {
+    "name": "llama-b13815-bin-macos-arm64.tar.gz",
+    "size": 17971710,
+    "digest": "sha256:85c001c5f5dd957c597183fc436972e905a36fdd80bf6c7cf28655ac91af54c0",
+    "created_at": "2026-12-30T10:36:17Z",
+    "updated_at": "2026-12-30T10:36:23Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13815/llama-b13815-bin-macos-arm64.tar.gz"
+   },
+   {
+    "name": "llama-b13815-bin-win-cpu-x64.zip",
+    "size": 27823951,
+    "digest": "sha256:2c92dcb51639d40a952dacadcb2b14f92a65e2521663626fe9dc83024a391f71",
+    "created_at": "2026-12-30T10:40:05Z",
+    "updated_at": "2026-12-30T10:40:22Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13815/llama-b13815-bin-win-cpu-x64.zip"
+   },
+   {
+    "name": "llama-b13815-bin-win-vulkan-x64.zip",
+    "size": 31229020,
+    "digest": "sha256:c030a95651ca5daf5d8a56636f00d94f67fc97779bd26741fb53b320a956a07b",
+    "created_at": "2026-12-30T10:44:49Z",
+    "updated_at": "2026-12-30T10:45:03Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13815/llama-b13815-bin-win-vulkan-x64.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "b13813",
+  "prerelease": true,
+  "published_at": "2026-12-30T09:35:58Z",
+  "assets": [
+   {
+    "name": "llama-b13813-bin-macos-arm64.tar.gz",
+    "size": 17971750,
+    "digest": "sha256:4f8ed3be5577d5786174625b6bb956fed4ed70d5ff8ec0857afaf4b2f3621bcb",
+    "created_at": "2026-12-30T09:38:34Z",
+    "updated_at": "2026-12-30T09:38:36Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13813/llama-b13813-bin-macos-arm64.tar.gz"
+   },
+   {
+    "name": "llama-b13813-bin-win-cpu-x64.zip",
+    "size": 27823716,
+    "digest": "sha256:8de45d14a523988996d0558b33aa59746df8174e3034f913c37608de28fd9cc1",
+    "created_at": "2026-12-30T09:40:51Z",
+    "updated_at": "2026-12-30T09:40:53Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13813/llama-b13813-bin-win-cpu-x64.zip"
+   },
+   {
+    "name": "llama-b13813-bin-win-vulkan-x64.zip",
+    "size": 31228038,
+    "digest": "sha256:f925c3e01958361e4cbc2d159af8f8b71d7dcbf8bc9a8377eacc5aed77bafb53",
+    "created_at": "2026-12-30T09:44:07Z",
+    "updated_at": "2026-12-30T09:44:20Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13813/llama-b13813-bin-win-vulkan-x64.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "b13812",
+  "prerelease": true,
+  "published_at": "2026-12-30T09:03:20Z",
+  "assets": [
+   {
+    "name": "llama-b13812-bin-macos-arm64.tar.gz",
+    "size": 17971849,
+    "digest": "sha256:40c04bc2325f7c40019fc8c11681a92fb195a207e241d760a92790df19f6ff97",
+    "created_at": "2026-12-30T09:06:33Z",
+    "updated_at": "2026-12-30T09:06:34Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13812/llama-b13812-bin-macos-arm64.tar.gz"
+   },
+   {
+    "name": "llama-b13812-bin-win-cpu-x64.zip",
+    "size": 27823072,
+    "digest": "sha256:5fb0f8e5a6bb51305d41cb6134ab5c3512fd0af3c67894575e1f287dbbddd351",
+    "created_at": "2026-12-30T09:08:58Z",
+    "updated_at": "2026-12-30T09:09:12Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13812/llama-b13812-bin-win-cpu-x64.zip"
+   },
+   {
+    "name": "llama-b13812-bin-win-vulkan-x64.zip",
+    "size": 31227597,
+    "digest": "sha256:a4a2ee6046c8ddab423a899805f8bc7ccd0789a5918518572b51f2bc59ee2b40",
+    "created_at": "2026-12-30T09:11:05Z",
+    "updated_at": "2026-12-30T09:11:20Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13812/llama-b13812-bin-win-vulkan-x64.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "b13810",
+  "prerelease": true,
+  "published_at": "2026-12-29T23:46:57Z",
+  "assets": [
+   {
+    "name": "llama-b13810-bin-macos-arm64.tar.gz",
+    "size": 17971837,
+    "digest": "sha256:cd053a6d0989273f9527c96f09f9de423dabf3940d7a9f6f1572f6f0f812c192",
+    "created_at": "2026-12-29T23:49:47Z",
+    "updated_at": "2026-12-29T23:49:48Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13810/llama-b13810-bin-macos-arm64.tar.gz"
+   },
+   {
+    "name": "llama-b13810-bin-win-cpu-x64.zip",
+    "size": 27823194,
+    "digest": "sha256:569042e4175c4c478a426aed1d6493c658fe41ae4217b60791125d998faa8e88",
+    "created_at": "2026-12-29T23:52:51Z",
+    "updated_at": "2026-12-29T23:52:54Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13810/llama-b13810-bin-win-cpu-x64.zip"
+   },
+   {
+    "name": "llama-b13810-bin-win-vulkan-x64.zip",
+    "size": 31227762,
+    "digest": "sha256:7850b6925a12084c97f459ef95c710d979319f3fa1975d5f10f797418b9eb87a",
+    "created_at": "2026-12-29T23:55:54Z",
+    "updated_at": "2026-12-29T23:56:14Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13810/llama-b13810-bin-win-vulkan-x64.zip"
+   }
+  ]
+ },
+ {
+  "tag_name": "b13809",
+  "prerelease": true,
+  "published_at": "2026-12-29T23:27:56Z",
+  "assets": [
+   {
+    "name": "llama-b13809-bin-macos-arm64.tar.gz",
+    "size": 17971829,
+    "digest": "sha256:d99cd8d635f3d379be4121e6579f386f63ef633571baa8146868cc04b94fc47d",
+    "created_at": "2026-12-29T23:41:58Z",
+    "updated_at": "2026-12-29T23:42:08Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13809/llama-b13809-bin-macos-arm64.tar.gz"
+   },
+   {
+    "name": "llama-b13809-bin-win-cpu-x64.zip",
+    "size": 27823311,
+    "digest": "sha256:8d510e887e0c58773b8478f8f8195f8a126c1939e0b68d4c8428709a65e64d0f",
+    "created_at": "2026-12-29T23:44:39Z",
+    "updated_at": "2026-12-29T23:44:40Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13809/llama-b13809-bin-win-cpu-x64.zip"
+   },
+   {
+    "name": "llama-b13809-bin-win-vulkan-x64.zip",
+    "size": 31227657,
+    "digest": "sha256:265d46fbb42aacb1b4c5a31124b9a066d8f2d8d403c8572c3b6bbed383a54a65",
+    "created_at": "2026-12-29T23:52:47Z",
+    "updated_at": "2026-12-29T23:52:49Z",
+    "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13809/llama-b13809-bin-win-vulkan-x64.zip"
+   }
+  ]
+ }
+]

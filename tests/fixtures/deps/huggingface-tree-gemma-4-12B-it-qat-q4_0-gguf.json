@@ -1,0 +1,38 @@
+[
+ {
+  "type": "file",
+  "oid": "67dae3cef4fb8a521f3de4d45538ff1dea81ab0b",
+  "size": 1656,
+  "path": ".gitattributes"
+ },
+ {
+  "type": "file",
+  "oid": "86fecef2c5b4e165ab4276c8f8e4be9d994d4ce1",
+  "size": 29260,
+  "path": "README.md"
+ },
+ {
+  "type": "file",
+  "oid": "66249953aa5def165c094b17c26e19a77b008346",
+  "size": 6975879296,
+  "lfs": {
+   "oid": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
+   "size": 6975879296,
+   "pointerSize": 135
+  },
+  "xetHash": "5b6a4e00fa073a7660ac84ded9f16d2468764ea8108ee772b4ed02ca15be0a29",
+  "path": "gemma-4-12b-it-qat-q4_0.gguf"
+ },
+ {
+  "type": "file",
+  "oid": "81f00794d919891c9795a43b4e2eeae3090fd113",
+  "size": 175115616,
+  "lfs": {
+   "oid": "cb018338a7538a9814d994bfe54644c71eb7ed54e31eae2f721e45fd3c260da7",
+   "size": 175115616,
+   "pointerSize": 134
+  },
+  "xetHash": "779589aa0b625f841484d9e6798b9aacddf0a36b17b2ba5ab6016a2b76ba32d7",
+  "path": "mmproj-gemma-4-12b-it-qat-q4_0.gguf"
+ }
+]

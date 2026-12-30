@@ -120,21 +120,32 @@ const COMPONENTS = {
   '--node-modules': 'nodeModules',
 };
 
+/** The parts of the bench, in the order they run. */
+export const PARTS = ['electron', 'speech', 'rewriting'];
+
 /**
  * The combination to measure: the installed one, then the JSON file named by --combination, then
  * the arguments. Paths of the file are relative to its folder, those of arguments to `directory`.
- * `readJson` reads the file; an unknown argument or key is refused.
+ * `readJson` reads the file; an unknown argument or key is refused. `--parts` limits the parts measured
+ * (all by default), `--output` names the report (null: one per run in data/bench/).
  */
 export function benchSettings(argv, { defaults, directory, readJson }) {
   const at = (base, path) => (isAbsolute(path) ? path : join(base, path));
   const given = {};
   let fromFile = {};
-  const options = { voiceDirectory: defaults.voiceDirectory, runs: 3 };
+  const options = { voiceDirectory: defaults.voiceDirectory, runs: 3, parts: PARTS, output: null };
   for (let index = 0; index < argv.length; index += 2) {
     const [name, value] = [argv[index], argv[index + 1]];
     if (value === undefined) throw new Error(`${name} needs a value`);
     if (name in COMPONENTS) given[COMPONENTS[name]] = resolve(directory, value);
     else if (name === '--voice') options.voiceDirectory = resolve(directory, value);
+    else if (name === '--output') options.output = resolve(directory, value);
+    else if (name === '--parts') {
+      const parts = value.split(',').map((part) => part.trim()).filter(Boolean);
+      const unknown = parts.find((part) => !PARTS.includes(part));
+      if (unknown !== undefined || !parts.length) throw new Error(`--parts takes one or more of ${PARTS.join(', ')}`);
+      options.parts = PARTS.filter((part) => parts.includes(part));
+    }
     else if (name === '--runs') {
       options.runs = Number(value);
       if (!Number.isInteger(options.runs) || options.runs < 1) throw new Error('--runs takes a whole number, 1 or more');

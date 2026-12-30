@@ -1,0 +1,165 @@
+{
+ "tag_name": "asr-models",
+ "assets": [
+  {
+   "name": "sherpa-onnx-whisper-tiny.tar.bz2",
+   "size": 116204861,
+   "digest": null,
+   "created_at": "2024-07-13T13:29:22Z",
+   "updated_at": "2024-07-13T13:29:43Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-whisper-tiny.en.tar.bz2",
+   "size": 118071777,
+   "digest": null,
+   "created_at": "2024-07-13T13:31:45Z",
+   "updated_at": "2024-07-13T13:32:17Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.en.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-fp16.tar.bz2",
+   "size": 1120982957,
+   "digest": null,
+   "created_at": "2025-05-06T08:27:38Z",
+   "updated_at": "2025-05-06T08:28:12Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-fp16.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000.tar.bz2",
+   "size": 434206949,
+   "digest": "sha256:c3305c7f9ca024ede34c091dba69a2970152553af49c68035f72a942bbfbe645",
+   "created_at": "2025-07-08T12:35:20Z",
+   "updated_at": "2025-07-08T12:35:39Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2",
+   "size": 104337827,
+   "digest": "sha256:17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b",
+   "created_at": "2025-07-08T12:35:40Z",
+   "updated_at": "2025-07-08T12:35:44Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2",
+   "size": 163002883,
+   "digest": "sha256:7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e",
+   "created_at": "2025-09-01T08:32:52Z",
+   "updated_at": "2025-09-01T08:32:59Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000.tar.bz2",
+   "size": 452588825,
+   "digest": "sha256:20358a9587ce150a87afd7aa4984ee7aebb1e35c154fc38a6639a3ed9b6adbb6",
+   "created_at": "2026-05-03T08:57:36Z",
+   "updated_at": "2026-05-03T08:57:53Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2",
+   "size": 108035095,
+   "digest": "sha256:f628312e9fdf8686374cb01a69425c41732529d540860311f16f37cbc32cfe9b",
+   "created_at": "2026-05-03T08:57:57Z",
+   "updated_at": "2026-05-03T08:58:02Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming.tar.bz2",
+   "size": 501143838,
+   "digest": "sha256:b27b56caa981ab573c6768ba1fb54a00775b34634ac69d8950059f0b3f790eeb",
+   "created_at": "2026-12-25T06:33:24Z",
+   "updated_at": "2026-12-25T06:33:52Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms.tar.bz2",
+   "size": 501168862,
+   "digest": "sha256:0f1688e060932160b2f8402f54ffda07bd25951902dd8a6a164404614341d815",
+   "created_at": "2026-12-25T06:40:07Z",
+   "updated_at": "2026-12-25T06:40:33Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-560ms.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-240ms.tar.bz2",
+   "size": 501168909,
+   "digest": "sha256:87c0bec895e175076f6686968a4418f2a167b540f54d0cfbd94a65289c5db3a0",
+   "created_at": "2026-12-25T06:40:38Z",
+   "updated_at": "2026-12-25T06:41:04Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-240ms.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-1120ms.tar.bz2",
+   "size": 501169942,
+   "digest": "sha256:dcbd00f4276ac7492012947ca79845336a111994498bdd18bf4b6f7d877611cc",
+   "created_at": "2026-12-25T06:41:09Z",
+   "updated_at": "2026-12-25T06:41:33Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-1120ms.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt_ctc-0.6b-ja-35000-int8.tar.bz2",
+   "size": 489184595,
+   "digest": "sha256:13ee279abd77f397022a67d0f80ce6a28ce22c60e95c94dbf60b5d13ca948a1c",
+   "created_at": "2026-12-25T06:49:29Z",
+   "updated_at": "2026-12-25T06:50:11Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt_ctc-0.6b-ja-35000-int8.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+   "size": 482423982,
+   "digest": "sha256:32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775",
+   "created_at": "2026-12-25T09:30:23Z",
+   "updated_at": "2026-12-25T09:30:47Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+   "size": 488140948,
+   "digest": "sha256:45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d",
+   "created_at": "2026-12-25T09:31:47Z",
+   "updated_at": "2026-12-25T09:32:25Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8.tar.bz2",
+   "size": 487805035,
+   "digest": "sha256:daf0c8a415d98707b4d0815387d9fce02449725710f7447062578a5dd823d50b",
+   "created_at": "2026-12-25T09:32:04Z",
+   "updated_at": "2026-12-25T09:32:17Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-redux.tar.bz2",
+   "size": 408610056,
+   "digest": "sha256:815c6f85f6e8d16f2b1aa4be81b97c82ea8650f37c8b49bc4e88d82903744e34",
+   "created_at": "2026-12-26T06:26:26Z",
+   "updated_at": "2026-12-26T06:27:01Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int8.tar.bz2",
+   "size": 347671087,
+   "digest": "sha256:d3aa21c9a93842126d033ea28c2e69eb628afa3062941948329f2ab9957ae183",
+   "created_at": "2026-12-26T06:27:05Z",
+   "updated_at": "2026-12-26T06:27:23Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int8.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int4.tar.bz2",
+   "size": 182245740,
+   "digest": "sha256:0cc7fa4710d239af90ef0970e36e7fb3c217b5d9191e3592459121e4e2ef5bfe",
+   "created_at": "2026-12-26T06:27:27Z",
+   "updated_at": "2026-12-26T06:27:32Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int4.tar.bz2"
+  },
+  {
+   "name": "sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int2.tar.bz2",
+   "size": 178362210,
+   "digest": "sha256:4a08ebf108a8676c117e4966d2abcf7a3e4bb453582096e1b46b8de795fb6df6",
+   "created_at": "2026-12-26T06:27:36Z",
+   "updated_at": "2026-12-26T06:27:41Z",
+   "browser_download_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int2.tar.bz2"
+  }
+ ]
+}

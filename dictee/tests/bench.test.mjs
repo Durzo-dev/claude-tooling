@@ -93,6 +93,13 @@ test('the combination: installed, then the file, then the arguments', () => {
   assert.equal(settings.runs, 1);
   assert.equal(settings.voiceDirectory, 'dv');
   assert.equal(benchSettings([], { defaults, directory, readJson }).runs, 3);
+  assert.deepEqual(benchSettings([], { defaults, directory, readJson }).parts, ['electron', 'speech', 'rewriting']);
+  assert.equal(benchSettings([], { defaults, directory, readJson }).output, null);
+  // The parts keep their own order, whatever the order asked.
+  assert.deepEqual(benchSettings(['--parts', 'speech,electron'], { defaults, directory, readJson }).parts, ['electron', 'speech']);
+  assert.equal(benchSettings(['--output', 'r.json'], { defaults, directory, readJson }).output, resolve(directory, 'r.json'));
+  assert.throws(() => benchSettings(['--parts', 'electron,voice'], { defaults, directory, readJson }), /--parts/);
+  assert.throws(() => benchSettings(['--parts', ','], { defaults, directory, readJson }), /--parts/);
   assert.throws(() => benchSettings(['--gguf', 'x'], { defaults, directory, readJson }), /unknown argument/);
   assert.throws(() => benchSettings(['--runs', '0'], { defaults, directory, readJson }), /--runs/);
   assert.throws(() => benchSettings(['--node-modules'], { defaults, directory, readJson }), /needs a value/);

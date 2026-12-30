@@ -57,7 +57,7 @@ Le rapport contient aussi les versions mesurées, les textes produits, la charge
 
 ### Mesurer un candidat
 
-Chaque composant se donne par un argument (`--speech-model`, `--llama-server`, `--language-model`, `--node-modules`, qui contient Electron et sherpa-onnx) ou par un fichier JSON (`--combination fichier.json`, clés `speechModel`, `llamaServer`, `languageModel`, `nodeModules`, chemins relatifs au fichier) ; ce qui n'est pas donné est le composant installé. `--runs` fixe le nombre de passages, `--voice` un autre dossier d'enregistrements. Exemple : `npm run deps-bench -- --combination candidat.json`.
+Chaque composant se donne par un argument (`--speech-model`, `--llama-server`, `--language-model`, `--node-modules`, qui contient Electron et sherpa-onnx) ou par un fichier JSON (`--combination fichier.json`, clés `speechModel`, `llamaServer`, `languageModel`, `nodeModules`, chemins relatifs au fichier) ; ce qui n'est pas donné est le composant installé. `--runs` fixe le nombre de passages, `--voice` un autre dossier d'enregistrements, `--parts` les parties mesurées (`electron,speech,rewriting`, toutes par défaut ; les autres sont écrites comme sautées) et `--output` le fichier du rapport. Exemple : `npm run deps-bench -- --combination candidat.json`.
 
 `--smoke-test` lance l'application à côté d'une autre en cours : profil à part, ni verrou, ni raccourci, ni icône, ni fichier d'état, ni moteur. Elle crée les fenêtres cachées, charge sherpa-onnx (depuis `DICTEE_NODE_MODULES` s'il est défini), écrit « ready » dans `data/app.log` et sur la sortie, puis quitte avec le code 0 ; toute erreur, ou plus de 55 s, donne le code 1.
 

@@ -9,6 +9,8 @@
     "setup": "node tools/setup.mjs",
     "test": "node --test \"tests/*.test.mjs\" && npm --prefix dictee test",
     "deps-bench": "node dictee/tools/bench.mjs --deps",
+    "deps-check": "node tools/deps/check.mjs",
+    "deps-schedule": "node tools/deps/schedule.mjs",
     "readme-mockups": "dictee\\node_modules\\.bin\\electron tools/readme-mockups.cjs",
     "sync-shared": "node tools/sync-shared.mjs"
   }

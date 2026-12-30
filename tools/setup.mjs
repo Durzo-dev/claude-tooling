@@ -4,15 +4,16 @@
 //   npm run setup -- --remove      unloads the mods and stops starting the Dictée at logon (files stay)
 // Other options: --yes (no question), --no-autostart (the logon start of the Dictée left as it is), --dry-run (shows the
 // plan, changes nothing). Running it again is safe: what is already there is kept, an interrupted download
-// resumes. Each step is printed as "[n/total] …", which the update mod follows, and the Dictée and the regulator
-// are closed while their files are replaced. The decisions are in setup-lib.mjs, tested; this file only does what
-// they say.
+// resumes, and each download is checked against its sha256 before it is used. Each step is printed as
+// "[n/total] …", which the update mod follows, and the Dictée and the regulator are closed while their files are
+// replaced. The decisions are in setup-lib.mjs, tested; this file only does what they say.
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as wait } from 'node:timers/promises';
+import { downloadEntry } from './download.mjs';
 import { DOWNLOADS, downloadsToMake, INSTALL_FILE, installText, isYes, languageOf, modsFor, nextSettings, parseArgs, runningTools, sessionsOf, size, stepLine, stepsFor, TEXTS } from './setup-lib.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -43,29 +44,24 @@ async function sizeOf(url) {
   }
 }
 
-/** Downloads `url` to `file`, through `file.part`, resuming a part left by an earlier run. */
-async function download(url, file) {
-  const part = `${file}.part`;
-  const from = existsSync(part) ? statSync(part).size : 0;
-  const response = await fetch(url, { redirect: 'follow', headers: from > 0 ? { Range: `bytes=${from}-` } : {} });
-  if (!response.ok) fail(`${url}: HTTP ${response.status}`);
-  const resumed = response.status === 206;
-  const total = Number(response.headers.get('content-length')) + (resumed ? from : 0);
-  const out = createWriteStream(part, { flags: resumed ? 'a' : 'w' });
-  let done = resumed ? from : 0;
+/** Downloads one entry of DOWNLOADS into its folder, checked against its sha256; returns the file. */
+async function fetchEntry(item) {
   let shown = -1;
-  for await (const piece of response.body) {
-    if (!out.write(piece)) await new Promise((resolve) => out.once('drain', resolve));
-    done += piece.length;
+  const onProgress = (done, total) => {
     const percent = Number.isFinite(total) && total > 0 ? Math.floor((done / total) * 100) : -1;
-    if (percent !== shown) {
-      shown = percent;
-      process.stdout.write(`\r  ${percent >= 0 ? `${percent} %` : size(done)}  ${size(done)} / ${size(total)}   `);
-    }
+    if (percent === shown) return;
+    shown = percent;
+    process.stdout.write(`\r  ${percent >= 0 ? `${percent} %` : size(done)}  ${size(done)} / ${size(total)}   `);
+  };
+  try {
+    return await downloadEntry(item, ROOT, { onProgress });
+  } catch (error) {
+    process.stdout.write('\n');
+    if (error.code === 'CHECKSUM') fail(text.badChecksum(item.label[language], error.expected, error.actual));
+    fail(error.message);
+  } finally {
+    process.stdout.write('\n');
   }
-  await new Promise((resolve, reject) => out.end((error) => (error ? reject(error) : resolve())));
-  process.stdout.write('\n');
-  renameSync(part, file);
 }
 
 /** The settings file of Claude Code (CLAUDE_CONFIG_DIR when set, as Claude Code reads it). */
@@ -251,10 +247,8 @@ async function main() {
     run('npm', ['install', '--no-audit', '--no-fund', '--no-save'], at('dictee'));
     if (missing.length > 0) step('download');
     for (const item of missing) {
-      mkdirSync(at(item.into), { recursive: true });
-      const file = join(at(item.into), basename(new URL(item.url).pathname));
       say(text.downloading(item.label[language]));
-      await download(item.url, file);
+      const file = await fetchEntry(item);
       if (item.unpack) {
         say(text.unpacking(item.label[language]));
         // Windows' own tar reads both .tar.bz2 and .zip.

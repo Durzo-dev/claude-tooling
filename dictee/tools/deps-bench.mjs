@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { cpus, getPriority, tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { benchSettings, mean, median, processorLoad, rewritingCases, similarity, storeWithout } from '../src/core/bench.mjs';
 import { missingCriticalTokens } from '../src/core/guard.mjs';
@@ -179,6 +179,7 @@ function summary(report) {
     `llama.cpp ${report.versions.llama}, ${report.versions.languageModel.name}`,
   ];
   if (electron.error) lines.push(`Electron: FAILED, ${electron.error}`);
+  else if (electron.skipped) lines.push(`Electron: skipped, ${electron.skipped}`);
   else lines.push(`Electron: tests ${electron.tests.passed} passed, ${electron.tests.failed} failed; smoke test ${electron.smokeTest.ok ? 'ready' : 'FAILED'} in ${electron.smokeTest.seconds.toFixed(1)} s`);
   if (speech.error) lines.push(`Speech: FAILED, ${speech.error}`);
   else if (speech.skipped) lines.push(`Speech: skipped, ${speech.skipped}`);
@@ -224,6 +225,10 @@ export async function benchDependencies(argv) {
   };
   // A part that fails is written in the report; the others are still measured.
   const measure = async (name, work) => {
+    if (!settings.parts.includes(name)) {
+      report[name] = { skipped: 'not asked (--parts)' };
+      return;
+    }
     console.log(`measuring ${name}…`);
     try {
       report[name] = await work();
@@ -237,10 +242,10 @@ export async function benchDependencies(argv) {
   report.host.processorLoad = processorLoad(before, cpus());
   report.durationSeconds = (performance.now() - started) / 1000;
 
-  mkdirSync(BENCH_DIRECTORY, { recursive: true });
-  const path = join(BENCH_DIRECTORY, `report-${report.date.replace(/[:.]/g, '-')}.json`);
+  const path = settings.output ?? join(BENCH_DIRECTORY, `report-${report.date.replace(/[:.]/g, '-')}.json`);
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   console.log(`\n${summary(report)}\nreport: ${path}`);
   const { electron: app, speech, rewriting } = report;
-  return !(app.error || speech.error || rewriting.error) && app.tests.exitCode === 0 && app.smokeTest.ok;
+  return !(app.error || speech.error || rewriting.error) && (app.skipped !== undefined || (app.tests.exitCode === 0 && app.smokeTest.ok));
 }

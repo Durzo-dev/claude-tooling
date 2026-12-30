@@ -57,7 +57,7 @@ The report also holds the versions measured, the texts produced, the processor l
 
 ### Measuring a candidate
 
-Each component can be given by an argument (`--speech-model`, `--llama-server`, `--language-model`, `--node-modules`, which holds Electron and sherpa-onnx) or by a JSON file (`--combination file.json`, keys `speechModel`, `llamaServer`, `languageModel`, `nodeModules`, paths relative to the file); what is not given is the installed one. `--runs` sets the number of passes, `--voice` another folder of recordings. Example: `npm run deps-bench -- --combination candidate.json`.
+Each component can be given by an argument (`--speech-model`, `--llama-server`, `--language-model`, `--node-modules`, which holds Electron and sherpa-onnx) or by a JSON file (`--combination file.json`, keys `speechModel`, `llamaServer`, `languageModel`, `nodeModules`, paths relative to the file); what is not given is the installed one. `--runs` sets the number of passes, `--voice` another folder of recordings, `--parts` the parts measured (`electron,speech,rewriting`, all by default; the others are written as skipped) and `--output` the file of the report. Example: `npm run deps-bench -- --combination candidate.json`.
 
 `--smoke-test` starts the app beside a running one: its own profile, no lock, hotkey, tray, state file or engine. It builds the windows hidden, loads sherpa-onnx (from `DICTEE_NODE_MODULES` when set), writes "ready" in `data/app.log` and on the output, and quits with code 0; anything wrong, or more than 55 s, gives code 1.
 

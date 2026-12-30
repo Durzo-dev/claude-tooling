@@ -19,6 +19,9 @@ regie/data/
 # How the setup installed this clone, read by the update mod.
 .install.json
 
+# The maintainer's own settings of the dependency check (where its note goes).
+tools/deps/config.local.json
+
 # Agents: written by the engine once the mod has loaded.
 mods/*/.claude-plugin/types/
 mods/*/tsconfig.json

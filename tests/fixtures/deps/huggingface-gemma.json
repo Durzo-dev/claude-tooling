@@ -1,0 +1,265 @@
+[
+ {
+  "id": "google/gemma-4-12B-it-qat-q4_0-gguf",
+  "createdAt": "2026-06-05T00:28:47.000Z",
+  "tags": [
+   "transformers",
+   "gguf",
+   "any-to-any",
+   "arxiv:2607.02770",
+   "base_model:google/gemma-4-12B-it-qat-q4_0-unquantized",
+   "base_model:quantized:google/gemma-4-12B-it-qat-q4_0-unquantized"
+  ]
+ },
+ {
+  "id": "google/gemma-4-12B-it",
+  "createdAt": "2026-05-23T01:17:15.000Z",
+  "tags": [
+   "transformers",
+   "safetensors",
+   "gemma4_unified",
+   "image-text-to-text",
+   "any-to-any",
+   "arxiv:2607.02770"
+  ]
+ },
+ {
+  "id": "google/gemma-4-31B-it-qat-q4_0-gguf",
+  "createdAt": "2026-05-01T04:27:56.000Z",
+  "tags": [
+   "transformers",
+   "gguf",
+   "image-text-to-text",
+   "arxiv:2607.02770",
+   "base_model:google/gemma-4-31B-it-qat-q4_0-unquantized",
+   "base_model:quantized:google/gemma-4-31B-it-qat-q4_0-unquantized"
+  ]
+ },
+ {
+  "id": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+  "createdAt": "2026-05-01T04:26:14.000Z",
+  "tags": [
+   "transformers",
+   "gguf",
+   "image-text-to-text",
+   "arxiv:2607.02770",
+   "base_model:google/gemma-4-26B-A4B-it-qat-q4_0-unquantized",
+   "base_model:quantized:google/gemma-4-26B-A4B-it-qat-q4_0-unquantized"
+  ]
+ },
+ {
+  "id": "google/gemma-4-E4B-it-qat-q4_0-gguf",
+  "createdAt": "2026-05-01T04:25:27.000Z",
+  "tags": [
+   "gguf",
+   "any-to-any",
+   "arxiv:2607.02770",
+   "base_model:google/gemma-4-E4B-it-qat-q4_0-unquantized",
+   "base_model:quantized:google/gemma-4-E4B-it-qat-q4_0-unquantized",
+   "license:apache-2.0"
+  ]
+ },
+ {
+  "id": "google/gemma-4-E2B-it-qat-q4_0-gguf",
+  "createdAt": "2026-05-01T04:15:00.000Z",
+  "tags": [
+   "transformers",
+   "gguf",
+   "any-to-any",
+   "arxiv:2607.02770",
+   "base_model:google/gemma-4-E2B-it-qat-q4_0-unquantized",
+   "base_model:quantized:google/gemma-4-E2B-it-qat-q4_0-unquantized"
+  ]
+ },
+ {
+  "id": "google/gemma-3-27b-pt-qat-q4_0-gguf",
+  "createdAt": "2025-03-20T22:45:35.000Z",
+  "tags": [
+   "gguf",
+   "gemma",
+   "gemma3",
+   "image-text-to-text",
+   "arxiv:1905.07830",
+   "arxiv:1905.10044"
+  ]
+ },
+ {
+  "id": "google/gemma-3-27b-it-qat-q4_0-gguf",
+  "createdAt": "2025-03-20T22:44:27.000Z",
+  "tags": [
+   "gguf",
+   "gemma",
+   "gemma3",
+   "image-text-to-text",
+   "arxiv:1905.07830",
+   "arxiv:1905.10044"
+  ]
+ },
+ {
+  "id": "google/gemma-3-12b-pt-qat-q4_0-gguf",
+  "createdAt": "2025-03-12T21:47:58.000Z",
+  "tags": [
+   "gguf",
+   "gemma",
+   "gemma3",
+   "image-text-to-text",
+   "arxiv:1905.07830",
+   "arxiv:1905.10044"
+  ]
+ },
+ {
+  "id": "google/gemma-3-4b-it-qat-q4_0-gguf",
+  "createdAt": "2025-03-12T20:43:28.000Z",
+  "tags": [
+   "gguf",
+   "gemma3",
+   "gemma",
+   "google",
+   "image-text-to-text",
+   "arxiv:1905.07830"
+  ]
+ },
+ {
+  "id": "google/gemma-3-4b-pt-qat-q4_0-gguf",
+  "createdAt": "2025-03-12T17:10:10.000Z",
+  "tags": [
+   "gguf",
+   "gemma",
+   "gemma3",
+   "image-text-to-text",
+   "arxiv:1905.07830",
+   "arxiv:1905.10044"
+  ]
+ },
+ {
+  "id": "google/gemma-3-12b-it-qat-q4_0-gguf",
+  "createdAt": "2025-03-12T12:32:41.000Z",
+  "tags": [
+   "gguf",
+   "gemma",
+   "gemma3",
+   "image-text-to-text",
+   "arxiv:1905.07830",
+   "arxiv:1905.10044"
+  ]
+ },
+ {
+  "id": "google/gemma-3-1b-pt-qat-q4_0-gguf",
+  "createdAt": "2025-03-12T11:51:52.000Z",
+  "tags": [
+   "gguf",
+   "gemma",
+   "gemma3",
+   "text-generation",
+   "arxiv:1905.07830",
+   "arxiv:1905.10044"
+  ]
+ },
+ {
+  "id": "google/gemma-3-1b-it-qat-q4_0-gguf",
+  "createdAt": "2025-03-10T22:42:41.000Z",
+  "tags": [
+   "gguf",
+   "gemma",
+   "gemma3",
+   "text-generation",
+   "arxiv:1905.07830",
+   "arxiv:1905.10044"
+  ]
+ },
+ {
+  "id": "google/gemma-2-2b-GGUF",
+  "createdAt": "2024-07-17T22:32:37.000Z",
+  "tags": [
+   "llama.cpp",
+   "gguf",
+   "license:gemma",
+   "endpoints_compatible",
+   "region:us"
+  ]
+ },
+ {
+  "id": "google/gemma-2-2b-it-GGUF",
+  "createdAt": "2024-07-17T21:52:06.000Z",
+  "tags": [
+   "llama.cpp",
+   "gguf",
+   "base_model:google/gemma-2-2b-it",
+   "base_model:quantized:google/gemma-2-2b-it",
+   "license:gemma",
+   "endpoints_compatible"
+  ]
+ },
+ {
+  "id": "google/gemma-1.1-2b-it-GGUF",
+  "createdAt": "2024-03-16T01:59:53.000Z",
+  "tags": [
+   "llama.cpp",
+   "gguf",
+   "arxiv:2312.11805",
+   "arxiv:2009.03300",
+   "arxiv:1905.07830",
+   "arxiv:1911.11641"
+  ]
+ },
+ {
+  "id": "google/gemma-1.1-7b-it-GGUF",
+  "createdAt": "2024-03-16T01:55:51.000Z",
+  "tags": [
+   "llama.cpp",
+   "gguf",
+   "arxiv:2312.11805",
+   "arxiv:2009.03300",
+   "arxiv:1905.07830",
+   "arxiv:1911.11641"
+  ]
+ },
+ {
+  "id": "google/gemma-2b-GGUF",
+  "createdAt": "2024-02-23T22:39:39.000Z",
+  "tags": [
+   "llama.cpp",
+   "gguf",
+   "arxiv:2312.11805",
+   "arxiv:2009.03300",
+   "arxiv:1905.07830",
+   "arxiv:1911.11641"
+  ]
+ },
+ {
+  "id": "google/gemma-2b-it-GGUF",
+  "createdAt": "2024-02-23T22:38:30.000Z",
+  "tags": [
+   "llama.cpp",
+   "gguf",
+   "arxiv:2312.11805",
+   "arxiv:2009.03300",
+   "arxiv:1905.07830",
+   "arxiv:1911.11641"
+  ]
+ },
+ {
+  "id": "google/gemma-7b-GGUF",
+  "createdAt": "2024-02-23T21:23:31.000Z",
+  "tags": [
+   "llama.cpp",
+   "gguf",
+   "arxiv:2312.11805",
+   "arxiv:2009.03300",
+   "arxiv:1905.07830",
+   "arxiv:1911.11641"
+  ]
+ },
+ {
+  "id": "google/gemma-7b-it-GGUF",
+  "createdAt": "2024-02-23T21:16:45.000Z",
+  "tags": [
+   "llama.cpp",
+   "gguf",
+   "arxiv:2312.11805",
+   "arxiv:2009.03300",
+   "arxiv:1905.07830",
+   "arxiv:1911.11641"
+  ]
+ }
+]
