@@ -20,8 +20,8 @@ export const PLAIN_BORDER = 'promptBorder'
  * the desktop writes the box's own padding after its own, so 0 here wins and the button is one line and its border.
  */
 export const CHIP_PADDING_Y = 0
-/** The room above and below each line of a setting, in rows: the lines breathe without the buttons growing. */
-export const LINE_PADDING_Y = 0.25
+/** The room above and below each line of a setting, in rows: the lines breathe without the buttons growing. 0.25 was measured at 6 px more between two lines on the desktop (28 to 34 px), too little to see. */
+export const LINE_PADDING_Y = 0.75
 
 /** Room kept beside a text for the column, in cells: bold and a proportional face. */
 const COLUMN_SPARE = 2

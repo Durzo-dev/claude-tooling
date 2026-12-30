@@ -247,7 +247,7 @@ test('the chosen button and the name of a mod that is on are in the accent, with
   // The desktop pads a bordered box by about half a row above and below unless the box says otherwise: the row got cut.
   expect(cards.every(box => box.props?.paddingY === CHIP_PADDING_Y && CHIP_PADDING_Y === 0)).toBe(true)
   expect(cards.every(box => box.props?.justifyContent === 'center')).toBe(true)
-  // Each line of a setting has room above and below (feedback on the first look): about a quarter of a row.
+  // Each line of a setting has room above and below (feedback on the first look): three quarters of a row.
   const lines = boxes.filter(box => box.props?.paddingY === LINE_PADDING_Y)
   expect(LINE_PADDING_Y).toBeGreaterThan(0)
   expect(lines.length).toBe(8)
