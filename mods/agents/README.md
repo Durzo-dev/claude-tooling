@@ -27,8 +27,8 @@ line longer than its column slides by, one way, round and round (cut by "…" wh
 motion), as the gauges' long lines do.
 
 **The end, on hover.** With the pointer on the bar, the bar gives its place to the end estimate, in the longest
-form its room holds ("done ≈ 2:32 PM · in 12 min · step 3/7", else without the steps, else the time alone); "end
-not estimated yet" before the first report; "done at 2:20 PM" once it ended. The time, share and tokens stay where
+form its room holds ("done ≈ 2:32 PM · in 12 min · step 3/7", else without the steps, else the time left alone, "done in
+12 min", else the end's time alone); "end not estimated yet" before the first report; "done at 2:20 PM" once it ended. The time, share and tokens stay where
 they are. The bar moves out of the band (it clips it) and the text comes in: nothing is drawn over anything, and
 no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in the bar's width: a
 floating box revealed on hover is drawn by the app as a card over the band, not in the row.

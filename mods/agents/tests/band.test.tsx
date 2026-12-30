@@ -256,8 +256,8 @@ test('a report gives the end estimate shown over the bar; a bad one is refused w
 
   let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   let shown = await texts(ui)
-  // The estimate, in the longest form the bar's room holds.
-  expect(shown.some(text => text.startsWith('done ≈') && cellsOf(text) <= BAR_CELLS)).toBe(true)
+  // The estimate, in the longest form the bar's room holds: the time left, before the end's time.
+  expect(shown.some(text => text.startsWith('done in ') && cellsOf(text) <= BAR_CELLS)).toBe(true)
   await ui.unmount()
 
   // Half done after 5 minutes: the end moves to the pace.
@@ -266,7 +266,7 @@ test('a report gives the end estimate shown over the bar; a bad one is refused w
   await clock.advance(READ_EVERY_MS)
   ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   shown = await texts(ui)
-  expect(shown.some(text => text.startsWith('done ≈'))).toBe(true)
+  expect(shown.some(text => text.startsWith('done in '))).toBe(true)
   await ui.unmount()
 })
 
@@ -333,7 +333,7 @@ test('a request of the main conversation is a line: its step, its steps done, it
   let shown = await texts(ui)
   expect(shown).toContain('Main conversation · Read the code')
   expect(shown).toContain('25%')
-  expect(shown.some(text => text.startsWith('done ≈') && cellsOf(text) <= BAR_CELLS)).toBe(true)
+  expect(shown.some(text => text.startsWith('done in ') && cellsOf(text) <= BAR_CELLS)).toBe(true)
   await ui.unmount()
 
   // A step done: the next one is the line's task, and the steps move.
@@ -343,7 +343,7 @@ test('a request of the main conversation is a line: its step, its steps done, it
   ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   shown = await texts(ui)
   expect(shown).toContain('Main conversation · Write the fix')
-  expect(shown.some(text => text.startsWith('done ≈'))).toBe(true)
+  expect(shown.some(text => text.startsWith('done in '))).toBe(true)
   await ui.unmount()
 
   // Its turn ends: a check mark, then nothing a minute later.

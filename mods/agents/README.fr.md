@@ -28,8 +28,8 @@ ligne : quand leurs colonnes ne peuvent pas toutes deux tenir leur texte le plus
 par « … » si le système demande moins d'animations), comme les lignes longues des jauges.
 
 **La fin, au survol.** Souris sur la barre, elle laisse sa place à la fin estimée, dans la forme la plus longue qui
-y tient (« fin ≈ 14 h 32 · dans 12 min · étape 3/7 », sinon sans les étapes, sinon l'heure seule) ; « fin pas encore
-estimée » avant le premier compte rendu ; « terminé à 14 h 20 » une fois fini. La durée, le pourcentage et les tokens
+y tient (« fin ≈ 14 h 32 · dans 12 min · étape 3/7 », sinon sans les étapes, sinon le temps restant seul,
+« fin dans 12 min », sinon l'heure seule) ; « fin pas encore estimée » avant le premier compte rendu ; « terminé à 14 h 20 » une fois fini. La durée, le pourcentage et les tokens
 restent en place. La barre sort du bandeau (qui la coupe) et le texte entre : rien n'est dessiné par-dessus rien, et
 aucun hook ne tourne. La boîte de l'estimation est dans le flux de la ligne, cachée jusqu'au survol, de la largeur de
 la barre : une boîte flottante révélée au survol est dessinée par l'application comme une carte au-dessus du bandeau,

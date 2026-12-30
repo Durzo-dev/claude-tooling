@@ -130,8 +130,8 @@ test('the instruction and the tool name the same tool, and the tool asks for the
 
 test('the forms of the estimate, longest first: with the steps, without, the time alone; one form before or after', () => {
   const local = new Date(2026, 11, 29, 14, 5).getTime()
-  expect(etaChoices({ kind: 'running', endAt: local, remainingMs: 12 * MIN, done: 3, total: 7 }, fr)).toEqual(['fin ≈ 14\u00a0h\u00a005 · dans 12\u00a0min · étape 3/7', 'fin ≈ 14\u00a0h\u00a005 · dans 12\u00a0min', 'fin ≈ 14\u00a0h\u00a005'])
-  expect(etaChoices({ kind: 'running', endAt: local, remainingMs: 12 * MIN, done: null, total: null }, en)).toEqual(['done ≈ 2:05 PM · in 12 min', 'done ≈ 2:05 PM'])
+  expect(etaChoices({ kind: 'running', endAt: local, remainingMs: 12 * MIN, done: 3, total: 7 }, fr)).toEqual(['fin ≈ 14\u00a0h\u00a005 · dans 12\u00a0min · étape 3/7', 'fin ≈ 14\u00a0h\u00a005 · dans 12\u00a0min', 'fin dans 12\u00a0min', 'fin ≈ 14\u00a0h\u00a005'])
+  expect(etaChoices({ kind: 'running', endAt: local, remainingMs: 12 * MIN, done: null, total: null }, en)).toEqual(['done ≈ 2:05 PM · in 12 min', 'done in 12 min', 'done ≈ 2:05 PM'])
   expect(etaChoices({ kind: 'none' }, fr)).toEqual(['fin pas encore estimée'])
   expect(etaChoices({ kind: 'ended', endAt: local }, en)).toEqual(['done at 2:05 PM'])
 })

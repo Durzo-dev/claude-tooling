@@ -16,4 +16,5 @@ export default {
   'left.hours': '{hours} h {minutes}',
   'main.task': 'Conversation principale',
   'eta.time': 'fin ≈ {time}',
+  'eta.left': 'fin dans {left}',
 }
