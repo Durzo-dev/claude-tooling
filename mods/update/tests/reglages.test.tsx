@@ -251,6 +251,8 @@ test('the chosen button and the name of a mod that is on are in the accent, with
   const lines = boxes.filter(box => box.props?.paddingY === LINE_PADDING_Y)
   expect(LINE_PADDING_Y).toBeGreaterThan(0)
   expect(lines.length).toBe(8)
+  // And under the header, as much room as under a line.
+  expect(boxes.find(box => box.key === 'header')?.props?.paddingBottom).toBe(LINE_PADDING_Y)
 
   const all = await ui.findAll({ type: 'Text' })
   const named = (name: string) => all.find(found => found.text === name)!.props

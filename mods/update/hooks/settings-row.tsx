@@ -134,7 +134,7 @@ export function drawSettings(
 
   return (
     <Box key="settings" flexDirection="column">
-      <Box key="header" flexDirection="row" alignItems="center" gap={1}>
+      <Box key="header" flexDirection="row" alignItems="center" gap={1} paddingBottom={LINE_PADDING_Y}>
         {Svg ? h(Svg, { source: GEAR_SVG, alt: t('settings.title'), width: GEAR_SIZE, height: GEAR_SIZE }) : <Text dimColor>⚙</Text>}
         <Text bold>{t('settings.title')}</Text>
         <Box flexShrink={1}>
