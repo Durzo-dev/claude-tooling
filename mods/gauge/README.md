@@ -53,7 +53,7 @@ What `$.gauge.view()` gives:
 2. When the context moved, the mod also asks `$.session.usage({ breakdown: 'summary' })` (a local estimate, nothing is sent) for the figures of `/context`.
 3. The figures are stored. `$.gauge.view()` builds the gauges from them each time it is called, which costs nothing and reads nothing from the engine: the language and the reset times are applied at that moment.
 
-Language: the one the `regie` mod settled on (`$.regie.language()`: `/regie lang`, else the Dictée's saved choice, else the system's). Without the `regie` mod, the Dictée's `data/language.txt` is read, then the system language. A mod folder must work alone, so `hooks/i18n.ts` repeats the Régie's picking code; `tests/gauge-texts.test.mjs`, at the root of the repository, fails if the two drift apart.
+Language: the one the `regie` mod settled on (`$.regie.language()`: `/regie lang`, else the language Claude answers in, else the Dictée's saved choice, else the system's). Without the `regie` mod, the mod reads Claude's answers itself (`hooks/shared/answer-language.ts`, the last language heard kept in `$.store`), then the Dictée's `data/language.txt`, then the system language. A mod folder must work alone, so `hooks/i18n.ts` repeats the Régie's picking code; `tests/gauge-texts.test.mjs`, at the root of the repository, fails if the two drift apart.
 
 ## Load it
 

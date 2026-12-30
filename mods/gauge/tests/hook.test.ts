@@ -89,3 +89,26 @@ test('off a subscription there are no quota gauges, and the words follow the lan
 
   expect(await viewNow($)).toEqual(['Conversation\u00a0: 82\u00a0% · 164k / 200k tokens'])
 })
+
+test('without a regie mod the words follow the language Claude answers in, kept for the next session', async ($, on) => {
+  const kept: Record<string, unknown> = {}
+  on('store.get', (_, e) => ({ value: kept[e.key] }))
+  on('store.set', (_, e) => {
+    kept[e.key] = e.value
+
+    return { value: { isSet: true, version: 1 } }
+  })
+  on('turn.complete', (_, e: { answer: string }) => ({ text: e.answer }))
+  await world($, on, 'en')
+  await $.session.measure({ ...MEASURE, rateLimits: [] } as never)
+  const answer = (text: string, agentId?: string) =>
+    ($ as unknown as { turn: { complete: (e: unknown) => Promise<unknown> } }).turn.complete({ answer: text, durationMs: 1, isAborted: false, turnId: 't', ...(agentId ? { agentId } : {}) })
+
+  expect(await viewNow($)).toEqual(['Context: 82% · 164k / 200k tokens'])
+  // A subagent's French report changes nothing; the main conversation's answer does, at once.
+  await answer('Le rapport est prêt, et les tests passent tous sur la branche du projet.', 'agent-1')
+  expect(await viewNow($)).toEqual(['Context: 82% · 164k / 200k tokens'])
+  await answer('Le rapport est prêt, et les tests passent tous sur la branche du projet.')
+  expect(await viewNow($)).toEqual(['Conversation\u00a0: 82\u00a0% · 164k / 200k tokens'])
+  expect(kept.answerLanguage).toBe('fr')
+})

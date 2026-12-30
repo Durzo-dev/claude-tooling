@@ -10,4 +10,4 @@ Donne à chaque conversation de l'onglet Code de l'application Claude un score d
 | Le mod Claude Code, `/regie` | `claude-mod/regie/` | [mod.md](docs/fr/mod.md) |
 | Les essais derrière les choix | `experiments/` | [experiments.md](docs/fr/experiments.md) |
 
-Les textes sont en anglais et en français (`/regie lang en|fr|auto` ; par défaut le choix de la Dictée, puis la langue du système). Le compteur est dessiné par le mod `dictee-button` de la Dictée.
+Les textes sont en anglais et en français (`/regie lang en|fr|auto` ; par défaut la langue dans laquelle Claude répond, puis le choix de la Dictée, puis la langue du système). Le compteur est dessiné par le mod `dictee-button` de la Dictée.

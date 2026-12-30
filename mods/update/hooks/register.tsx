@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Check, Release, View } from '../types'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
+import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
 import {
   barPercent, cloneRoot, fillPercent, FILL_EVERY_MS, hideRows, inClone, instructionsUrl, isCheckDue, isNewer,
@@ -22,9 +23,12 @@ const run = {
   timer: null as { cancel: () => void } | null,
   language: 'en' as Language,
   t: createTranslator('en') as Translate,
+  /** The last language Claude answered in, kept in $.store for the next session. */
+  answeredIn: null as unknown,
 }
 
-// The language every mod follows: the regie mod's choice, else the Dictée's saved one, else the system's.
+// The language every mod follows: the regie mod's choice, else the one Claude answers in, else the Dictée's
+// saved one, else the system's.
 async function refreshLanguage($: EngineInterface): Promise<void> {
   let chosen: unknown = null
   let shared: unknown = null
@@ -39,7 +43,7 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
       shared = null
     }
 
-    if (!isLanguage(String(shared).trim().toLowerCase())) {
+    if (!isLanguage(String(run.answeredIn)) && !isLanguage(String(shared).trim().toLowerCase())) {
       try {
         const { exitCode, stdout } = await $.process.run(['powershell', '-NoProfile', '-Command', '(Get-UICulture).TwoLetterISOLanguageName'])
         system = exitCode === 0 ? stdout : null
@@ -49,7 +53,7 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
     }
   }
 
-  run.language = pickLanguage(chosen, shared, system)
+  run.language = pickLanguage(chosen, run.answeredIn, shared, system)
   run.t = createTranslator(run.language)
 }
 
@@ -270,6 +274,7 @@ export const BAR_MIN_CELLS = 8
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
+    run.answeredIn = asAnswerLanguage(await $.store.get(ANSWER_LANGUAGE_KEY).catch(() => null))
     const shown = await read($, view)
 
     // A reload of the mod (the pull changed its files) ends the child it ran: the update starts again.
@@ -290,6 +295,24 @@ export const register: Register = on => {
   })
 
   // While the row is shown, the rows of the other claude-tooling mods give way.
+  // Each answer of the main conversation says the language it is written in, when no regie mod says it.
+  on('turn.complete', async ($, e, next) => {
+    const ended = await next(e)
+    const heard = newAnswerLanguage(e, run.answeredIn)
+
+    if (heard !== null) {
+      // Kept for the next session; not kept, this one still follows it.
+      await $.store.set(ANSWER_LANGUAGE_KEY, heard).catch(() => null)
+      run.answeredIn = heard
+
+      if (await read($, view)) {
+        await refreshLanguage($)
+      }
+    }
+
+    return ended
+  })
+
   on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
     const shown = await read($, view)
 

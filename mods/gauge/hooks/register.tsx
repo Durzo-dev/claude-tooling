@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Gauge, GaugeView, Snapshot } from '../types'
 import { buildView, snapshotOf } from './gauge'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
+import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
 
 const EMPTY: Snapshot = { context: null, limits: [] }
@@ -20,6 +21,8 @@ const run = {
   askedAt: -Infinity,
   isSystemAsked: false,
   system: null as unknown,
+  /** The last language Claude answered in, kept in $.store for the next session. */
+  answeredIn: null as unknown,
 }
 
 // The language every mod follows: the regie mod's choice, else the Dictée's saved one, else the system's.
@@ -44,7 +47,7 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
       shared = null
     }
 
-    if (!isLanguage(String(shared).trim().toLowerCase()) && !run.isSystemAsked) {
+    if (!isLanguage(String(run.answeredIn)) && !isLanguage(String(shared).trim().toLowerCase()) && !run.isSystemAsked) {
       run.isSystemAsked = true
 
       try {
@@ -56,7 +59,7 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
     }
   }
 
-  const picked = pickLanguage(chosen, shared, run.system)
+  const picked = pickLanguage(chosen, run.answeredIn, shared, run.system)
 
   if (picked !== run.language) {
     run.language = picked
@@ -81,10 +84,27 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     view = () => currentView($)
+    run.answeredIn = asAnswerLanguage(await $.store.get(ANSWER_LANGUAGE_KEY).catch(() => null))
     await refreshLanguage($)
     await $.command.register({ name: 'gauge', description: run.t('command.description') })
 
     return next(e)
+  })
+
+  // Each answer of the main conversation says the language it is written in, when no regie mod says it.
+  on('turn.complete', async ($, e, next) => {
+    const ended = await next(e)
+    const heard = newAnswerLanguage(e, run.answeredIn)
+
+    if (heard !== null) {
+      // Kept for the next session; not kept, this one still follows it.
+      await $.store.set(ANSWER_LANGUAGE_KEY, heard).catch(() => null)
+      run.answeredIn = heard
+      // The sources are asked again at the next drawing, not in LANGUAGE_EVERY_MS.
+      run.askedAt = -Infinity
+    }
+
+    return ended
   })
 
   // `/gauge` writes the gauges as text: the first line and the second of each, one gauge a line.

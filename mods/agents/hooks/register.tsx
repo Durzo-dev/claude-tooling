@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Banner, Line, Report } from '../types'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
+import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
 import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, trackEnds } from './rows'
 import type { AgentLike } from './rows'
@@ -118,6 +119,8 @@ const run = {
   language: 'en' as Language,
   isSystemAsked: false,
   system: null as unknown,
+  /** The last language Claude answered in, kept in $.store for the next session. */
+  answeredIn: null as unknown,
 }
 
 // The main conversation's context: the session's window, as the status line reads it (none known: 0).
@@ -176,14 +179,14 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
   try {
     chosen = await (($ as unknown as { regie: { language: () => Promise<string> } }).regie).language()
   } catch {
-    // No regie mod in this session: the Dictée's choice, then the system's.
+    // No regie mod in this session: the language Claude answers in, then the Dictée's choice, then the system's.
     try {
       shared = await $.fs.read(sharedLanguagePath($.plugin.root))
     } catch {
       shared = null
     }
 
-    if (!isLanguage(String(shared).trim().toLowerCase()) && !run.isSystemAsked) {
+    if (!isLanguage(String(run.answeredIn)) && !isLanguage(String(shared).trim().toLowerCase()) && !run.isSystemAsked) {
       run.isSystemAsked = true
 
       try {
@@ -195,7 +198,7 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
     }
   }
 
-  const picked = pickLanguage(chosen, shared, run.system)
+  const picked = pickLanguage(chosen, run.answeredIn, shared, run.system)
 
   if (picked !== run.language) {
     run.language = picked
@@ -278,6 +281,8 @@ export const register: Register = on => {
       $.ui.log(`${$.plugin.name}: ${REPORT_TOOL_NAME}: ${String(error)}`)
     }
 
+    run.answeredIn = asAnswerLanguage(await $.store.get(ANSWER_LANGUAGE_KEY).catch(() => null))
+
     if (hasLines(await read($, banner))) {
       ensureClock($)
     }
@@ -327,7 +332,17 @@ export const register: Register = on => {
       await update($, main, current => (current !== null && current.turnId === e.turnId ? { ...current, endedAt: now } : current))
     }
 
-    return next(e)
+    const ended = await next(e)
+    // The answer says the language it is written in, when no regie mod says it.
+    const heard = newAnswerLanguage(e, run.answeredIn)
+
+    if (heard !== null) {
+      // Kept for the next session; not kept, this one still follows it.
+      await $.store.set(ANSWER_LANGUAGE_KEY, heard).catch(() => null)
+      run.answeredIn = heard
+    }
+
+    return ended
   })
 
   // The main conversation's system prompt (the one with the task-list tool) asks for its own estimate, once.

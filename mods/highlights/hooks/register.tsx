@@ -1,6 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
+import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
 import { compileWords, findHighlights, hasEnoughLines, parseWords } from './highlights'
 
@@ -16,6 +17,8 @@ const run = {
   language: 'en' as Language,
   isSystemAsked: false,
   system: null as unknown,
+  /** The last language Claude answered in, kept in $.store for the next session. */
+  answeredIn: null as unknown,
 }
 
 /** The path of a file of the mod's folder, with the separator the folder's own path uses. */
@@ -53,7 +56,7 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
       shared = null
     }
 
-    if (!isLanguage(String(shared).trim().toLowerCase()) && !run.isSystemAsked) {
+    if (!isLanguage(String(run.answeredIn)) && !isLanguage(String(shared).trim().toLowerCase()) && !run.isSystemAsked) {
       run.isSystemAsked = true
 
       try {
@@ -65,7 +68,7 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
     }
   }
 
-  const picked = pickLanguage(chosen, shared, run.system)
+  const picked = pickLanguage(chosen, run.answeredIn, shared, run.system)
 
   if (picked !== run.language) {
     run.language = picked
@@ -91,9 +94,25 @@ export const register: Register = on => {
   // The words and the language are read when a session starts or the mod reloads, and again at each prompt:
   // an edit of words.json is in force from the next prompt.
   on('session.start', async ($, e, next) => {
+    run.answeredIn = asAnswerLanguage(await $.store.get(ANSWER_LANGUAGE_KEY).catch(() => null))
     await refresh($)
 
     return next(e)
+  })
+
+  // Each answer of the main conversation says the language it is written in, when no regie mod says it.
+  on('turn.complete', async ($, e, next) => {
+    const ended = await next(e)
+    const heard = newAnswerLanguage(e, run.answeredIn)
+
+    if (heard !== null) {
+      // Kept for the next session; not kept, this one still follows it.
+      await $.store.set(ANSWER_LANGUAGE_KEY, heard).catch(() => null)
+      run.answeredIn = heard
+      await refresh($)
+    }
+
+    return ended
   })
 
   on('prompt.submit', async ($, e, next) => {

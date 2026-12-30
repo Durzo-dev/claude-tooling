@@ -84,7 +84,10 @@ chaque processus qu'elle lance sur le PC (et ceux de ses sous-agents) reçoit mo
 - **Un budget commun** : quand plusieurs conversations travaillent, leurs scores se partagent la machine.
 - **Le score en part de la machine** : entre − et +, la part qu'il laisse à la conversation (70 % pour 7, 100 %
   à 10) ; ce que le régulateur applique est dans l'infobulle du cadran.
-- **`/regie 1-10`** règle le score depuis la saisie, `/regie lang` sa langue.
+- **`/regie 1-10`** règle le score depuis la saisie.
+- **La langue de la conversation** : tous les mods parlent la langue dans laquelle Claude répond, français ou
+  anglais, et démarrent la session suivante dans celle-ci ; `/regie lang en|fr` en fixe une à la main,
+  `/regie lang auto` revient au suivi de Claude.
 
 Détails : [`regie/`](regie/README.fr.md).
 

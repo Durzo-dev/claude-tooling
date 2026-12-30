@@ -69,7 +69,7 @@ The band is drawn first: the row of the `dictee-button` mod (Dictée button and 
 | `hooks/main.ts` | Pure: the main conversation's task list, its reports, its line, its system prompt section. |
 | `hooks/fit.ts` | Pure: the band's columns (`fitBand`), the room of each part, and what slides. |
 | `hooks/model-texts.ts` | What the model reads and the person never sees (tool description, task line, refusals): English. |
-| `hooks/shared/` | Copies of the repository's `shared/` (text widths, sliding line): edit `shared/`, run `npm run sync-shared`. |
+| `hooks/shared/` | Copies of the repository's `shared/` (text widths, sliding line, language of the answers): edit `shared/`, run `npm run sync-shared`. |
 | `hooks/i18n.ts`, `hooks/locales/` | Language choice and the texts, one file per language. |
 | `types/index.d.ts` | Contract of the values kept in `$.state`. |
 | `tests/` | `rows`, `progress`, `main`, `fit` (pure functions), `band.test.tsx` (hooks, clock, tool, turns, drawing). |
@@ -89,7 +89,7 @@ Nothing leaves the computer.
    drawing only reads what is stored.
 4. When no line is left (all ended more than 60 seconds ago) the clock stops and the stored values are cleared.
 
-Language: the one the `regie` mod settled on (`$.regie.language()`), else the Dictée's saved choice, else the system's;
+Language: the one the `regie` mod settled on (`$.regie.language()`), else the language Claude answers in (read by the mod itself, `hooks/shared/answer-language.ts`), else the Dictée's saved choice, else the system's;
 `hooks/i18n.ts` repeats the Régie's picking code, held to it by `tests/agents-texts.test.mjs`.
 
 ## Load it

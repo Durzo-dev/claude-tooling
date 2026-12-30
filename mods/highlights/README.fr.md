@@ -51,7 +51,7 @@ Règles des mots :
 5. Le gras ne se pose que sur les morceaux de texte simple de la phrase trouvée, jamais à travers un atome : « The run failed in `x` again. » devient `**The run failed in** `x` **again.**`. Une phrase faite seulement d'atomes est listée mais pas en gras. Les marques restent hors des espaces et de la ponctuation collée à un mot, pour que Markdown les lise comme du gras. Les cellules de tableau sont mises en gras cellule par cellule, jamais à travers un `|`.
 6. Les 64 derniers résultats sont gardés par texte : un message redessiné n'est pas relu. Une ligne de plus de 20 000 caractères est sautée.
 
-Langue : celle que le mod `regie` a retenue (`$.regie.language()`), sinon le `data/language.txt` de la Dictée, sinon celle du système. Un dossier de mod doit marcher seul : `hooks/i18n.ts` reprend le code de choix de la Régie, et `tests/highlights-texts.test.mjs` échoue si les deux divergent.
+Langue : celle que le mod `regie` a retenue (`$.regie.language()`), sinon la langue dans laquelle Claude répond (lue par le mod lui-même, `hooks/shared/answer-language.ts`), sinon le `data/language.txt` de la Dictée, sinon celle du système. Un dossier de mod doit marcher seul : `hooks/i18n.ts` reprend le code de choix de la Régie, et `tests/highlights-texts.test.mjs` échoue si les deux divergent.
 
 ## Le charger
 

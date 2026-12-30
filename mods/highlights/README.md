@@ -51,7 +51,7 @@ Rules for the words:
 5. Bold is put on the plain-text pieces of the found sentence only, never across an atom: `The run failed in `x` again.` becomes `**The run failed in** `x` **again.**`. A sentence made only of atoms is listed but not bold. The marks stay off spaces and off punctuation glued to a word, so Markdown still reads them as bold. Table cells are bolded cell by cell, never across a `|`.
 6. The last 64 results are kept by text, so a message drawn again is not read again. A line over 20,000 characters is skipped.
 
-Language: the one the `regie` mod settled on (`$.regie.language()`), else the Dictée's `data/language.txt`, else the system's. A mod folder must work alone, so `hooks/i18n.ts` repeats the Régie's picking code; `tests/highlights-texts.test.mjs` fails if the two drift apart.
+Language: the one the `regie` mod settled on (`$.regie.language()`), else the language Claude answers in (read by the mod itself, `hooks/shared/answer-language.ts`), else the Dictée's `data/language.txt`, else the system's. A mod folder must work alone, so `hooks/i18n.ts` repeats the Régie's picking code; `tests/highlights-texts.test.mjs` fails if the two drift apart.
 
 ## Load it
 

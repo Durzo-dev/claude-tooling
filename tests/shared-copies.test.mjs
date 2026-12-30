@@ -10,8 +10,10 @@ const ROOT = join(import.meta.dirname, '..');
 
 test('each mod that uses shared/ holds an exact copy of every shared module', () => {
   assert.ok(sharedFiles().length > 0);
-  for (const user of USERS) {
-    for (const file of sharedFiles()) {
+  // A shared module no mod is said to use would never be copied.
+  assert.deepEqual(sharedFiles().filter((file) => !USERS[file]?.length), []);
+  for (const file of sharedFiles()) {
+    for (const user of USERS[file]) {
       const copy = join(ROOT, ...user.split('/'), 'hooks', 'shared', file);
       assert.ok(existsSync(copy), `${user}/hooks/shared/${file} is missing: run npm run sync-shared`);
       assert.equal(readFileSync(copy, 'utf8'), readFileSync(join(SHARED, file), 'utf8'), `${user}/hooks/shared/${file} differs from shared/${file}: run npm run sync-shared`);

@@ -5,6 +5,7 @@ import type { GaugeCell, Gauges, Meter, Phase, Status } from '../types'
 import { BUTTON_CHROME, BUTTON_MARGIN, CELL_PX, DIAL_CELLS, fitRow, FRAME, GAUGE_GAP, GAUGE_MARGIN, PADDING, SMALL_BUTTON, textCells, WAVE_CELLS } from './layout'
 import type { Fit } from './layout'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
+import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language } from './i18n'
 import { marqueeSvg, MARQUEE_HEIGHT } from './marquee'
 import { stableForm } from './shared/text-width'
@@ -336,6 +337,7 @@ export const register: Register = on => {
   let knownGauges = JSON.stringify(null)
   let refreshGauges: () => Promise<void> = async () => {}
   let refreshLanguage: () => Promise<void> = async () => {}
+  let hearTurn: (turn: { answer: string; agentId?: string }) => Promise<void> = async () => {}
   let polls = 0
   let isWorking = false
 
@@ -406,9 +408,11 @@ export const register: Register = on => {
       }
     }
 
-    // The language is asked from the regie mod; without it, from the Dictée's own file, then from the system (once).
+    // The language is asked from the regie mod; without it, from the language Claude answers in (the last one
+    // heard, kept in $.store for the next session), then the Dictée's own file, then the system (once).
     let system: unknown = null
     let isSystemAsked = false
+    let answeredIn: unknown = asAnswerLanguage(await $.store.get(ANSWER_LANGUAGE_KEY).catch(() => null))
 
     refreshLanguage = async () => {
       let chosen: unknown = null
@@ -423,7 +427,7 @@ export const register: Register = on => {
           shared = null
         }
 
-        if (!isLanguage(String(shared).trim().toLowerCase()) && !isSystemAsked) {
+        if (!isLanguage(String(answeredIn)) && !isLanguage(String(shared).trim().toLowerCase()) && !isSystemAsked) {
           isSystemAsked = true
 
           try {
@@ -435,7 +439,7 @@ export const register: Register = on => {
         }
       }
 
-      const picked = pickLanguage(chosen, shared, system)
+      const picked = pickLanguage(chosen, answeredIn, shared, system)
 
       if (picked !== (await read($, language))) {
         await update($, language, () => picked)
@@ -443,6 +447,17 @@ export const register: Register = on => {
     }
 
     void refreshLanguage()
+
+    hearTurn = async turn => {
+      const heard = newAnswerLanguage(turn, answeredIn)
+
+      if (heard !== null) {
+        // Kept for the next session; not kept, this one still follows it.
+        await $.store.set(ANSWER_LANGUAGE_KEY, heard).catch(() => null)
+        answeredIn = heard
+        await refreshLanguage()
+      }
+    }
 
     $.clock.every(POLL_MS, () => {
       void refresh()
@@ -474,6 +489,14 @@ export const register: Register = on => {
     })
 
     return next(e)
+  })
+
+  // Each answer of the main conversation says the language it is written in, when no regie mod says it.
+  on('turn.complete', async ($, e, next) => {
+    const ended = await next(e)
+    await hearTurn(e)
+
+    return ended
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

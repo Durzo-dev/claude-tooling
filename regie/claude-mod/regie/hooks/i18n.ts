@@ -12,11 +12,11 @@ const isLanguage = (value: unknown): value is Language => LANGUAGES.includes(val
 
 /**
  * The language of the texts, first of: the choice made with `/regie lang`, the
- * choice the Dictée keeps (its language.txt), the system language when supported;
- * otherwise English.
+ * language Claude answers in, the choice the Dictée keeps (its language.txt), the
+ * system language when supported; otherwise English.
  */
-export function pickLanguage(chosen: unknown, shared: unknown, system: unknown): Language {
-  for (const candidate of [chosen, shared]) {
+export function pickLanguage(chosen: unknown, answered: unknown, shared: unknown, system: unknown): Language {
+  for (const candidate of [chosen, answered, shared]) {
     const code = typeof candidate === 'string' ? candidate.trim().toLowerCase() : ''
 
     if (isLanguage(code)) {

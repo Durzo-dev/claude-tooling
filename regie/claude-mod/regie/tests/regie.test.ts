@@ -111,12 +111,13 @@ test('the regulator is found from the mod folder, wherever the Régie is put', (
   expect(regulatorPath('/opt/regie/claude-mod/regie')).toBe('/opt/regie/regulator/bin/regie.exe')
 })
 
-test('the language: /regie lang first, then the Dictée choice, then the system, then English', () => {
-  expect(pickLanguage('fr', 'en', 'en-US')).toBe('fr')
-  expect(pickLanguage(null, ' FR\n', 'en-US')).toBe('fr')
-  expect(pickLanguage(null, null, 'fr-FR')).toBe('fr')
-  expect(pickLanguage(undefined, '', 'de-DE')).toBe('en')
-  expect(pickLanguage('de', 'xx', null)).toBe('en')
+test('the language: /regie lang first, then Claude’s answers, then the Dictée choice, then the system, then English', () => {
+  expect(pickLanguage('fr', 'en', 'en', 'en-US')).toBe('fr')
+  expect(pickLanguage(null, 'fr', 'en', 'en-US')).toBe('fr')
+  expect(pickLanguage(null, null, ' FR\n', 'en-US')).toBe('fr')
+  expect(pickLanguage(null, null, null, 'fr-FR')).toBe('fr')
+  expect(pickLanguage(undefined, undefined, '', 'de-DE')).toBe('en')
+  expect(pickLanguage('de', 'xx', 'xx', null)).toBe('en')
   // The Dictée's file sits in its own folder, beside this Régie folder.
   expect(sharedLanguagePath('D:\\tools\\claude-mod-root\\regie\\claude-mod\\regie')).toBe('D:\\tools\\claude-mod-root\\dictee\\data\\language.txt')
   expect(sharedLanguagePath('/opt/tools/regie/claude-mod/regie/')).toBe('/opt/tools/dictee/data/language.txt')
@@ -193,4 +194,47 @@ test('the score is shown as the share it lets the conversation use: score times 
   expect([1, 5, 7, 9, 10].map(targetOf)).toEqual([10, 50, 70, 90, 100])
   expect(viewOf(10, null, 'me', NOW, en).target).toBe('100%')
   expect(viewOf(7, null, 'me', NOW, fr).target).toBe('70\u00a0%')
+})
+
+test('the language follows Claude’s answers, keeps it for the next session, and gives way to /regie lang', async ($, on) => {
+  const kept: Record<string, unknown> = {}
+  on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
+  on('process.run', (_, e) => ran(e.argv[0] === 'powershell' ? 'en\n' : e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n'))
+  on('fs.read', () => {
+    throw new Error('no file')
+  })
+  on('store.get', (_, e) => ({ value: kept[e.key] }))
+  on('store.set', (_, e) => {
+    kept[e.key] = e.value
+
+    return { value: { isSet: true, version: 1 } }
+  })
+  on('store.delete', (_, e) => {
+    delete kept[e.key]
+
+    return { value: { isDeleted: true } }
+  })
+  on('command.register', () => ({ value: { command: 'regie' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', (_, e: { answer: string }) => ({ text: e.answer }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const answer = (text: string, agentId?: string) =>
+    $.turn.complete({ answer: text, durationMs: 1, isAborted: false, turnId: 'turn-1', ...(agentId ? { agentId } : {}) } as never)
+
+  // The system says English, until Claude answers in French.
+  expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
+  await answer('C’est poussé : le README et ses images sont sur GitHub, et la branche est à jour.')
+  expect((await $.command.run(typed('12'))).text).toBe('Régie : le score va de 1 à 10, pas « 12 ».')
+  expect(kept.answerLanguage).toBe('fr')
+
+  // A short answer, or a subagent's in English, changes nothing.
+  await answer('OK.')
+  await answer('The README and its images are on GitHub, and the branch is up to date with it.', 'agent-1')
+  expect((await $.command.run(typed('12'))).text).toBe('Régie : le score va de 1 à 10, pas « 12 ».')
+
+  // A choice made with /regie lang wins over the answers; auto follows them again.
+  expect((await $.command.run(typed('lang en'))).text).toBe('Régie: language set to English.')
+  await answer('Le test passe, et la Régie garde la langue choisie à la main pour tous les mods.')
+  expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
+  expect((await $.command.run(typed('lang auto'))).text).toBe('Régie : la langue suit les réponses de Claude, puis le choix de la Dictée, puis le système (français maintenant).')
 })

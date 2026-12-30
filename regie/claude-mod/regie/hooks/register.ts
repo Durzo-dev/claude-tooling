@@ -4,6 +4,7 @@ import type { Register } from 'claude-code'
 import type { Regie, RegieView } from '../types'
 import { createTranslator, LANGUAGES, parseLanguageArgument, pickLanguage, sharedLanguagePath } from './i18n'
 import type { Language, Translate } from './i18n'
+import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import { DEFAULT_SCORE, parseScoreArgument, parseStatus, regulatorPath, stepScore, STALE_MS, viewOf } from './view'
 import type { Status } from './view'
 
@@ -27,6 +28,7 @@ export const register: Register = on => {
   let change: (value: number) => Promise<RegieView> = view
   let currentScore: () => Promise<number> = async () => DEFAULT_SCORE
   let applyLanguage: (typed: string) => Promise<string> = async () => ''
+  let hearAnswer: (turn: { answer: string; agentId?: string }) => Promise<void> = async () => {}
 
   const regie: Regie = {
     view: () => view(),
@@ -45,10 +47,12 @@ export const register: Register = on => {
     let status: Status | null = null
     let lastSetMs = 0
 
-    // Where the language comes from: `/regie lang` (kept in $.store), else the
+    // Where the language comes from: `/regie lang` (kept in $.store), else the language
+    // Claude answers in (the last one heard, kept in $.store for the next session), else the
     // Dictée's own choice, else the system language, else English.
     const sharedPath = sharedLanguagePath($.plugin.root)
     let chosen: unknown = await $.store.get(LANGUAGE_KEY)
+    let answeredIn: unknown = asAnswerLanguage(await $.store.get(ANSWER_LANGUAGE_KEY).catch(() => null))
     let shared: unknown = null
     let system: unknown = null
     let isSystemAsked = false
@@ -70,12 +74,14 @@ export const register: Register = on => {
     const refreshLanguage = async (): Promise<void> => {
       shared = await readShared()
 
-      if (!isSystemAsked && !LANGUAGES.includes(String(chosen) as Language) && !LANGUAGES.includes(String(shared).trim() as Language)) {
+      const isKnown = [chosen, answeredIn, String(shared).trim()].some(code => LANGUAGES.includes(code as Language))
+
+      if (!isSystemAsked && !isKnown) {
         isSystemAsked = true
         system = await readSystem().catch(() => null)
       }
 
-      const picked = pickLanguage(chosen, shared, system)
+      const picked = pickLanguage(chosen, answeredIn, shared, system)
 
       if (picked !== language) {
         language = picked
@@ -84,6 +90,18 @@ export const register: Register = on => {
     }
 
     await refreshLanguage()
+
+    // Each answer of the main conversation says the language it is written in; one that says nothing keeps it.
+    hearAnswer = async turn => {
+      const heard = newAnswerLanguage(turn, answeredIn)
+
+      if (heard !== null) {
+        // Kept for the next session; not kept, this one still follows it.
+        await $.store.set(ANSWER_LANGUAGE_KEY, heard).catch(() => null)
+        answeredIn = heard
+        await refreshLanguage()
+      }
+    }
 
     applyLanguage = async typed => {
       const code = parseLanguageArgument(typed)
@@ -180,6 +198,13 @@ export const register: Register = on => {
     })
 
     return started
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    const ended = await next(e)
+    await hearAnswer(e)
+
+    return ended
   })
 
   on('command.run', { command: 'regie' }, async (_$, e) => {

@@ -6,16 +6,27 @@ import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
 export const SHARED = join(ROOT, 'shared');
-/** The mods that use shared/, as folders from the root. */
-export const USERS = ['dictee/claude-mod/dictee-button', 'mods/agents'];
-
 export const sharedFiles = () => readdirSync(SHARED).filter((file) => file.endsWith('.ts'));
 
+/** Every mod, as a folder from the root: each follows the language Claude answers in. */
+const EVERY_MOD = ['dictee/claude-mod/dictee-button', 'regie/claude-mod/regie', 'mods/agents', 'mods/gauge', 'mods/highlights', 'mods/update'];
+/** The mods that draw text in a measured width. */
+const MEASURING = ['dictee/claude-mod/dictee-button', 'mods/agents'];
+
+/** The mods that use each shared module, as folders from the root. */
+export const USERS = {
+  'answer-language.ts': EVERY_MOD,
+  'marquee.ts': MEASURING,
+  'text-width.ts': MEASURING,
+};
+
 if (import.meta.main) {
-  for (const user of USERS) {
-    const into = join(ROOT, ...user.split('/'), 'hooks', 'shared');
-    mkdirSync(into, { recursive: true });
-    for (const file of sharedFiles()) copyFileSync(join(SHARED, file), join(into, file));
-    process.stdout.write(`${user}/hooks/shared: ${sharedFiles().join(', ')}\n`);
+  for (const file of sharedFiles()) {
+    for (const user of USERS[file]) {
+      const into = join(ROOT, ...user.split('/'), 'hooks', 'shared');
+      mkdirSync(into, { recursive: true });
+      copyFileSync(join(SHARED, file), join(into, file));
+    }
+    process.stdout.write(`${file}: ${USERS[file].join(', ')}\n`);
   }
 }

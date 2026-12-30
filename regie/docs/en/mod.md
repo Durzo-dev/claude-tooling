@@ -38,10 +38,14 @@ this mod has no row of its own.
 The texts of the meter, of the messages and of `/regie` are in English or French. The language is, in order:
 
 1. the one set by `/regie lang en` or `/regie lang fr`, kept in `$.store` (key `language`);
-2. the one the Dictée keeps (`dictee/data/language.txt`, written by the Dictée's language menu), read again
-   every second: one setting for both tools as long as `/regie lang` has chosen nothing;
-3. the system language (`Get-UICulture`, asked once), when it is one of the two;
-4. English.
+2. the language Claude answers in: at each `turn.complete` of the main conversation (a subagent's report does
+   not count), `hooks/shared/answer-language.ts` counts the common words of each language in the answer's
+   prose, code, paths and links left out. An answer too short or too mixed to tell changes nothing. The last
+   language heard is kept in `$.store` (key `answerLanguage`), so that a new session starts in it;
+3. the one the Dictée keeps (`dictee/data/language.txt`, written by the Dictée's language menu), read again
+   every second;
+4. the system language (`Get-UICulture`, asked once), when it is one of the two;
+5. English.
 
 `/regie lang auto` forgets the choice made with `/regie lang`. A mod has no DOM and no access to the app's
 language, which is why the system is asked through PowerShell. The description and the argument hint of

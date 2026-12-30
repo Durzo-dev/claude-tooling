@@ -39,10 +39,15 @@ Les textes du compteur, des messages et de `/regie` sont en anglais ou en franç
 l'ordre :
 
 1. celle réglée par `/regie lang en` ou `/regie lang fr`, gardée dans `$.store` (clé `language`) ;
-2. celle que la Dictée garde (`dictee/data/language.txt`, écrit par le menu de langue de la Dictée),
-   relue chaque seconde : un seul réglage pour les deux outils tant que `/regie lang` n'a rien choisi ;
-3. la langue du système (`Get-UICulture`, demandée une seule fois), si c'est l'une des deux ;
-4. l'anglais.
+2. la langue dans laquelle Claude répond : à chaque `turn.complete` de la conversation principale (le rapport
+   d'un sous-agent ne compte pas), `hooks/shared/answer-language.ts` compte les mots courants de chaque langue
+   dans la prose de la réponse, sans le code, les chemins ni les liens. Une réponse trop courte ou trop mêlée
+   ne change rien. La dernière langue entendue est gardée dans `$.store` (clé `answerLanguage`), pour
+   qu'une nouvelle session démarre dans celle-ci ;
+3. celle que la Dictée garde (`dictee/data/language.txt`, écrit par le menu de langue de la Dictée),
+   relue chaque seconde ;
+4. la langue du système (`Get-UICulture`, demandée une seule fois), si c'est l'une des deux ;
+5. l'anglais.
 
 `/regie lang auto` oublie le choix de `/regie lang`. Un mod n'a ni DOM ni accès à la langue de l'application :
 c'est pourquoi le système est interrogé par PowerShell. Le texte de description et l'indice d'argument de

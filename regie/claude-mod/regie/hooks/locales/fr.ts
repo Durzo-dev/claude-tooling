@@ -17,7 +17,7 @@ export default {
   'command.changed': 'Régie : P{score}',
   'command.badScore': 'Régie : le score va de 1 à 10, pas « {typed} ».',
   'command.language': 'Régie : langue réglée sur {language}.',
-  'command.languageAuto': 'Régie : la langue suit le choix de la Dictée, puis le système ({language} maintenant).',
+  'command.languageAuto': 'Régie : la langue suit les réponses de Claude, puis le choix de la Dictée, puis le système ({language} maintenant).',
   'command.badLanguage': 'Régie : la langue est « en », « fr » ou « auto », pas « {typed} ».',
   'language.en': 'anglais',
   'language.fr': 'français',

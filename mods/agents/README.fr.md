@@ -75,7 +75,7 @@ un hook `AbovePromptList` qui met la rangée du bandeau en tête.
 | `hooks/main.ts` | Pur : la liste de tâches de la conversation principale, ses comptes rendus, sa ligne, sa section de prompt. |
 | `hooks/fit.ts` | Pur : les colonnes du bandeau (`fitBand`), la place de chaque partie, et ce qui défile. |
 | `hooks/model-texts.ts` | Ce que lit le modèle et jamais la personne (description de l'outil, ligne de consigne, refus) : en anglais. |
-| `hooks/shared/` | Copies du `shared/` du dépôt (largeurs des textes, ligne qui défile) : modifier `shared/`, puis `npm run sync-shared`. |
+| `hooks/shared/` | Copies du `shared/` du dépôt (largeurs des textes, ligne qui défile, langue des réponses) : modifier `shared/`, puis `npm run sync-shared`. |
 | `hooks/i18n.ts`, `hooks/locales/` | Choix de la langue et textes, un fichier par langue. |
 | `types/index.d.ts` | Contrat des valeurs gardées dans `$.state`. |
 | `tests/` | `rows`, `progress`, `main`, `fit` (fonctions pures), `band.test.tsx` (hooks, horloge, outil, tours, dessin). |
@@ -95,7 +95,8 @@ agent, la demande et la liste de tâches de la conversation principale. Vidés q
    le dessin ne lit que ce qui est rangé.
 4. Quand il ne reste aucune ligne (tous finis depuis plus de 60 secondes), l'horloge s'arrête et tout est vidé.
 
-Langue : celle retenue par le mod `regie` (`$.regie.language()`), sinon le choix enregistré de la Dictée, sinon celle
+Langue : celle retenue par le mod `regie` (`$.regie.language()`), sinon la langue dans laquelle Claude répond (lue par le mod lui-même,
+`hooks/shared/answer-language.ts`), sinon le choix enregistré de la Dictée, sinon celle
 du système ; `hooks/i18n.ts` reprend le code de choix de la Régie, tenu au même par `tests/agents-texts.test.mjs`.
 
 ## Le charger

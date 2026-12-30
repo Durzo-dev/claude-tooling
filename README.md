@@ -81,7 +81,9 @@ process the conversation starts on the PC (and those of its subagents) gets less
 - **A shared budget**: when several conversations work at once, their scores share the machine.
 - **The score as a share**: between − and +, the share of the machine it lets the conversation use (70% for 7,
   100% at 10); what the regulator applies is in the dial's tooltip.
-- **`/regie 1-10`** sets the score from the prompt, `/regie lang` its language.
+- **`/regie 1-10`** sets the score from the prompt.
+- **The language of the conversation**: every mod speaks the language Claude answers in, English or French,
+  and starts the next session in it; `/regie lang en|fr` sets one by hand, `/regie lang auto` follows Claude again.
 
 Details: [`regie/`](regie/README.md).
 
