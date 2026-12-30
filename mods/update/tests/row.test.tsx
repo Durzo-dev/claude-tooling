@@ -166,7 +166,7 @@ test('a modified tracked file refuses the update and nothing is run', async ($, 
   expect(await buttons(ui)).toEqual(['instructions', 'later'])
   expect(state.spawned).toEqual([])
   await ui.press({ key: 'instructions' })
-  expect(state.opened[0]).toMatch(/README\.md#-update-by-hand$/)
+  expect(state.opened[0]).toMatch(/mods\/update\/README\.md#update-by-hand$/)
 })
 
 test('the update pulls, runs the setup as it was chosen, shows its steps, then [OK] validates after 5 s and not before', async ($, on) => {

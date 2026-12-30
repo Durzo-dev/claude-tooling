@@ -19,6 +19,19 @@ Dictée row) are not drawn; other plugins' rows stay.
 The row goes only by OK, Later or Close. Later keeps the version put off: the next one, or a required one, shows.
 Close hides it until the next check.
 
+## Update by hand
+
+What the **Instructions** button opens. In the folder of the clone, in PowerShell:
+
+```powershell
+git pull
+npm run setup
+```
+
+What is already there stays; add `-- --light` if you installed that way. If `git pull` refuses because you
+changed files of the clone, set your changes aside first (commit them, or copy them elsewhere and run
+`git restore <file>`). An install older than the update row gets it this way, once.
+
 ## Files
 
 | File | Holds |

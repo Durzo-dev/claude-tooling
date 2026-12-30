@@ -227,24 +227,6 @@ What it does, and what it keeps from a run to the next:
 `npm test` runs the tests of the repository and of the Dictée; each mod's own tests run with
 `claude plugin test <mod folder>`.
 
-## 🔄 Update by hand
-
-In the folder of the clone, in PowerShell:
-
-```powershell
-git pull
-npm run setup
-```
-
-What is already there stays; add `-- --light` if you installed that way. If `git pull` refuses because you
-changed files of the clone, set your changes aside first (commit them, or copy them elsewhere and run
-`git restore <file>`). An install older than the update row gets it this way, once.
-
-## 🚀 Releases
-
-Each validated version is published as a GitHub Release tagged `vX.Y.Z`, which is what the update row looks
-for; a draft or a pre-release is not announced. A comment `<!-- required -->` in its notes makes it mandatory.
-
 ## 📂 Under the hood
 
 ```
@@ -272,17 +254,9 @@ claude-tooling/
 | C# and Windows Job Objects | The Régie's CPU caps, weights and GPU pauses |
 | `node:test`, `claude plugin test` | Tests, no framework |
 
-## ☕ Support
-
-If these tools are useful to you and you want to say thanks, a small donation is always appreciated!
-
-[![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/valentinP34)
-
-## 📄 License
-
-[MIT](LICENSE). The engines and models the setup downloads are not part of this repository: each keeps its own
-license, listed under [Install](#-install).
-
 ## 👤 Author
 
-**Durzo**, [@Durzo-dev](https://github.com/Durzo-dev)
+**Durzo**, [@Durzo-dev](https://github.com/Durzo-dev). If these tools are useful to you and you want to say thanks,
+a small donation is always appreciated!
+
+[![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/valentinP34)

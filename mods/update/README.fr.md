@@ -20,6 +20,19 @@ restent.
 La rangée ne disparaît que par OK, Plus tard ou Fermer. Plus tard garde la version écartée : la suivante, ou une
 obligatoire, est annoncée. Fermer la cache jusqu'à la vérification suivante.
 
+## Mise à jour à la main
+
+Ce qu'ouvre le bouton **Instructions**. Dans le dossier du clone, dans PowerShell :
+
+```powershell
+git pull
+npm run setup
+```
+
+Ce qui est là reste ; ajoute `-- --light` si tu as installé ainsi. Si `git pull` refuse parce que tu as modifié
+des fichiers du clone, mets d'abord tes changements de côté (commite-les, ou copie-les ailleurs puis
+`git restore <fichier>`). Une installation plus ancienne que la rangée de mise à jour la reçoit ainsi, une fois.
+
 ## Fichiers
 
 | Fichier | Contient |

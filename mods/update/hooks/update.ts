@@ -164,8 +164,8 @@ export const fillPercent = (elapsed: number): number => Math.max(0, Math.min(100
 /** The page that says how to update by hand. */
 export const instructionsUrl = (language: Language): string =>
   language === 'fr'
-    ? `${REPOSITORY}/blob/main/README.fr.md#-mise-%C3%A0-jour-%C3%A0-la-main`
-    : `${REPOSITORY}/blob/main/README.md#-update-by-hand`
+    ? `${REPOSITORY}/blob/main/mods/update/README.fr.md#mise-%C3%A0-jour-%C3%A0-la-main`
+    : `${REPOSITORY}/blob/main/mods/update/README.md#update-by-hand`
 
 /** The root of the clone, from this mod's folder (`mods/update`). */
 export function cloneRoot(pluginRoot: string): string {

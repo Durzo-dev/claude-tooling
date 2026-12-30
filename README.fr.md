@@ -232,25 +232,6 @@ Ce qu'elle fait, et ce qu'elle garde d'un passage à l'autre :
 `npm test` lance les tests du dépôt et ceux de la Dictée ; les tests propres à chaque mod se lancent avec
 `claude plugin test <dossier du mod>`.
 
-## 🔄 Mise à jour à la main
-
-Dans le dossier du clone, dans PowerShell :
-
-```powershell
-git pull
-npm run setup
-```
-
-Ce qui est là reste ; ajoute `-- --light` si tu as installé ainsi. Si `git pull` refuse parce que tu as modifié
-des fichiers du clone, mets d'abord tes changements de côté (commite-les, ou copie-les ailleurs puis
-`git restore <fichier>`). Une installation plus ancienne que la rangée de mise à jour la reçoit ainsi, une fois.
-
-## 🚀 Releases
-
-Chaque version validée est publiée en Release GitHub étiquetée `vX.Y.Z`, ce que la rangée de mise à jour
-cherche ; un brouillon ou une pré-version n'est pas annoncé. Un commentaire `<!-- required -->` dans ses notes la
-rend obligatoire.
-
 ## 📂 Sous le capot
 
 ```
@@ -278,17 +259,9 @@ claude-tooling/
 | C# et Job Objects de Windows | Les plafonds, poids et pauses de la Régie |
 | `node:test`, `claude plugin test` | Les tests, sans framework |
 
-## ☕ Soutenir le projet
-
-Si ces outils te sont utiles et que tu veux dire merci, un petit don est toujours apprécié !
-
-[![Faire un don via PayPal](https://img.shields.io/badge/Faire_un_don-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/valentinP34)
-
-## 📄 Licence
-
-[MIT](LICENSE). Les moteurs et modèles que l'installation télécharge ne font pas partie du dépôt : chacun garde
-sa propre licence, indiquée dans [Installation](#-installation).
-
 ## 👤 Auteur
 
-**Durzo**, [@Durzo-dev](https://github.com/Durzo-dev)
+**Durzo**, [@Durzo-dev](https://github.com/Durzo-dev). Si ces outils te sont utiles et que tu veux dire merci, un
+petit don est toujours apprécié !
+
+[![Faire un don via PayPal](https://img.shields.io/badge/Faire_un_don-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/valentinP34)
