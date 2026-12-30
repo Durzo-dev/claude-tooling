@@ -2,7 +2,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { ACCENT, TRACK_OFF } from '../hooks/icons'
-import { ACCENT_GROUND, ACCENT_TEXT, CHIP_PADDING_Y, LINE_PADDING_Y, PLAIN_BORDER } from '../hooks/settings-row'
+import { ACCENT_GROUND, ACCENT_TEXT, CHIP_PADDING_Y, HEADER_PADDING_BOTTOM, LINE_PADDING_Y, PLAIN_BORDER } from '../hooks/settings-row'
 import { CHECK_EVERY_MS } from '../hooks/update'
 
 const BAND = { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 4, bodyColumns: 120, scroll: { offset: 0, bodyRows: 4 }, view: {} } as const
@@ -247,12 +247,16 @@ test('the chosen button and the name of a mod that is on are in the accent, with
   // The desktop pads a bordered box by about half a row above and below unless the box says otherwise: the row got cut.
   expect(cards.every(box => box.props?.paddingY === CHIP_PADDING_Y && CHIP_PADDING_Y === 0)).toBe(true)
   expect(cards.every(box => box.props?.justifyContent === 'center')).toBe(true)
-  // Each line of a setting has room above and below (feedback on the first look): three quarters of a row.
-  const lines = boxes.filter(box => box.props?.paddingY === LINE_PADDING_Y)
+  // Each line of a setting has room above and below (feedback on the first look); the last one none below, so that
+  // the row stays within the height the band shows (its bottom was cut by about 10 px).
+  const lines = boxes.filter(box => box.props?.paddingTop === LINE_PADDING_Y)
   expect(LINE_PADDING_Y).toBeGreaterThan(0)
   expect(lines.length).toBe(8)
-  // And under the header, as much room as under a line.
-  expect(boxes.find(box => box.key === 'header')?.props?.paddingBottom).toBe(LINE_PADDING_Y)
+  expect(lines.slice(0, -1).every(box => box.props?.paddingBottom === LINE_PADDING_Y)).toBe(true)
+  expect(lines.at(-1)?.props?.paddingBottom).toBe(0)
+  // Under the header, room, but less than a line's.
+  expect(boxes.find(box => box.key === 'header')?.props?.paddingBottom).toBe(HEADER_PADDING_BOTTOM)
+  expect(HEADER_PADDING_BOTTOM).toBeLessThan(LINE_PADDING_Y)
 
   const all = await ui.findAll({ type: 'Text' })
   const named = (name: string) => all.find(found => found.text === name)!.props

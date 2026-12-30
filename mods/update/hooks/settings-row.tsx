@@ -22,6 +22,11 @@ export const PLAIN_BORDER = 'promptBorder'
 export const CHIP_PADDING_Y = 0
 /** The room above and below each line of a setting, in rows: the lines breathe without the buttons growing. 0.25 was measured at 6 px more between two lines on the desktop (28 to 34 px), too little to see. */
 export const LINE_PADDING_Y = 0.75
+/**
+ * The room under the header, in rows. The open row is near the height the band above the prompt shows: three quarters
+ * here, with the last line's own room below, cut its bottom by about 10 px; the row has its own margin below anyway.
+ */
+export const HEADER_PADDING_BOTTOM = 0.5
 
 /** Room kept beside a text for the column, in cells: bold and a proportional face. */
 const COLUMN_SPARE = 2
@@ -97,10 +102,11 @@ export function drawSettings(
     </Box>
   )
 
-  const sectionBox = (section: Section) => (
+  // The last line of the row has no room below it: the row's own margin is there, and every line must stay in view.
+  const sectionBox = (section: Section, isLast: boolean) => (
     <Box key={`mod-${section.mod}`} flexDirection="column">
       {section.isOn === false ? (
-        <Box key="off" flexDirection="row" alignItems="center" gap={1} paddingY={LINE_PADDING_Y}>
+        <Box key="off" flexDirection="row" alignItems="center" gap={1} paddingTop={LINE_PADDING_Y} paddingBottom={isLast && section.lines.length === 0 ? 0 : LINE_PADDING_Y}>
           {nameOf(section)}
           <Text dimColor>{t('settings.off')}</Text>
         </Box>
@@ -108,7 +114,7 @@ export function drawSettings(
       {
         // Off, a mod keeps only the lines of what it still draws (the Dictée's Régie dial).
         section.lines.map((line, index) => (
-          <Box key={line.id} flexDirection="row" alignItems="center" gap={1} paddingY={LINE_PADDING_Y}>
+          <Box key={line.id} flexDirection="row" alignItems="center" gap={1} paddingTop={LINE_PADDING_Y} paddingBottom={isLast && index === section.lines.length - 1 ? 0 : LINE_PADDING_Y}>
             {index === 0 && section.isOn !== false ? nameOf(section) : <Box width={nameWidth} flexShrink={0} />}
             <Box width={labelWidth} flexShrink={0}>
               <Text>{t(line.label)}</Text>
@@ -134,7 +140,7 @@ export function drawSettings(
 
   return (
     <Box key="settings" flexDirection="column">
-      <Box key="header" flexDirection="row" alignItems="center" gap={1} paddingBottom={LINE_PADDING_Y}>
+      <Box key="header" flexDirection="row" alignItems="center" gap={1} paddingBottom={HEADER_PADDING_BOTTOM}>
         {Svg ? h(Svg, { source: GEAR_SVG, alt: t('settings.title'), width: GEAR_SIZE, height: GEAR_SIZE }) : <Text dimColor>⚙</Text>}
         <Text bold>{t('settings.title')}</Text>
         <Box flexShrink={1}>
@@ -148,7 +154,7 @@ export function drawSettings(
       {sections.flatMap((section, index) => [
         // A thin line between two mods (and under the header); the terminal has no thin line.
         ...(isTerminal ? [] : [<Box key={`rule-${index}`} height={0.04} backgroundColor={PLAIN_BORDER} flexShrink={0} />]),
-        sectionBox(section),
+        sectionBox(section, index === sections.length - 1),
       ])}
     </Box>
   )
