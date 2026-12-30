@@ -18,7 +18,11 @@ const LANGUAGE_KEY = 'language'
 
 const score = atom({ plugin: 'regie', key: 'score' } as const, DEFAULT_SCORE)
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  // The language set in the mod's settings (userConfig `language`): en or fr wins over every other source; auto
+  // leaves the choice to them.
+  const set: Language | null = options.language === 'en' || options.language === 'fr' ? options.language : null
+
   // The texts follow the language, which can change while the session runs.
   let language: Language = 'en'
   let t: Translate = createTranslator(language)
@@ -74,14 +78,14 @@ export const register: Register = on => {
     const refreshLanguage = async (): Promise<void> => {
       shared = await readShared()
 
-      const isKnown = [chosen, answeredIn, String(shared).trim()].some(code => LANGUAGES.includes(code as Language))
+      const isKnown = [set, chosen, answeredIn, String(shared).trim()].some(code => LANGUAGES.includes(code as Language))
 
       if (!isSystemAsked && !isKnown) {
         isSystemAsked = true
         system = await readSystem().catch(() => null)
       }
 
-      const picked = pickLanguage(chosen, answeredIn, shared, system)
+      const picked = pickLanguage(set ?? chosen, answeredIn, shared, system)
 
       if (picked !== language) {
         language = picked

@@ -47,6 +47,9 @@ The texts of the meter, of the messages and of `/regie` are in English or French
 4. the system language (`Get-UICulture`, asked once), when it is one of the two;
 5. English.
 
+The mod's setting `language` (`userConfig` in `plugin.json`: `auto`, `en` or `fr`, in `/config`) goes before all of
+these when it is `en` or `fr`; `auto`, its default, leaves the choice to them.
+
 `/regie lang auto` forgets the choice made with `/regie lang`. A mod has no DOM and no access to the app's
 language, which is why the system is asked through PowerShell. The description and the argument hint of
 `/regie` are fixed when the session starts, in the language of that moment.

@@ -1,6 +1,19 @@
 {
   "name": "regie",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Gives each conversation a score from 1 to 10 that the local regulator turns into CPU caps and GPU pauses; adds $.regie for the meter drawn by dictee-button, and /regie <score>, in English or French",
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language of the mods",
+      "description": "auto: the language Claude answers in. en or fr: that one, whatever Claude answers in.",
+      "options": [
+        "auto",
+        "en",
+        "fr"
+      ],
+      "default": "auto"
+    }
+  }
 }

@@ -238,3 +238,27 @@ test('the language follows Claude’s answers, keeps it for the next session, an
   expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
   expect((await $.command.run(typed('lang auto'))).text).toBe('Régie : la langue suit les réponses de Claude, puis le choix de la Dictée, puis le système (français maintenant).')
 })
+
+test('the language set in the settings wins over Claude’s answers; auto leaves them the choice', { options: { language: 'en' } }, async ($, on) => {
+  const kept: Record<string, unknown> = { answerLanguage: 'fr' }
+  on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
+  on('process.run', (_, e) => ran(e.argv[0] === 'powershell' ? 'fr\n' : e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n'))
+  on('fs.read', () => {
+    throw new Error('no file')
+  })
+  on('store.get', (_, e) => ({ value: kept[e.key] }))
+  on('store.set', (_, e) => {
+    kept[e.key] = e.value
+
+    return { value: { isSet: true, version: 1 } }
+  })
+  on('command.register', () => ({ value: { command: 'regie' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', (_, e: { answer: string }) => ({ text: e.answer }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+
+  // The last answer was French and the system is French: the setting says English.
+  expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
+  await $.turn.complete({ answer: 'Le test passe, et la Régie garde la langue réglée pour tous les mods.', durationMs: 1, isAborted: false, turnId: 't' } as never)
+  expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
+})

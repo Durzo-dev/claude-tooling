@@ -49,6 +49,9 @@ l'ordre :
 4. la langue du système (`Get-UICulture`, demandée une seule fois), si c'est l'une des deux ;
 5. l'anglais.
 
+Le réglage `language` du mod (`userConfig` dans `plugin.json` : `auto`, `en` ou `fr`, dans `/config`) passe avant
+tout cela quand il vaut `en` ou `fr` ; `auto`, sa valeur par défaut, leur laisse le choix.
+
 `/regie lang auto` oublie le choix de `/regie lang`. Un mod n'a ni DOM ni accès à la langue de l'application :
 c'est pourquoi le système est interrogé par PowerShell. Le texte de description et l'indice d'argument de
 `/regie` sont fixés au démarrage de la session, dans la langue d'alors.
