@@ -60,7 +60,10 @@ test('every key the code asks for exists, and every key is asked for', () => {
   const asked = new Set([...code.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]));
   // Keys asked by a computed name: t(`title.${phase}`), and t(`button.${key}`) for each button drawn.
   for (const phase of ['available', 'required', 'running', 'done', 'refused', 'failed']) asked.add(`title.${phase}`);
-  for (const [, key] of code.matchAll(/(?:button\(|key=)['"](news|later|update|ok|instructions|close|retry)['"]/g)) asked.add(`button.${key}`);
+  for (const [, key] of code.matchAll(/(?:button\(|key=)['"](news|later|update|ok|instructions|close|retry|report)['"]/g)) asked.add(`button.${key}`);
+
+  // The dependencies row's counts: named in deps.ts, translated where they are drawn.
+  for (const [, key] of code.matchAll(/'(deps\.[\w.]+)'/g)) asked.add(key);
 
   // The settings row's lines, mods and values: named in settings.ts, translated where they are drawn.
   for (const [, key] of code.matchAll(/'((?:mod|setting|value)\.[\w.]+)'/g)) asked.add(key);

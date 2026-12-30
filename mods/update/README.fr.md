@@ -22,6 +22,25 @@ Ce mod porte aussi `/claude-tooling`, la rangée des réglages de tous les mods 
 La rangée ne disparaît que par OK, Plus tard ou Fermer. Plus tard garde la version écartée : la suivante, ou une
 obligatoire, est annoncée. Fermer la cache jusqu'à la vérification suivante.
 
+## Rangée des dépendances
+
+Pour le mainteneur du dépôt seulement : elle demande `dictee/data/deps/report.json`, écrit par la
+[vérification mensuelle des dépendances](../../docs/fr/deps.md). Sans ce fichier, rien ne paraît.
+
+| Rapport | La rangée |
+| --- | --- |
+| candidats mesurés | « ⟳ Dépendances : 2 mises à jour testées · 1 écartée » |
+| la vérification ou un candidat a échoué | « ⚠ Dépendances : le banc a échoué · dernière ligne d'erreur » (couleur d'avertissement) |
+
+« Testées » compte les candidats retenus ou à décider. Les non mesurés ne sont comptés que lorsque rien n'a été
+testé ni écarté. Un rapport sans candidat et sans échec ne montre pas de rangée, quoi qu'il ait mis de côté ou pas
+pu lire.
+
+**Rapport** ouvre `dictee/data/deps/report.html`, et **Plus tard** garde la date du rapport : la rangée disparaît
+jusqu'à un rapport plus récent. Il est lu une fois, au début d'une session. Elle cède la place à la rangée de mise à
+jour, se place sous la rangée des réglages quand celle-ci est ouverte, et comme la rangée de mise à jour elle cache
+les rangées des autres mods de claude-tooling.
+
 ## /claude-tooling
 
 La commande porte le nom du dépôt : les noms de commande sont communs à tous les plugins, et un nom déclaré à nouveau
@@ -67,11 +86,12 @@ des fichiers du clone, mets d'abord tes changements de côté (commite-les, ou c
 | --- | --- |
 | `hooks/register.tsx` | la vérification, la rangée, la mise à jour elle-même |
 | `hooks/update.ts` | les décisions, sans moteur : versions, marque obligatoire, vérification, ce qui est proposé, les lignes d'étape de l'installation |
+| `hooks/deps.ts` | ce que dit la rangée des dépendances, sans moteur |
 | `hooks/settings.ts` | ce que montre la rangée `/claude-tooling` et ce que fixe un appui, sans moteur |
 | `hooks/settings-row.tsx`, `icons.ts` | le dessin de cette rangée, son interrupteur et son icône |
 | `hooks/locales/en.ts`, `fr.ts` | les textes |
 | `hooks/i18n.ts` | la langue, choisie comme les autres mods |
-| `types/index.d.ts` | la valeur gardée dans `$.state` |
+| `types/index.d.ts` | les valeurs gardées dans `$.state` |
 
 ## Données
 
@@ -80,7 +100,9 @@ des fichiers du clone, mets d'abord tes changements de côté (commite-les, ou c
 - La version locale est la dernière étiquette `v*` que `HEAD` atteint (`git describe`). Un clone sans étiquette
   n'annonce rien.
 - `$.store` : `check` (heure de la dernière vérification et Release trouvée), `dismissed` (la version écartée),
-  `unfinished` (la version dont l'installation n'est pas finie).
+  `unfinished` (la version dont l'installation n'est pas finie), `depsDismissed` (la date du rapport des
+  dépendances écarté).
+- `dictee/data/deps/report.json`, quand la vérification du mainteneur l'a écrit.
 - `.install.json` à la racine du clone, écrit par `tools/setup.mjs` et ignoré par git : légère ou complète,
   lancement à l'ouverture de session, version de la dernière installation réussie.
 - Une Release est obligatoire quand ses notes contiennent `<!-- required -->`.
@@ -94,10 +116,11 @@ des fichiers du clone, mets d'abord tes changements de côté (commite-les, ou c
 
 1. `session.start` : GitHub est interrogé si la dernière vérification a un jour (une semaine, selon le réglage) ; la Release gardée est proposée
    quand elle est plus récente que l'étiquette du clone (ou tirée et pas installée).
-2. Mettre à jour : `git status --porcelain --untracked-files=no` (non vide : refus), `git pull --ff-only`,
+2. Le rapport des dépendances, s'il existe, donne sa rangée (plus haut).
+3. Mettre à jour : `git status --porcelain --untracked-files=no` (non vide : refus), `git pull --ff-only`,
    l'étiquette doit alors être là, puis `node tools/setup.mjs --yes` avec `--light` et `--no-autostart` comme
    l'installation, ses lignes « [n/total] étape » menant la barre.
-3. Les conversations déjà ouvertes gardent leurs mods ; les nouvelles chargent la nouvelle version.
+4. Les conversations déjà ouvertes gardent leurs mods ; les nouvelles chargent la nouvelle version.
 
 ## Étendre
 

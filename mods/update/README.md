@@ -21,6 +21,23 @@ This mod also holds `/claude-tooling`, the row of the settings of every claude-t
 The row goes only by OK, Later or Close. Later keeps the version put off: the next one, or a required one, shows.
 Close hides it until the next check.
 
+## Dependencies row
+
+For the maintainer of the repository only: it needs `dictee/data/deps/report.json`, written by the
+[monthly dependency check](../../docs/en/deps.md). Anyone without that file sees nothing.
+
+| Report | The row |
+| --- | --- |
+| candidates measured | "⟳ Dependencies: 2 updates tested · 1 rejected" |
+| the check or a candidate failed | "⚠ Dependencies: the bench failed · last error line" (warning colour) |
+
+"Tested" counts the candidates retained or left to decide. Those not measured are counted only when nothing was
+tested nor rejected. A report with no candidate and no failure shows no row, whatever it set apart or could not read.
+
+**Report** opens `dictee/data/deps/report.html`, and **Later** keeps the report's date: the row is gone until a later
+report. It is read once, at the start of a session. It gives way to the update row, shows under the settings row
+while that one is open, and like the update row hides the rows of the other claude-tooling mods.
+
 ## /claude-tooling
 
 The command bears the repository's name: command names are shared by every plugin, and a name registered again replaces
@@ -64,11 +81,12 @@ changed files of the clone, set your changes aside first (commit them, or copy t
 | --- | --- |
 | `hooks/register.tsx` | the check, the row, the update itself |
 | `hooks/update.ts` | the decisions, with no engine: versions, the required mark, the check, what is offered, the setup's step lines |
+| `hooks/deps.ts` | what the dependencies row says, with no engine |
 | `hooks/settings.ts` | what the `/claude-tooling` row shows and what a press sets, with no engine |
 | `hooks/settings-row.tsx`, `icons.ts` | the drawing of that row, its switch and its icon |
 | `hooks/locales/en.ts`, `fr.ts` | the texts |
 | `hooks/i18n.ts` | the language, chosen as the other mods do |
-| `types/index.d.ts` | the value kept in `$.state` |
+| `types/index.d.ts` | the values kept in `$.state` |
 
 ## Data
 
@@ -76,7 +94,9 @@ changed files of the clone, set your changes aside first (commit them, or copy t
   personal header or data.
 - The local version is the last `v*` tag `HEAD` reaches (`git describe`). A clone without a tag announces nothing.
 - `$.store`: `check` (time of the last check and the release found), `dismissed` (the version put off),
-  `unfinished` (the version whose install is not through).
+  `unfinished` (the version whose install is not through), `depsDismissed` (the date of the dependency report put
+  off).
+- `dictee/data/deps/report.json`, when the maintainer's check wrote it.
 - `.install.json` at the root of the clone, written by `tools/setup.mjs` and ignored by git: light or full, the
   logon start, the version of the last setup that went through.
 - A release is mandatory when its notes hold `<!-- required -->`. The mod reads the list of the 30 latest releases
@@ -89,10 +109,11 @@ changed files of the clone, set your changes aside first (commit them, or copy t
 
 1. `session.start`: a check is asked of GitHub if the last one is a day old (a week, as set); the release kept is offered when it
    is newer than the clone's tag (or pulled and not set up).
-2. Update: `git status --porcelain --untracked-files=no` (not empty: refused), `git pull --ff-only`, the tag must
+2. The dependency report, when there is one, gives its row (above).
+3. Update: `git status --porcelain --untracked-files=no` (not empty: refused), `git pull --ff-only`, the tag must
    now be there, then `node tools/setup.mjs --yes` with `--light` and `--no-autostart` as the install was, its
    "[n/total] step" lines driving the bar.
-3. The conversations already open keep their mods; the new ones load the new version.
+4. The conversations already open keep their mods; the new ones load the new version.
 
 ## Extend
 

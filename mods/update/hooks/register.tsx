@@ -1,7 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Check, Release, SettingsView, View } from '../types'
+import type { Check, DepsView, Release, SettingsView, View } from '../types'
+import { depsCounts, depsView, reportFile } from './deps'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
@@ -15,6 +16,8 @@ import {
 import type { CheckMode } from './update'
 
 const view = atom({ plugin: 'update', key: 'view' } as const, null as View | null)
+// The dependencies row, of the maintainer's monthly report: null means no row. The update's row goes before it.
+const deps = atom({ plugin: 'update', key: 'deps' } as const, null as DepsView | null)
 // The /claude-tooling row: null while it is closed.
 const settings = atom({ plugin: 'update', key: 'settings' } as const, null as SettingsView | null)
 
@@ -25,6 +28,8 @@ export const SETTINGS_COMMAND = 'claude-tooling'
 const CHECK_KEY = 'check'
 const DISMISSED_KEY = 'dismissed'
 const UNFINISHED_KEY = 'unfinished'
+// The date of the dependency report put off.
+const DEPS_DISMISSED_KEY = 'depsDismissed'
 
 // What the module keeps between two calls; a reload starts it over, what must last is in $.state and $.store.
 const run = {
@@ -156,6 +161,25 @@ async function check($: EngineInterface): Promise<void> {
   }
 }
 
+// Read once, at the start of the session; a user of the mod has no report, and then no row.
+async function readReport($: EngineInterface): Promise<void> {
+  let found: DepsView | null = null
+
+  try {
+    const text = await $.fs.read(reportFile(root($), 'report.json'))
+    found = depsView(text, await $.store.get(DEPS_DISMISSED_KEY))
+  } catch {
+    // No report.
+  }
+
+  await update($, deps, () => found)
+}
+
+async function putOffReport($: EngineInterface, date: string): Promise<void> {
+  await $.store.set(DEPS_DISMISSED_KEY, date)
+  await update($, deps, () => null)
+}
+
 const show = ($: EngineInterface, patch: Partial<View>) => update($, view, current => (current ? { ...current, ...patch } : current))
 
 async function close($: EngineInterface): Promise<void> {
@@ -270,7 +294,7 @@ async function install($: EngineInterface): Promise<void> {
   }
 }
 
-// Opened by Windows, with no shell: the address is one argument.
+// Opened by Windows, with no shell: the address (of a page, or of a file) is one argument.
 async function openPage($: EngineInterface, url: string): Promise<void> {
   await $.process.run(['rundll32', 'url.dll,FileProtocolHandler', url])
 }
@@ -382,6 +406,8 @@ export const register: Register = (on, options) => {
       $.ui.log(`${$.plugin.name}: ${String(error)}`)
     }
 
+    await readReport($)
+
     // A change of a setting reloads the mod: the open row reads the values again.
     if (await read($, settings)) {
       await showSettings($)
@@ -417,7 +443,7 @@ export const register: Register = (on, options) => {
       await $.store.set(ANSWER_LANGUAGE_KEY, heard).catch(() => null)
       run.answeredIn = heard
 
-      if (await read($, view)) {
+      if ((await read($, view)) || (await read($, deps))) {
         await refreshLanguage($)
       }
 
@@ -443,7 +469,7 @@ export const register: Register = (on, options) => {
   })
 
   // The settings row goes first and the others stay under it, where a change shows at once. Else, while the update's
-  // row is shown, the rows of the other claude-tooling mods give way.
+  // row or the dependencies' is shown, the rows of the other claude-tooling mods give way.
   on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
     if (e.props.hasSurvey) {
       return next(e)
@@ -453,14 +479,16 @@ export const register: Register = (on, options) => {
       return next({ ...e, props: { ...e.props, rows: putFirst(e.props.rows, 'update') } })
     }
 
-    return (await read($, view)) ? next({ ...e, props: { ...e.props, rows: hideRows(e.props.rows) } }) : next(e)
+    return (await read($, view)) || (await read($, deps)) ? next({ ...e, props: { ...e.props, rows: hideRows(e.props.rows) } }) : next(e)
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const shown = await read($, view)
     const open = await read($, settings)
+    // It gives way to the update's row.
+    const report = shown ? null : await read($, deps)
 
-    if (e.props.hasSurvey || (!shown && !open)) {
+    if (e.props.hasSurvey || (!shown && !open && !report)) {
       return next(e)
     }
 
@@ -475,15 +503,17 @@ export const register: Register = (on, options) => {
         })
       : null
 
-    if (!shown) {
-      // Closed, the row was left above: only the settings row is left to draw.
-      return settingsRow!
-    }
-
     const { Box, Button, Text } = ui
-    const { phase, release, step } = shown
-    const isRequired = release.required
-    const titleKey = phase === 'available' && isRequired ? 'title.required' : `title.${phase}`
+    // Under the settings row when that one is open.
+    const under = (row: NonNullable<typeof settingsRow>) =>
+      settingsRow ? (
+        <Box flexDirection="column">
+          {settingsRow}
+          {row}
+        </Box>
+      ) : (
+        row
+      )
     const button = (key: string, onPress: () => Promise<void>, isMain = false) => (
       <Box key={`${key}-box`} flexShrink={0} marginY={0.25}>
         <Button key={key} variant={isMain ? 'primary' : 'secondary'} onPress={onPress}>
@@ -491,6 +521,35 @@ export const register: Register = (on, options) => {
         </Button>
       </Box>
     )
+
+    if (!shown) {
+      if (!report) {
+        // Closed, the rows were left above: only the settings row is left to draw.
+        return settingsRow!
+      }
+
+      const title = report.failure
+        ? run.t('deps.failed', { error: report.failure })
+        : run.t('deps.title', { counts: depsCounts(report).map(({ key, n }) => run.t(key, { n })).join(' · ') })
+
+      return under(
+        <Box flexDirection="row" alignItems="center" gap={1}>
+          <Box flexShrink={0}>
+            <Text color={report.failure ? 'warning' : 'claude'}>{report.failure ? '⚠' : '⟳'}</Text>
+          </Box>
+          <Box flexShrink={1}>
+            <Text wrap="truncate-end">{title}</Text>
+          </Box>
+          <Box flexGrow={1} />
+          {button('report', () => openPage($, reportFile(root($), 'report.html')))}
+          {button('later', () => putOffReport($, report.date))}
+        </Box>,
+      )
+    }
+
+    const { phase, release, step } = shown
+    const isRequired = release.required
+    const titleKey = phase === 'available' && isRequired ? 'title.required' : `title.${phase}`
     const instructions = () => button('instructions', () => openPage($, instructionsUrl(run.language)))
     const putOff = () => (isRequired ? null : button('later', () => later($, release)))
 
@@ -540,13 +599,6 @@ export const register: Register = (on, options) => {
       </Box>
     )
 
-    return settingsRow ? (
-      <Box flexDirection="column">
-        {settingsRow}
-        {offerRow}
-      </Box>
-    ) : (
-      offerRow
-    )
+    return under(offerRow)
   })
 }

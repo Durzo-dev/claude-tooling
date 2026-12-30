@@ -31,6 +31,19 @@ export type View = {
   fill: number
 }
 
+/** What the row says about the monthly dependency report (hooks/deps.ts). */
+export type DepsView = {
+  /** When the report was written, as in the report; [Later] keeps it. */
+  date: string
+  /** Candidates that passed the bench: retained, or left to decide. */
+  tested: number
+  /** Candidates the bench rejected. */
+  rejected: number
+  notMeasured: number
+  /** The last line of the error, when the check or a candidate failed. */
+  failure: string | null
+}
+
 /** The /claude-tooling row, while open: the settings' values by /config key, and the language of its texts. */
 export type SettingsView = { values: Record<string, string | number | boolean>; language: 'en' | 'fr' }
 
@@ -40,6 +53,8 @@ declare module 'claude-code' {
       /** The row; null means no row. */
       view: View | null
       settings: SettingsView | null
+      /** The dependencies row; null means no row. */
+      deps: DepsView | null
     }
   }
 }
