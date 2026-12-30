@@ -22,6 +22,7 @@
   <a href="#-highlights">Highlights</a> ·
   <a href="#-gauge">Gauge</a> ·
   <a href="#-update">Update</a> ·
+  <a href="#-settings">Settings</a> ·
   <a href="#-install">Install</a> ·
   <a href="#-under-the-hood">Under the hood</a>
 </p>
@@ -42,6 +43,7 @@
 | 🔎 **[Highlights](#-highlights)** | On a long reply, a box lists the sentences worth a look (a failure, unverified work, a question) and puts them in bold. |
 | 📊 **[Gauge](#-gauge)** | Three boxes that fill up like gauges: the conversation, the 5-hour quota and the weekly quota. |
 | 🆕 **[Update](#-update)** | A row above the prompt when a new version is out, installed in one click. |
+| 🔧 **[Settings](#-settings)** | `/claude-tooling`: the settings of every mod above the prompt, and a switch to turn off those you do not want. |
 
 Each tool comes with a **Claude Code mod** that draws its part of the interface in the Code tab: nothing to
 open beside Claude.
@@ -193,11 +195,40 @@ rows of the other claude-tooling mods give way. It refuses to run when you have 
 overwrites nothing. It asks GitHub for the latest release at most once a day (once a week if you set it so), and sends nothing about you. The
 mods of a conversation that is open stay as they are: the new version loads in the next ones.
 
-**Settings** (`/claude-tooling`): `/claude-tooling` in a conversation shows the settings of all the mods above the prompt, with a
-switch to turn off those you do not want; this mod’s own is how often it checks (daily, weekly, or only required
-versions). A terminal has them in `/config` too, under English titles (a manifest holds one language).
+**Settings** ([`/claude-tooling`](#-settings)): how often it checks (daily, weekly, or only required versions).
 
 Details: [`mods/update/`](mods/update/README.md).
+
+<sub>A mock-up as well, drawn by `npm run readme-mockups`.</sub>
+
+---
+
+## 🔧 Settings
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/settings.en.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/settings.en.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/settings.en.dark.anim.png">
+    <img src="docs/readme/settings.en.light.anim.png" alt="The /claude-tooling row above the prompt: a table of the mods, a switch for each, their settings with the chosen value in blue; the Highlights mod is switched off, the visible lines of the agents go from 4 to 5, and the check for versions goes to every week" width="100%">
+  </picture>
+</p>
+
+Type **`/claude-tooling`** in a conversation: a row above the prompt shows the settings of every claude-tooling mod
+that is installed, and `/claude-tooling` again, or **Close**, takes it away.
+
+- **A switch per mod**, to turn off the ones you do not want: switched off, a mod draws nothing and does nothing,
+  and comes back from here at once. The Dictée switched off takes away its button only: the gauges and the Régie dial
+  stay.
+- **Each mod's settings**: the language of the mods (auto follows Claude's answers), the gauges shown, the agents'
+  visible lines and the main conversation's line, the number of highlights, the Dictée's wave and Régie dial, how
+  often new versions are checked.
+- **A change applies at once**: the mod reloads with it, in the open conversation. The other rows stay under the
+  settings, where a change shows (as long as the band above the prompt has the room).
+- The values are Claude Code's own plugin settings: a terminal has them in `/config` too, under English titles (a
+  manifest holds one language). The command bears the repository's name, as command names are shared by every plugin.
+
+Details: [`mods/update/`](mods/update/README.md#claude-tooling).
 
 <sub>A mock-up as well, drawn by `npm run readme-mockups`.</sub>
 

@@ -36,18 +36,21 @@ const THEMES = {
     text: '#f0f0f0', text2: '#a6a6a6', faint: '#8c8c8c', code: '#2e2e2e',
     fill: '#515151', cellBorder: '#414141', track: 'rgba(255,255,255,.16)',
     warn: '#e49c06', warnFill: '#b36b004d', warnBorder: '#f2a60099', claude: '#d97757', success: '#3fb950', error: '#f85149',
+    accent: '#6aa9f2', accentGround: 'rgba(37,125,224,.18)', switchOff: '#5a5a5a',
   },
   light: {
     page: '#f9f9f7', panel: '#eeeeea', input: '#ffffff', inputBorder: '#d6d6d1', btn: '#dfdfda', send: '#c6613f',
     text: '#1a1a1a', text2: '#5f5f5b', faint: '#8f8f8a', code: '#e9e9e5',
     fill: '#d0d0cb', cellBorder: '#c6c6c1', track: 'rgba(0,0,0,.14)',
     warn: '#8a5a00', warnFill: '#f2a60040', warnBorder: '#c98a0099', claude: '#c96442', success: '#1a7f37', error: '#cf222e',
+    accent: '#1f6fd1', accentGround: 'rgba(37,125,224,.12)', switchOff: '#b9b9b4',
   },
 }
 
 const NB = '\u00a0'
 const TEXTS = {
   fr: {
+    lang: 'fr',
     reply: [
       'T42 est fait\u00a0: 12 tests ajoutés, `npm test` vert.',
       '**Le test de capture «\u00a0scène vide\u00a0» échoue encore**\u00a0: le rendu attend une caméra qui n\'existe pas.',
@@ -90,6 +93,7 @@ const TEXTS = {
     stop: '● Dictée · stop',
   },
   en: {
+    lang: 'en',
     reply: [
       'T42 is done: 12 tests added, `npm test` green.',
       '**The “empty scene” capture test still fails**: the render waits for a camera that does not exist.',
@@ -251,6 +255,43 @@ function updateRow(t, x, phase, progress) {
   return `<div class="update"><span style="color:${t.success}">✓</span><span>${esc(u.done(version))}</span><span style="flex:1"></span>${button(u.ok, progress)}</div>`
 }
 
+// The texts of the settings row, read from the update mod's own locale files (an object of 'key': 'text' lines).
+const settingsTexts = (lang) => {
+  const source = fs.readFileSync(path.join(ROOT, 'mods', 'update', 'hooks', 'locales', `${lang}.ts`), 'utf8')
+  return Object.fromEntries([...source.matchAll(/^\s*'([\w.]+)':\s*(['"])(.*)\2,\s*$/gm)].map(([, key, , text]) => [key, text.replace(/\\'/g, "'")]))
+}
+const SETTINGS_TEXTS = { fr: settingsTexts('fr'), en: settingsTexts('en') }
+
+// The /claude-tooling row (update/hooks/settings-row.tsx): a table of the mods, their settings and a button for each
+// value, the chosen one and the name of a mod that is on in the accent, a switch per mod but the update one.
+// `o.isHighlightsOn`, `o.maxLines`, `o.check`: what the presses change; `o.cursor`: the key of the button the pointer is on.
+function settingsRow(t, lang, o) {
+  const k = SETTINGS_TEXTS[lang]
+  const pointer = `<svg class="cursor" width="14" height="18" viewBox="0 0 14 18"><path d="M1 1v14l3.6-3.4 2.4 5.4 2.4-1-2.4-5.3H12z" fill="#fff" stroke="#000" stroke-width="1"/></svg>`
+  const at = (key) => (o.cursor === key ? pointer : '')
+  const chip = (text, isChosen, key = '') => `<span class="chip${isChosen ? ' on' : ''}">${esc(text)}${at(key)}</span>`
+  const number = (value, key) => `<span class="chips">${chip('−', false)}<b class="val">${value}</b>${chip('+', false, key)}</span>`
+  const sw = (isOn, key) => `<span class="sw${isOn ? ' on' : ''}"><i></i>${at(key)}</span>`
+  const name = (text, isOn) => `<span class="mname${isOn ? ' on' : ''}">${esc(text)}</span>`
+  const line = (switchCell, nameCell, label, value) => `<span>${switchCell}</span>${nameCell}<span>${esc(label)}</span><span class="chips">${value}</span>`
+  const rule = '<i class="srule"></i>'
+  const choices = (values, chosen, cursorKey) => values.map(([value, key]) => chip(k[key], value === chosen, value === cursorKey ? value : '')).join('')
+  const sections = [
+    line(sw(true), name(k['mod.regie'], true), k['setting.language'], choices([['auto', 'value.auto'], ['fr', 'value.fr'], ['en', 'value.en']], 'auto')),
+    line(sw(true), name(k['mod.gauge'], true), k['setting.gauges'], chip(k['value.context'], true) + chip(k['value.fiveHour'], true) + chip(k['value.sevenDay'], true)),
+    line(sw(true), name(k['mod.agents'], true), k['setting.maxLines'], number(o.maxLines, 'more')) +
+      line('', '<span></span>', k['setting.showMain'], chip(k['value.shown.f'], true) + chip(k['value.hidden.f'], false)),
+    o.isHighlightsOn
+      ? line(sw(true, 'switch'), name(k['mod.highlights'], true), k['setting.maxItems'], number(5, ''))
+      : `<span>${sw(false, 'switch')}</span>${name(k['mod.highlights'], false)}<span class="dim">${esc(k['settings.off'])}</span><span></span>`,
+    line(sw(true), name(k['mod.dictee'], true), k['setting.showWave'], chip(k['value.shown.f'], true) + chip(k['value.hidden.f'], false)) +
+      line('', '<span></span>', k['setting.showRegie'], chip(k['value.shown.m'], true) + chip(k['value.hidden.m'], false)),
+    line('', name(k['mod.update'], true), k['setting.check'], choices([['daily', 'value.daily'], ['weekly', 'value.weekly'], ['never', 'value.never']], o.check, o.cursor)),
+  ]
+  const head = `<div class="shead"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${t.text2}" stroke-width="1.5" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/><g fill="${t.text2}" stroke="none"><circle cx="10" cy="4" r="2"/><circle cx="5" cy="8" r="2"/><circle cx="11" cy="12" r="2"/></g></svg><b>${esc(k['settings.title'])}</b><span class="dim">${esc(k['settings.hint'])}</span><span style="flex:1"></span>${chip(k['button.close'], false)}</div>`
+  return `<div class="settings">${head}<div class="sgrid">${sections.map((section) => rule + section).join('')}</div></div>`
+}
+
 function reply(t, x) {
   const items = x.items.map((item) => `<div>• ${esc(item)}</div>`).join('')
   return `<div class="reply"><div class="box"><div class="title">${esc(x.boxTitle(x.items.length))}</div>${items}</div>${x.reply.map((p) => `<p>${inline(p)}</p>`).join('')}</div>`
@@ -311,6 +352,20 @@ const SCENES = {
     },
   },
   highlights: { loop: undefined, draw: (t, x) => reply(t, x) },
+  // /claude-tooling: the switch of a mod turned off, a number raised, a choice made; the still is the row as it opens.
+  settings: {
+    loop: 9,
+    draw: (t, x, s, slide) => {
+      const isMoving = slide !== null
+      const o = {
+        isHighlightsOn: !(isMoving && s >= 2),
+        maxLines: isMoving && s >= 4.4 ? 5 : 4,
+        check: isMoving && s >= 6.8 ? 'weekly' : 'daily',
+        cursor: !isMoving ? null : s >= 1.2 && s < 2.8 ? 'switch' : s >= 3.6 && s < 5.2 ? 'more' : s >= 6 && s < 7.8 ? 'weekly' : null,
+      }
+      return `${panel(settingsRow(t, x.lang, o))}${prompt(t, x)}`
+    },
+  },
 }
 
 function page(lang, theme) {
@@ -346,6 +401,17 @@ html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/
 .l2.slide{text-overflow:clip} .run{display:inline-block;white-space:nowrap} .copy{display:inline-block}
 .regie{flex:0 0 auto;display:flex;align-items:center;gap:6px}
 .sq{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;border-radius:6px;background:${t.btn}}
+.settings{padding:10px 16px 12px} .shead{display:flex;align-items:center;gap:8px;padding-bottom:6px;white-space:nowrap}
+.sgrid{display:grid;grid-template-columns:30px auto auto 1fr;column-gap:12px;align-items:center;white-space:nowrap}
+.sgrid>span{padding:7px 0;min-height:22px;display:flex;align-items:center} .srule{grid-column:1/-1;height:1px;background:${t.fill}}
+.chips{display:flex;align-items:center;gap:6px} .val{color:${t.accent};min-width:10px;text-align:center}
+.chip{position:relative;display:inline-flex;align-items:center;justify-content:center;height:20px;padding:0 9px;border:1px solid ${t.fill};border-radius:11px;color:${t.text2};font-size:12px}
+.chip.on{border-color:${t.accent};background:${t.accentGround};color:${t.accent};font-weight:600}
+.chip .cursor,.sw .cursor{left:62%;top:13px;margin-left:0}
+.mname{color:${t.text2}} .mname.on{color:${t.accent};font-weight:600}
+.sw{position:relative;display:inline-block;width:28px;height:16px;border-radius:8px;background:${t.switchOff};vertical-align:middle}
+.sw i{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sw.on{background:#257de0} .sw.on i{left:14px}
 .prompt{display:flex;align-items:center;gap:14px;height:52px;box-sizing:border-box;border:1px solid ${t.inputBorder};border-radius:14px;padding:0 9px 0 16px;background:${t.input}}
 .prompt .ph{flex:1;color:${t.faint}} .send{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:${t.send}}
 </style><body><div id="shot"></div></body>`

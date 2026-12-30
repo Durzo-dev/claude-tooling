@@ -22,6 +22,7 @@
   <a href="#-points-à-voir">Points à voir</a> ·
   <a href="#-jauges">Jauges</a> ·
   <a href="#-mise-à-jour">Mise à jour</a> ·
+  <a href="#-réglages">Réglages</a> ·
   <a href="#-installation">Installation</a> ·
   <a href="#-sous-le-capot">Sous le capot</a>
 </p>
@@ -42,6 +43,7 @@
 | 🔎 **[Points à voir](#-points-à-voir)** | Sur une longue réponse, un encart liste les phrases à regarder (un échec, un travail non vérifié, une question) et les passe en gras. |
 | 📊 **[Jauges](#-jauges)** | Trois cases qui se remplissent comme des jauges : la conversation, le quota de 5 heures et celui de la semaine. |
 | 🆕 **[Mise à jour](#-mise-à-jour)** | Une rangée au-dessus de la saisie quand une nouvelle version sort, installée en un clic. |
+| 🔧 **[Réglages](#-réglages)** | `/claude-tooling` : les réglages de tous les mods au-dessus de la saisie, et un interrupteur pour éteindre ceux dont tu ne veux pas. |
 
 Chaque outil a son **mod Claude Code**, qui dessine sa part de l'interface dans l'onglet Code : rien à ouvrir à
 côté de Claude.
@@ -197,12 +199,42 @@ s'effacent. La mise à jour refuse de se faire si tu as modifié des fichiers du
 dernière Release est demandée à GitHub au plus une fois par jour (par semaine si tu le règles ainsi), sans rien envoyer sur toi. Les mods d'une
 conversation ouverte restent ce qu'ils sont : la nouvelle version se charge dans les suivantes.
 
-**Réglages** (`/claude-tooling`) : `/claude-tooling` dans une conversation affiche les réglages de tous les mods au-dessus de la
-saisie, avec un interrupteur pour éteindre ceux dont tu ne veux pas ; celui de ce mod est la fréquence de sa
-vérification (chaque jour, chaque semaine, ou les seules versions obligatoires). Un terminal les a aussi dans `/config`,
-sous des titres en anglais (un manifeste n’a qu’une langue).
+**Réglages** ([`/claude-tooling`](#-réglages)) : la fréquence de sa vérification (chaque jour, chaque semaine, ou les seules
+versions obligatoires).
 
 Détails : [`mods/update/`](mods/update/README.fr.md).
+
+<sub>Une maquette elle aussi, dessinée par `npm run readme-mockups`.</sub>
+
+---
+
+## 🔧 Réglages
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/settings.fr.dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/settings.fr.light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/settings.fr.dark.anim.png">
+    <img src="docs/readme/settings.fr.light.anim.png" alt="La rangée /claude-tooling au-dessus de la saisie : un tableau des mods, un interrupteur pour chacun, leurs réglages avec la valeur choisie en bleu ; le mod Points à vérifier est éteint, les lignes visibles des agents passent de 4 à 5, et la vérification des versions passe à chaque semaine" width="100%">
+  </picture>
+</p>
+
+Tape **`/claude-tooling`** dans une conversation : une rangée au-dessus de la saisie affiche les réglages de tous les mods
+de claude-tooling installés, et `/claude-tooling` à nouveau, ou **Fermer**, la retire.
+
+- **Un interrupteur par mod**, pour éteindre ceux dont tu ne veux pas : éteint, un mod ne dessine rien et ne fait rien,
+  et se rallume d'ici aussitôt. La Dictée éteinte ne retire que son bouton : les jauges et le cadran de la Régie
+  restent.
+- **Les réglages de chaque mod** : la langue des mods (auto suit les réponses de Claude), les jauges affichées, les
+  lignes visibles des agents et la ligne de la conversation principale, le nombre de points à voir, l'onde et le
+  cadran de la Dictée, la fréquence de vérification des nouvelles versions.
+- **Un changement s'applique tout de suite** : le mod se recharge avec, dans la conversation ouverte. Les autres
+  rangées restent sous les réglages, où un changement se voit (tant que le bandeau au-dessus de la saisie a la place).
+- Les valeurs sont les réglages de plugin de Claude Code eux-mêmes : un terminal les a aussi dans `/config`, sous des
+  titres en anglais (un manifeste n’a qu’une langue). La commande porte le nom du dépôt, car les noms de commande
+  sont communs à tous les plugins.
+
+Détails : [`mods/update/`](mods/update/README.fr.md#claude-tooling).
 
 <sub>Une maquette elle aussi, dessinée par `npm run readme-mockups`.</sub>
 
