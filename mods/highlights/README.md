@@ -15,6 +15,17 @@ What is stored in the conversation does not change: the mod only changes what is
 
 The text is drawn by the engine's own Markdown (the mod hands it the text with its bold), so links, tables, lists and code keep their native look. The box is plain `Box` and `Text`, the same on the terminal and the desktop; its colour is the theme's `warning`.
 
+## Settings
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `enabled` | on, off | on |
+| `max_items` | 1 to 10: the sentences listed before "+ N more" | 5 |
+
+Off, the mod sleeps: replies are left as they are and nothing is read.
+
+`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
+
 ## Files
 
 | File | What it is |
@@ -60,7 +71,7 @@ Language: the one the `regie` mod settled on (`$.regie.language()`), else the la
 ## Extend it
 
 - Words: `words.json`.
-- Limits: `MIN_LINES`, `MAX_ITEMS`, `MAX_ITEM_CHARS` in `hooks/highlights.ts`.
+- Limits: `MIN_LINES`, `MAX_ITEMS` (the default of `max_items`), `MAX_ITEM_CHARS` in `hooks/highlights.ts`.
 - Another language: add `hooks/locales/<code>.ts` with the same keys and list it in `hooks/i18n.ts`.
 - Another kind of atom the bold must not cross: `tokenize` in `hooks/highlights.ts`, and a case in `tests/highlights.test.mjs`.
 

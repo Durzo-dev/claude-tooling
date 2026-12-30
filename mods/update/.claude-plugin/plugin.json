@@ -1,6 +1,19 @@
 {
   "name": "update",
-  "version": "0.2.0",
-  "description": "A row above the prompt that says a new version of claude-tooling is out and installs it in one click, in English or French",
-  "types": "./types/index.d.ts"
+  "version": "0.3.0",
+  "description": "A row above the prompt that says a new version of claude-tooling is out and installs it in one click, and /reglages for the settings of the claude-tooling mods, in English or French",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "check": {
+      "type": "string",
+      "title": "Check for new versions",
+      "description": "daily or weekly. never: asked daily, but only required versions are shown.",
+      "options": [
+        "daily",
+        "weekly",
+        "never"
+      ],
+      "default": "daily"
+    }
+  }
 }

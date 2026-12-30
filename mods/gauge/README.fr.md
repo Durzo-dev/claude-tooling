@@ -24,6 +24,19 @@ Trois jauges, chacune sur deux lignes de texte, en français ou en anglais :
 - `/gauge` écrit les mêmes jauges en texte, une par ligne.
 - Chaque jauge existe aussi en forme courte (`Conv. 82 %`, `5 h 41 %`, `Sem. 18 %`) pour une rangée étroite, et les trois forment une ligne courte pour le terminal.
 
+## Réglages
+
+| Réglage | Valeurs | Défaut |
+| --- | --- | --- |
+| `enabled` | allumé, éteint | allumé |
+| `show_context` | la jauge du contexte, affichée ou non | affichée |
+| `show_five_hour` | la jauge du quota de 5 heures, affichée ou non | affichée |
+| `show_seven_day` | la jauge de la semaine, affichée ou non | affichée |
+
+Une jauge décochée est absente de `$.gauge.view()`, donc de la rangée Dictée et de `/gauge`. Les trois décochées, la rangée garde le bouton et le cadran de la Régie à leur place. Éteint (`enabled`), le mod se met en veille : rien n’est lu, et `$.gauge` n’existe pas.
+
+`/reglages` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
+
 ## Fichiers
 
 | Fichier | Rôle |
@@ -53,7 +66,7 @@ Ce que rend `$.gauge.view()` :
 2. Quand le contexte a bougé, le mod demande aussi `$.session.usage({ breakdown: 'summary' })` (une estimation locale, rien n'est envoyé) pour les chiffres de `/context`.
 3. Les chiffres sont stockés. `$.gauge.view()` construit les jauges à partir d'eux à chaque appel, sans rien coûter ni rien relire au moteur : la langue et les heures de remise à zéro s'appliquent à ce moment-là.
 
-Langue : celle sur laquelle le mod `regie` s'est mis d'accord (`$.regie.language()` : `/regie lang`, sinon la langue dans laquelle Claude répond, sinon le choix enregistré par la Dictée, sinon celle du système). Sans le mod `regie`, le mod lit lui-même les réponses de Claude (`hooks/shared/answer-language.ts`, la dernière langue entendue gardée dans `$.store`), puis le `data/language.txt` de la Dictée, puis la langue du système. Un dossier de mod doit marcher seul, donc `hooks/i18n.ts` répète le code de choix de la Régie ; `tests/gauge-texts.test.mjs`, à la racine du dépôt, échoue si les deux divergent.
+Langue : celle sur laquelle le mod `regie` s'est mis d'accord (`$.regie.language()` : son réglage `language`, sinon la langue dans laquelle Claude répond, sinon le choix enregistré par la Dictée, sinon celle du système). Sans le mod `regie`, le mod lit lui-même les réponses de Claude (`hooks/shared/answer-language.ts`, la dernière langue entendue gardée dans `$.store`), puis le `data/language.txt` de la Dictée, puis la langue du système. Un dossier de mod doit marcher seul, donc `hooks/i18n.ts` répète le code de choix de la Régie ; `tests/gauge-texts.test.mjs`, à la racine du dépôt, échoue si les deux divergent.
 
 ## Le charger
 

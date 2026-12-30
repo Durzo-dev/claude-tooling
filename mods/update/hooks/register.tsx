@@ -1,16 +1,25 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Check, Release, View } from '../types'
+import type { Check, Release, SettingsView, View } from '../types'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
+import { changeOf, imposedLanguage, sections, valuesOf } from './settings'
+import type { Action, Values } from './settings'
+import { drawSettings } from './settings-row'
 import {
-  barPercent, cloneRoot, fillPercent, FILL_EVERY_MS, hideRows, inClone, instructionsUrl, isCheckDue, isNewer,
-  RELEASES_URL, offeredRelease, parseChoice, parseReleases, parseStep, setupOptions,
+  barPercent, checkEvery, cloneRoot, fillPercent, FILL_EVERY_MS, hideRows, inClone, instructionsUrl, isCheckDue, isNewer,
+  putFirst, RELEASES_URL, offeredRelease, parseChoice, parseReleases, parseStep, setupOptions,
 } from './update'
+import type { CheckMode } from './update'
 
 const view = atom({ plugin: 'update', key: 'view' } as const, null as View | null)
+// The /reglages row: null while it is closed.
+const settings = atom({ plugin: 'update', key: 'settings' } as const, null as SettingsView | null)
+
+/** The command that opens and closes the settings row. */
+export const SETTINGS_COMMAND = 'reglages'
 
 // Kept across sessions ($.store): the last check, the version put off, the version whose install is not through.
 const CHECK_KEY = 'check'
@@ -25,36 +34,51 @@ const run = {
   t: createTranslator('en') as Translate,
   /** The last language Claude answered in, kept in $.store for the next session. */
   answeredIn: null as unknown,
+  /** How often the releases are asked, and which are offered: the mod's setting `check`. */
+  check: 'daily' as CheckMode,
+  isSystemAsked: false,
+  system: null as unknown,
 }
 
 // The language every mod follows: the regie mod's choice, else the one Claude answers in, else the Dictée's
-// saved one, else the system's.
-async function refreshLanguage($: EngineInterface): Promise<void> {
+// saved one, else the system's. `isRegieSkipped`: its setting just changed, so what it says may be the one before.
+async function refreshLanguage($: EngineInterface, isRegieSkipped = false): Promise<void> {
   let chosen: unknown = null
   let shared: unknown = null
-  let system: unknown = null
 
-  try {
-    chosen = await ($ as unknown as { regie: { language: () => Promise<string> } }).regie.language()
-  } catch {
+  if (!isRegieSkipped) {
+    try {
+      chosen = await ($ as unknown as { regie: { language: () => Promise<string> } }).regie.language()
+    } catch {
+      // No regie mod in this session.
+    }
+  }
+
+  if (chosen === null) {
     try {
       shared = await $.fs.read(sharedLanguagePath($.plugin.root))
     } catch {
       shared = null
     }
 
-    if (!isLanguage(String(run.answeredIn)) && !isLanguage(String(shared).trim().toLowerCase())) {
+    if (!isLanguage(String(run.answeredIn)) && !isLanguage(String(shared).trim().toLowerCase()) && !run.isSystemAsked) {
+      run.isSystemAsked = true
+
       try {
         const { exitCode, stdout } = await $.process.run(['powershell', '-NoProfile', '-Command', '(Get-UICulture).TwoLetterISOLanguageName'])
-        system = exitCode === 0 ? stdout : null
+        run.system = exitCode === 0 ? stdout : null
       } catch {
-        system = null
+        run.system = null
       }
     }
   }
 
-  run.language = pickLanguage(chosen, run.answeredIn, shared, system)
-  run.t = createTranslator(run.language)
+  setLanguage(pickLanguage(chosen, run.answeredIn, shared, run.system))
+}
+
+function setLanguage(language: Language): void {
+  run.language = language
+  run.t = createTranslator(language)
 }
 
 const root = ($: EngineInterface) => cloneRoot($.plugin.root)
@@ -78,11 +102,11 @@ async function readChoice($: EngineInterface) {
   }
 }
 
-// At most one request a day; a failed one keeps what the last one said.
+// At most one request a day (a week, as set); a failed one keeps what the last one said.
 async function lastCheck($: EngineInterface): Promise<Release | null> {
   const now = await $.clock.now()
   const kept = (await $.store.get(CHECK_KEY)) as Check | undefined
-  if (!isCheckDue(kept?.checkedAt, now)) {
+  if (!isCheckDue(kept?.checkedAt, now, checkEvery(run.check))) {
     return kept?.release ?? null
   }
 
@@ -122,6 +146,7 @@ async function check($: EngineInterface): Promise<void> {
     dismissed: await $.store.get(DISMISSED_KEY),
     unfinished: await $.store.get(UNFINISHED_KEY),
     installed: (await readChoice($)).version,
+    isRequiredOnly: run.check === 'never',
   })
 
   if (offered) {
@@ -266,22 +291,109 @@ async function dismissFailure($: EngineInterface): Promise<void> {
   await close($)
 }
 
+// The values of the mods' settings, as /config holds them; null when they cannot be read.
+async function readValues($: EngineInterface): Promise<Values | null> {
+  try {
+    return valuesOf(await $.config.list())
+  } catch (error) {
+    $.ui.log(`${$.plugin.name}: ${String(error)}`)
+
+    return null
+  }
+}
+
+// The language of the settings row: the one the Régie's setting imposes, else the one every mod follows.
+async function settingsLanguage($: EngineInterface, values: Values, isRegieSkipped: boolean): Promise<Language> {
+  const imposed = imposedLanguage(values)
+
+  if (imposed) {
+    setLanguage(imposed)
+  } else {
+    await refreshLanguage($, isRegieSkipped)
+  }
+
+  return run.language
+}
+
+/** Shows the settings row with the values as they are now; false when there are none to show. */
+async function showSettings($: EngineInterface): Promise<boolean> {
+  const values = await readValues($)
+
+  if (!values || sections(values).length === 0) {
+    await update($, settings, () => null)
+
+    return false
+  }
+
+  const language = await settingsLanguage($, values, false)
+  await update($, settings, () => ({ values, language }))
+
+  return true
+}
+
+const closeSettings = async ($: EngineInterface) => {
+  await update($, settings, () => null)
+}
+
+// A press in the settings row: written to /config, so that the terminal sees it too and the mod reloads with it.
+async function pressSetting($: EngineInterface, action: Action): Promise<void> {
+  const open = await read($, settings)
+  const change = open ? changeOf(action, open.values) : null
+
+  if (!open || !change) {
+    return
+  }
+
+  try {
+    const answer = await $.config.set(change)
+
+    if (answer.deny !== undefined) {
+      $.ui.toast(answer.deny)
+
+      return
+    }
+
+    const values = { ...open.values, [change.key]: answer.value as Values[string] }
+    const language = change.key.startsWith('regie.') ? await settingsLanguage($, values, true) : open.language
+    await update($, settings, current => (current ? { values: { ...current.values, [change.key]: values[change.key]! }, language } : current))
+  } catch (error) {
+    $.ui.toast(run.t('settings.failed', { error: error instanceof Error ? error.message : String(error) }))
+  }
+}
+
 const ICONS = { available: '⬆', running: '⬆', done: '✓', refused: '⚠', failed: '✗' } as const
 const COLORS = { available: 'claude', running: 'claude', done: 'success', refused: 'warning', failed: 'error' } as const
 /** The progress bar never gets narrower than this, in cells: the step's text is cut first. */
 export const BAR_MIN_CELLS = 8
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  run.check = options.check === 'weekly' || options.check === 'never' ? options.check : 'daily'
+
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     run.answeredIn = asAnswerLanguage(await $.store.get(ANSWER_LANGUAGE_KEY).catch(() => null))
-    const shown = await read($, view)
+    let shown = await read($, view)
 
-    // A reload of the mod (the pull changed its files) ends the child it ran: the update starts again.
-    if (shown) {
-      await refreshLanguage($)
+    await refreshLanguage($)
+
+    try {
+      await $.command.register({ name: SETTINGS_COMMAND, description: run.t('settings.command'), immediate: true })
+    } catch (error) {
+      $.ui.log(`${$.plugin.name}: ${String(error)}`)
     }
 
+    // A change of a setting reloads the mod: the open row reads the values again.
+    if (await read($, settings)) {
+      await showSettings($)
+    }
+
+    // Set to « never » while an optional version is offered: the row goes.
+    if (run.check === 'never' && shown?.phase === 'available' && !shown.release.required) {
+      await close($)
+      shown = null
+    }
+
+    // A reload of the mod (the pull changed its files) ends the child it ran: the update starts again.
     if (shown?.phase === 'running') {
       void install($)
     } else if (shown?.phase === 'done') {
@@ -308,25 +420,67 @@ export const register: Register = on => {
       if (await read($, view)) {
         await refreshLanguage($)
       }
+
+      const open = await read($, settings)
+
+      if (open) {
+        const language = await settingsLanguage($, open.values, false)
+        await update($, settings, current => (current ? { ...current, language } : current))
+      }
     }
 
     return ended
   })
 
-  on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
-    const shown = await read($, view)
+  on('command.run', { command: SETTINGS_COMMAND }, async $ => {
+    if (await read($, settings)) {
+      await closeSettings($)
 
-    return shown && !e.props.hasSurvey ? next({ ...e, props: { ...e.props, rows: hideRows(e.props.rows) } }) : next(e)
+      return {}
+    }
+
+    return (await showSettings($)) ? {} : { text: run.t('settings.unavailable') }
+  })
+
+  // The settings row goes first and the others stay under it, where a change shows at once. Else, while the update's
+  // row is shown, the rows of the other claude-tooling mods give way.
+  on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
+    if (e.props.hasSurvey) {
+      return next(e)
+    }
+
+    if (await read($, settings)) {
+      return next({ ...e, props: { ...e.props, rows: putFirst(e.props.rows, 'update') } })
+    }
+
+    return (await read($, view)) ? next({ ...e, props: { ...e.props, rows: hideRows(e.props.rows) } }) : next(e)
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const shown = await read($, view)
+    const open = await read($, settings)
 
-    if (e.props.hasSurvey || !shown) {
+    if (e.props.hasSurvey || (!shown && !open)) {
       return next(e)
     }
 
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const ui = $.ui.resolve(e)
+    const settingsRow = open
+      ? drawSettings(ui, {
+          sections: sections(open.values),
+          t: createTranslator(open.language),
+          isTerminal: e.surface === 'terminal',
+          onPress: action => pressSetting($, action),
+          onClose: () => closeSettings($),
+        })
+      : null
+
+    if (!shown) {
+      // Closed, the row was left above: only the settings row is left to draw.
+      return settingsRow!
+    }
+
+    const { Box, Button, Text } = ui
     const { phase, release, step } = shown
     const isRequired = release.required
     const titleKey = phase === 'available' && isRequired ? 'title.required' : `title.${phase}`
@@ -340,7 +494,7 @@ export const register: Register = on => {
     const instructions = () => button('instructions', () => openPage($, instructionsUrl(run.language)))
     const putOff = () => (isRequired ? null : button('later', () => later($, release)))
 
-    return (
+    const offerRow = (
       <Box flexDirection="row" alignItems="center" gap={1}>
         <Box flexShrink={0}>
           <Text color={phase === 'available' && isRequired ? 'warning' : COLORS[phase]}>{ICONS[phase]}</Text>
@@ -384,6 +538,15 @@ export const register: Register = on => {
           </Box>
         ) : null}
       </Box>
+    )
+
+    return settingsRow ? (
+      <Box flexDirection="column">
+        {settingsRow}
+        {offerRow}
+      </Box>
+    ) : (
+      offerRow
     )
   })
 }

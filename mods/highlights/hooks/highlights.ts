@@ -9,7 +9,7 @@
 
 /** A block shorter than this (in lines) is left alone, without any analysis. */
 export const MIN_LINES = 15
-/** At most this many sentences are listed in the box; the others are only counted. */
+/** At most this many sentences are listed in the box by default (the mod's setting); the others are only counted. */
 export const MAX_ITEMS = 5
 /** A listed sentence is cut to this many characters, the ellipsis included. */
 export const MAX_ITEM_CHARS = 100
@@ -19,7 +19,7 @@ const MAX_SEGMENT = 20_000
 const WINDOW = 2000
 
 export type Highlights = {
-  /** The sentences found, in order, cut to MAX_ITEM_CHARS; at most MAX_ITEMS. */
+  /** The sentences found, in order, cut to MAX_ITEM_CHARS; at most the number asked for. */
   items: string[]
   /** How many more sentences were found beyond the listed ones. */
   more: number
@@ -552,19 +552,21 @@ export const hasEnoughLines = (text: string): boolean => countLines(text, MIN_LI
 const cache = new Map<string, Highlights>()
 const CACHE_SIZE = 64
 let cachedMatcher: RegExp | null = null
+let cachedMax = MAX_ITEMS
 
 /**
  * The sentences of a Markdown block worth a look, and the block with them in bold. A block under
  * MIN_LINES lines, or with no listed word in a sentence, comes back as the same string with no items.
  */
-export function findHighlights(text: string, matcher: RegExp): Highlights {
+export function findHighlights(text: string, matcher: RegExp, maxItems = MAX_ITEMS): Highlights {
   if (countLines(text, MIN_LINES) < MIN_LINES) {
     return { items: [], more: 0, text }
   }
 
-  if (cachedMatcher !== matcher) {
+  if (cachedMatcher !== matcher || cachedMax !== maxItems) {
     cache.clear()
     cachedMatcher = matcher
+    cachedMax = maxItems
   }
 
   const known = cache.get(text)
@@ -659,8 +661,8 @@ export function findHighlights(text: string, matcher: RegExp): Highlights {
 
   const found = context.items
   const result: Highlights = {
-    items: found.slice(0, MAX_ITEMS),
-    more: Math.max(0, found.length - MAX_ITEMS),
+    items: found.slice(0, maxItems),
+    more: Math.max(0, found.length - maxItems),
     text: isChanged ? edited.join('\n') : text,
   }
 

@@ -19,6 +19,12 @@ export const HIDDEN_ROWS = ['dictee-button', 'regie', 'agents', 'highlights', 'g
 
 export const hideRows = <Row extends { plugin: string }>(rows: readonly Row[]): Row[] => rows.filter(row => !HIDDEN_ROWS.includes(row.plugin))
 
+/** The rows with the named plugin's first and the others after it, in their order. */
+export const putFirst = <Row extends { plugin: string }>(rows: readonly Row[], plugin: string): Row[] => [
+  ...rows.filter(row => row.plugin === plugin),
+  ...rows.filter(row => row.plugin !== plugin),
+]
+
 /** "v1.2.3" or "1.2.3" as its three numbers; anything else (a pre-release too) is null. */
 export function parseVersion(text: string): [number, number, number] | null {
   const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(text.trim())
@@ -40,9 +46,14 @@ export function isNewer(candidate: string, current: string): boolean {
   return at >= 0 && a[at]! > b[at]!
 }
 
-/** A check is due a day after the last one (or when the clock went back before it). */
-export const isCheckDue = (checkedAt: number | undefined, now: number): boolean =>
-  checkedAt === undefined || now - checkedAt >= CHECK_EVERY_MS || now < checkedAt
+/** The setting `check`: how often the releases are asked; « never » still asks daily, for the required ones. */
+export type CheckMode = 'daily' | 'weekly' | 'never'
+
+export const checkEvery = (mode: CheckMode): number => (mode === 'weekly' ? 7 * CHECK_EVERY_MS : CHECK_EVERY_MS)
+
+/** A check is due `every` ms (a day) after the last one (or when the clock went back before it). */
+export const isCheckDue = (checkedAt: number | undefined, now: number, every = CHECK_EVERY_MS): boolean =>
+  checkedAt === undefined || now - checkedAt >= every || now < checkedAt
 
 /** The release GitHub answered with, or null when the body is not one. */
 export function parseRelease(body: string): Release | null {
@@ -103,8 +114,10 @@ export function offeredRelease(known: {
   dismissed: unknown
   unfinished: unknown
   installed: string | null
+  /** Set to « never »: an optional release is not offered. */
+  isRequiredOnly?: boolean
 }): Release | null {
-  const { release, local, dismissed, unfinished, installed } = known
+  const { release, local, dismissed, unfinished, installed, isRequiredOnly = false } = known
 
   if (!release || release.isClosed || !local) {
     return null
@@ -118,7 +131,7 @@ export function offeredRelease(known: {
 
   const required = release.required || (release.requiredVersions ?? []).some(version => isNewer(version, local))
 
-  return !required && dismissed === release.version ? null : { ...release, required }
+  return !required && (isRequiredOnly || dismissed === release.version) ? null : { ...release, required }
 }
 
 /** What the setup kept of the install, from `.install.json`. */

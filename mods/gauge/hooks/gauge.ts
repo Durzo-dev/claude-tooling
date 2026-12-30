@@ -120,6 +120,13 @@ export function resetText(resetsAt: string | undefined, now: number, kind: Kind,
   return kind === 'seven_day' ? t('reset.dayOnly', { day, time }) : t('reset.day', { day, time })
 }
 
+/** The setting of each gauge: a gauge whose setting is off is not shown. */
+const SHOW_SETTINGS: Record<Kind, string> = { context: 'show_context', five_hour: 'show_five_hour', seven_day: 'show_seven_day' }
+
+/** The gauges the mod's settings leave shown. */
+export const shownKinds = (options: Readonly<Record<string, unknown>>): ReadonlySet<Kind> =>
+  new Set((Object.keys(SHOW_SETTINGS) as Kind[]).filter(kind => options[SHOW_SETTINGS[kind]] !== false))
+
 type Draft = { kind: Kind; percent: number | null; detail: string }
 
 function cellOf(draft: Draft, t: Translate): Cell {
@@ -140,9 +147,9 @@ function cellOf(draft: Draft, t: Translate): Cell {
 /**
  * The gauges to draw from the kept figures: the conversation's always ("—" before the first
  * response), the 5-hour and weekly quotas only when the engine reported them (none off a
- * subscription). A window whose reset time has passed has no recent reading.
+ * subscription). A window whose reset time has passed has no recent reading. Only the gauges of `shown` are drawn.
  */
-export function buildView(snapshot: Snapshot, now: number, t: Translate): GaugeView {
+export function buildView(snapshot: Snapshot, now: number, t: Translate, shown: ReadonlySet<Kind> = shownKinds({})): GaugeView {
   const drafts: Draft[] = []
   const { context } = snapshot
 
@@ -170,7 +177,7 @@ export function buildView(snapshot: Snapshot, now: number, t: Translate): GaugeV
     }
   }
 
-  const cells = drafts.map(draft => cellOf(draft, t))
+  const cells = drafts.filter(draft => shown.has(draft.kind)).map(draft => cellOf(draft, t))
 
   return { cells, line: cells.map(cell => cell.short).join(SEPARATOR) }
 }

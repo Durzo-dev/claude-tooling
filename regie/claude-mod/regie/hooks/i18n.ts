@@ -11,7 +11,7 @@ export const TEXTS: Record<Language, Record<string, string>> = { en, fr }
 const isLanguage = (value: unknown): value is Language => LANGUAGES.includes(value as Language)
 
 /**
- * The language of the texts, first of: the choice made with `/regie lang`, the
+ * The language of the texts, first of: the choice of the mod's setting, the
  * language Claude answers in, the choice the Dictée keeps (its language.txt), the
  * system language when supported; otherwise English.
  */
@@ -42,13 +42,6 @@ export function createTranslator(language: Language): Translate {
 
     return text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''))
   }
-}
-
-/** Reads `/regie lang <code>`: a language, `auto`, or null. */
-export function parseLanguageArgument(text: string): Language | 'auto' | null {
-  const code = text.trim().toLowerCase()
-
-  return code === 'auto' ? 'auto' : isLanguage(code) ? code : null
 }
 
 /**

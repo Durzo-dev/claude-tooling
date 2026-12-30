@@ -24,6 +24,19 @@ Three gauges, each with two lines of text, in English or French:
 - `/gauge` writes the same gauges as text, one a line.
 - Each gauge also comes in a short form (`Conv. 82 %`, `5 h 41 %`, `Sem. 18 %`) for a narrow row, and the three together make one short line for the terminal.
 
+## Settings
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `enabled` | on, off | on |
+| `show_context` | the context gauge, shown or not | shown |
+| `show_five_hour` | the 5-hour quota gauge, shown or not | shown |
+| `show_seven_day` | the weekly quota gauge, shown or not | shown |
+
+A gauge turned off is absent from `$.gauge.view()`, so from the Dictée row and from `/gauge`. With the three off, the row keeps the button and the Régie dial in their places. Off (`enabled`), the mod sleeps: nothing is read, and there is no `$.gauge`.
+
+`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
+
 ## Files
 
 | File | What it is |
@@ -53,7 +66,7 @@ What `$.gauge.view()` gives:
 2. When the context moved, the mod also asks `$.session.usage({ breakdown: 'summary' })` (a local estimate, nothing is sent) for the figures of `/context`.
 3. The figures are stored. `$.gauge.view()` builds the gauges from them each time it is called, which costs nothing and reads nothing from the engine: the language and the reset times are applied at that moment.
 
-Language: the one the `regie` mod settled on (`$.regie.language()`: `/regie lang`, else the language Claude answers in, else the Dictée's saved choice, else the system's). Without the `regie` mod, the mod reads Claude's answers itself (`hooks/shared/answer-language.ts`, the last language heard kept in `$.store`), then the Dictée's `data/language.txt`, then the system language. A mod folder must work alone, so `hooks/i18n.ts` repeats the Régie's picking code; `tests/gauge-texts.test.mjs`, at the root of the repository, fails if the two drift apart.
+Language: the one the `regie` mod settled on (`$.regie.language()`: its setting `language`, else the language Claude answers in, else the Dictée's saved choice, else the system's). Without the `regie` mod, the mod reads Claude's answers itself (`hooks/shared/answer-language.ts`, the last language heard kept in `$.store`), then the Dictée's `data/language.txt`, then the system language. A mod folder must work alone, so `hooks/i18n.ts` repeats the Régie's picking code; `tests/gauge-texts.test.mjs`, at the root of the repository, fails if the two drift apart.
 
 ## Load it
 

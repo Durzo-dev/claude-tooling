@@ -7,7 +7,7 @@ import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
 import { BAR_CELLS, cellsOf, GAP_CELLS } from '../hooks/fit'
 import { createTranslator } from '../hooks/i18n'
-import { firstOf } from '../hooks/rows'
+import { firstOf, hiddenLines } from '../hooks/rows'
 import type { AgentLike } from '../hooks/rows'
 
 const ROW = {
@@ -581,4 +581,96 @@ test('with every agent shown, no count and no rule for it', async ($, on) => {
   await ui.unmount()
 
   expect(boxes.some(box => box.props?.key === 'more' || box.props?.key === 'rule-more')).toBe(false)
+})
+
+// The mod's settings.
+
+const startSession = { cwd: '/', surface: 'terminal', isInteractive: true } as const
+const several = (count: number) => Array.from({ length: count }, (_, index) => agent(`a${index}`, { startTime: START - index * 1000 }))
+
+test('the band shows as many lines as set, and counts the others', { options: { max_lines: 2 } }, async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start(startSession)
+  state.agents = several(5)
+  await spawn($)
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
+  const shown = mine(await texts(ui))
+
+  expect(shown).toHaveLength(3)
+  expect(shown[2]).toBe('+ 3 other agents')
+  await ui.unmount()
+})
+
+test('by default the main conversation has its line', async ($, on) => {
+  const { clock } = world(on)
+
+  await $.session.start(startSession)
+  await $.turn.start({ turnId: 't1' } as never)
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
+
+  expect(mine(await texts(ui))).toHaveLength(1)
+  await ui.unmount()
+})
+
+test('with the main conversation line off, it has none, and the model is not asked for an estimate', { options: { show_main: false } }, async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start(startSession)
+  await $.turn.start({ turnId: 't1' } as never)
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await clock.advance(READ_EVERY_MS)
+  let ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
+
+  expect(await texts(ui)).toEqual(['engine'])
+  expect(state.reads).toBe(0)
+  await ui.unmount()
+
+  const composed = await $.prompt.compose({ tools: [PLAN_TOOL], model: 'claude-sonnet-5-5' } as never)
+  expect(composed.sections.map(section => section.id)).toEqual(['engine'])
+
+  // The agents still have theirs.
+  state.agents = several(1)
+  await spawn($)
+  await clock.advance(READ_EVERY_MS)
+  ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
+  expect(mine(await texts(ui))).toHaveLength(1)
+  await ui.unmount()
+})
+
+test('turned off, the mod declares no tool, asks the agents for nothing and reads none', { options: { enabled: false } }, async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start(startSession)
+  state.agents = several(2)
+  await $.turn.start({ turnId: 't1' } as never)
+  await spawn($)
+  await clock.advance(10 * READ_EVERY_MS)
+
+  expect(state.tools).toEqual([])
+  expect(state.prompts).toEqual(['go'])
+  expect(state.reads).toBe(0)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  expect(await texts(ui)).toEqual(['engine'])
+  await ui.unmount()
+})
+
+test('turned on again, the band follows the agents', { options: { enabled: true } }, async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start(startSession)
+  state.agents = several(2)
+  await spawn($)
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'terminal' })
+
+  expect(state.tools).toHaveLength(1)
+  expect(mine(await texts(ui))).toHaveLength(2)
+  await ui.unmount()
+})
+
+test('the lines kept out of sight never make the band taller unfolded than by default', () => {
+  expect([1, 2, 4, 5, 8].map(hiddenLines)).toEqual([5, 5, 5, 4, 1])
 })

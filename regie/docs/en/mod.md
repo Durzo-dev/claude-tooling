@@ -19,7 +19,18 @@ this mod has no row of its own.
   that colors the dial, share of the machine in use `used` that fills it, `label`: the dial's alternative
   text) and `step(+1 | -1)`. Contract in `types/index.d.ts`.
 - The `/regie` command: with no argument it shows the score and what is applied; `/regie 7` changes the
-  score; `/regie lang en|fr|auto` sets the language. It also runs while a turn is under way.
+  score. It also runs while a turn is under way.
+
+## Settings
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `enabled` | on, off | on |
+| `language` | `auto` (follows Claude’s answers), `en`, `fr`: the language of every mod | `auto` |
+
+Off, the Régie sleeps: no score is sent to the regulator, there is no dial and no `/regie`, and the other mods choose their language themselves.
+
+`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 
 ## Files
 
@@ -37,7 +48,8 @@ this mod has no row of its own.
 
 The texts of the meter, of the messages and of `/regie` are in English or French. The language is, in order:
 
-1. the one set by `/regie lang en` or `/regie lang fr`, kept in `$.store` (key `language`);
+1. the one of the mod’s setting `language` (`userConfig` in `plugin.json`), when it is `en` or `fr`; `auto`, its default,
+   leaves the choice to the sources below;
 2. the language Claude answers in: at each `turn.complete` of the main conversation (a subagent's report does
    not count), `hooks/shared/answer-language.ts` counts the common words of each language in the answer's
    prose, code, paths and links left out. An answer too short or too mixed to tell changes nothing. The last
@@ -47,10 +59,9 @@ The texts of the meter, of the messages and of `/regie` are in English or French
 4. the system language (`Get-UICulture`, asked once), when it is one of the two;
 5. English.
 
-The mod's setting `language` (`userConfig` in `plugin.json`: `auto`, `en` or `fr`, in `/config`) goes before all of
-these when it is `en` or `fr`; `auto`, its default, leaves the choice to them.
-
-`/regie lang auto` forgets the choice made with `/regie lang`. A mod has no DOM and no access to the app's
+A choice kept in `$.store` (key `language`) by a version that set the language with a command is moved into the
+setting when a session starts, then erased; where the setting cannot be written, it stays in force while the setting
+says `auto`. A mod has no DOM and no access to the app's
 language, which is why the system is asked through PowerShell. The description and the argument hint of
 `/regie` are fixed when the session starts, in the language of that moment.
 

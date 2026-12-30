@@ -34,7 +34,7 @@ no hook runs. The estimate's box is in the line's flow, hidden until the pointer
 floating box revealed on hover is drawn by the app as a card over the band, not in the row.
 
 There is no cost (the plan is a subscription). Agents that another agent started are marked `↳`; background agents
-appear like any other. At most 4 lines are shown, the running ones first (the one that will be done soonest first, by its estimate; those with none yet after, oldest first), then the finished ones
+appear like any other. At most 4 lines are shown (the setting `max_lines`), the running ones first (the one that will be done soonest first, by its estimate; those with none yet after, oldest first), then the finished ones
 (latest first); the rest is one line, "+ N other agents". With nothing to show, the mod draws nothing.
 
 On the terminal each line is plain text (`● task · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`), with no
@@ -42,6 +42,18 @@ estimate (no hover there).
 
 The band is drawn first: the row of the `dictee-button` mod (Dictée button and Régie dial) stays under it, by an
 `AbovePromptList` hook that puts the band's row first.
+
+## Settings
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `enabled` | on, off | on |
+| `max_lines` | 1 to 8: the lines shown before "+ N other agents" | 4 |
+| `show_main` | the main conversation’s line, shown or not | shown |
+
+Off, the mod sleeps: no band, no report tool, nothing asked of the agents, nothing read. Without the main conversation’s line, its model is not asked for an estimate either. With more than 4 lines, fewer are kept out of sight behind the count, so that the band unfolded holds 9 at most.
+
+`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 
 ## How the end is estimated
 
@@ -99,7 +111,7 @@ new session. By hand: add the folder to `CLAUDE_CODE_PLUGIN_DIRS`.
 
 ## Extend it
 
-- Limits and delays: `MAX_LINES`, `LINGER_MS`, `MAX_TEXT` in `hooks/rows.ts`; `READ_EVERY_MS` in `hooks/register.tsx`;
+- Limits and delays: `MAX_LINES` (the default of `max_lines`), `LINGER_MS`, `MAX_TEXT` in `hooks/rows.ts`; `READ_EVERY_MS` in `hooks/register.tsx`;
   `PACE_DECAY`, `FLOOR_MS`, `KEPT_RATIOS` in `hooks/progress.ts`; `BAR_CELLS` in `hooks/fit.ts`.
 - Another language: add `hooks/locales/<code>.ts` with the same keys and list it in `hooks/i18n.ts`.
 

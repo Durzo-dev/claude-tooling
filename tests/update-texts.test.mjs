@@ -13,7 +13,9 @@ const LANGUAGES = ['en', 'fr'];
 const locales = Object.fromEntries(
   await Promise.all(LANGUAGES.map(async (code) => [code, (await import(pathToFileURL(join(HOOKS, 'locales', `${code}.ts`)).href)).default])),
 );
-const codeFiles = readdirSync(HOOKS).filter((name) => /\.tsx?$/.test(name) && !name.endsWith('.d.ts'));
+// icons.ts holds drawings (SVG documents), not texts shown.
+const DATA_FILES = new Set(['icons.ts']);
+const codeFiles = readdirSync(HOOKS).filter((name) => /\.tsx?$/.test(name) && !name.endsWith('.d.ts') && !DATA_FILES.has(name));
 const placeholders = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join();
 
 /** The source without its comments. */
@@ -45,7 +47,7 @@ test('every key exists in both languages, with the same placeholders, none empty
 });
 
 // Texts that are not words, or that read the same in both languages.
-const NEUTRAL = new Set(['button.ok', 'button.instructions']);
+const NEUTRAL = new Set(['button.ok', 'button.instructions', 'mod.regie', 'mod.agents', 'mod.dictee', 'value.auto']);
 
 test('the two languages really differ where words are shown', () => {
   const same = Object.keys(locales.en).filter((key) => !NEUTRAL.has(key) && locales.en[key] === locales.fr[key]);
@@ -59,6 +61,11 @@ test('every key the code asks for exists, and every key is asked for', () => {
   // Keys asked by a computed name: t(`title.${phase}`), and t(`button.${key}`) for each button drawn.
   for (const phase of ['available', 'required', 'running', 'done', 'refused', 'failed']) asked.add(`title.${phase}`);
   for (const [, key] of code.matchAll(/(?:button\(|key=)['"](news|later|update|ok|instructions|close|retry)['"]/g)) asked.add(`button.${key}`);
+
+  // The settings row's lines, mods and values: named in settings.ts, translated where they are drawn.
+  for (const [, key] of code.matchAll(/'((?:mod|setting|value)\.[\w.]+)'/g)) asked.add(key);
+  // The switch's label, one of two keys.
+  asked.add('switch.on').add('switch.off');
 
   assert.ok(asked.size >= 15);
   assert.deepEqual([...asked].filter((key) => !(key in locales.en)), []);

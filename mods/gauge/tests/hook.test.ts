@@ -112,3 +112,62 @@ test('without a regie mod the words follow the language Claude answers in, kept 
   expect(await viewNow($)).toEqual(['Conversation\u00a0: 82\u00a0% · 164k / 200k tokens'])
   expect(kept.answerLanguage).toBe('fr')
 })
+
+// The mod's settings.
+
+test('a gauge turned off in the settings is absent from the view', { options: { show_context: false, show_seven_day: false } }, async ($, on) => {
+  await world($, on)
+
+  await $.session.measure(MEASURE as never)
+
+  expect(await viewNow($)).toEqual(['5 h quota: 41% · resets Thu 2 PM'])
+})
+
+test('with the three gauges off, /gauge says where to choose them', { options: { show_context: false, show_five_hour: false, show_seven_day: false } }, async ($, on) => {
+  await world($, on)
+
+  await $.session.measure(MEASURE as never)
+
+  expect(await viewNow($)).toEqual(['No gauge is shown: /reglages chooses them.'])
+})
+
+test('turned off, the gauge mod registers no command and reads nothing', { options: { enabled: false } }, async ($, on) => {
+  const seen: string[] = []
+  on('session.usage', () => {
+    seen.push('usage')
+
+    return {} as never
+  })
+  on('command.register', () => {
+    seen.push('command')
+
+    return { value: undefined } as never
+  })
+  on('process.run', () => {
+    seen.push('process')
+
+    return ran('en\n')
+  })
+  on('fs.read', () => {
+    seen.push('read')
+
+    return { value: '' }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  on('command.run', () => ({ text: 'not ours' }))
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.session.measure(MEASURE as never)
+
+  expect(seen).toEqual([])
+  expect(await viewNow($)).toEqual(['not ours'])
+})
+
+test('turned on again, the gauge mod draws its gauges', { options: { enabled: true } }, async ($, on) => {
+  await world($, on)
+
+  await $.session.measure(MEASURE as never)
+
+  expect(await viewNow($)).toEqual(['Context: 82% · 164k / 200k tokens', '5 h quota: 41% · resets Thu 2 PM'])
+})

@@ -5,7 +5,7 @@ import type { Banner, Line, Report } from '../types'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
-import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, trackEnds } from './rows'
+import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, MAX_LINES, trackEnds } from './rows'
 import type { AgentLike } from './rows'
 import { estimateEnd, etaChoices, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS, reportNoted } from './model-texts'
@@ -121,6 +121,9 @@ const run = {
   system: null as unknown,
   /** The last language Claude answered in, kept in $.store for the next session. */
   answeredIn: null as unknown,
+  /** The settings: the lines shown before the count, and whether the main conversation has its line. */
+  maxLines: MAX_LINES,
+  showMain: true,
 }
 
 // The main conversation's context: the session's window, as the status line reads it (none known: 0).
@@ -219,7 +222,7 @@ async function readAgents($: EngineInterface): Promise<void> {
     const agents: AgentLike[] = [...(await $.agent.list())]
     const request = await read($, main)
 
-    if (request !== null) {
+    if (request !== null && run.showMain) {
       agents.push(mainAgent(request, await mainContext($), run.t('main.task'), (await read($, mainModel)) || undefined))
     }
     const known = await read($, seen)
@@ -229,7 +232,7 @@ async function readAgents($: EngineInterface): Promise<void> {
     const ratio = ratioOf(ratios)
     const etaOf = (agent: AgentLike, endedAt: number | null) =>
       estimateEnd({ startTime: agent.startTime, now, reports: reported[agent.id] ?? [], isActive: endedAt === null, endedAt, ratio })
-    const next = buildBanner(agents, await read($, actions), ends, now, etaOf)
+    const next = buildBanner(agents, await read($, actions), ends, now, etaOf, run.maxLines)
 
     if (JSON.stringify(ends) !== JSON.stringify(known)) {
       await update($, seen, () => ends)
@@ -270,7 +273,15 @@ function ensureClock($: EngineInterface): void {
 }
 
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  // Off, the mod sleeps: no hook, so no band, no report tool, no instruction to the models and no reading of the agents.
+  if (options.enabled === false) {
+    return
+  }
+
+  run.maxLines = typeof options.max_lines === 'number' ? options.max_lines : MAX_LINES
+  run.showMain = options.show_main !== false
+
   // After a reload the module's variables start over, but what the band follows stays in $.state:
   // the clock starts again only if there was something on the band. A session with no agent reads nothing.
   on('session.start', async ($, e, next) => {
@@ -294,7 +305,7 @@ export const register: Register = on => {
   // A report: checked, kept with the agent's others, answered at once (no permission asked, nothing else done).
   on('tool.call', { tool: 'mcp__agents__report_progress' }, async ($, e) => {
     // The main conversation reports for its current request, which it has once its turn started.
-    if (e.agentId === undefined && (await read($, main)) === null) {
+    if (e.agentId === undefined && (!run.showMain || (await read($, main)) === null)) {
       return { deny: REPORT_ERRORS.mainConversation }
     }
 
@@ -314,7 +325,8 @@ export const register: Register = on => {
 
   // The main conversation starts a request: a new line, its task list and reports anew.
   on('turn.start', async ($, e, next) => {
-    if (e.agentId === undefined) {
+    // Without its line, the main conversation is not followed: no action, no report, no clock.
+    if (e.agentId === undefined && run.showMain) {
       const now = await $.clock.now()
       await update($, main, () => ({ turnId: e.turnId, startTime: now, endedAt: null, plan: [] }))
       await update($, reports, current => ({ ...current, [MAIN_ID]: [] }))
@@ -349,7 +361,7 @@ export const register: Register = on => {
   on('prompt.compose', async ($, e, next) => {
     const composed = await next(e)
 
-    if (!e.tools.includes(PLAN_TOOL)) {
+    if (!run.showMain || !e.tools.includes(PLAN_TOOL)) {
       return composed
     }
 
@@ -372,7 +384,7 @@ export const register: Register = on => {
 
   // The main conversation's task list: its steps are its progress reports.
   on('tool.call', { tool: 'mcp__ccd_turn__update_plan' }, async ($, e, next) => {
-    if (e.agentId === undefined && (await read($, main)) !== null) {
+    if (e.agentId === undefined && run.showMain && (await read($, main)) !== null) {
       const now = await $.clock.now()
       const request = (await read($, main))!
       const plan = nextPlan(request.plan, e as unknown as Record<string, unknown>)
@@ -387,7 +399,7 @@ export const register: Register = on => {
 
   // The last action of an agent, and of the main conversation; not the reports nor the task list.
   on('tool.call', async ($, e, next) => {
-    if (e.tool !== REPORT_TOOL_NAME && e.tool !== PLAN_TOOL && (e.agentId !== undefined || (await read($, main)) !== null)) {
+    if (e.tool !== REPORT_TOOL_NAME && e.tool !== PLAN_TOOL && (e.agentId !== undefined || (run.showMain && (await read($, main)) !== null))) {
       const id = e.agentId ?? MAIN_ID
       const action = describeAction(e as unknown as { tool: string } & Record<string, unknown>)
 
@@ -398,9 +410,10 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // The band goes first: the Dictée row (button and Régie dial) stays under it, in its place.
+  // The band goes first: the Dictée row (button and Régie dial) stays under it, in its place. The update mod's row
+  // (a new version, the settings) stays above.
   on('ui.render', { component: 'AbovePromptList' }, ($, e, next) =>
-    next({ ...e, props: { ...e.props, rows: firstOf(e.props.rows, 'agents') } }),
+    next({ ...e, props: { ...e.props, rows: firstOf(firstOf(e.props.rows, 'agents'), 'update') } }),
   )
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

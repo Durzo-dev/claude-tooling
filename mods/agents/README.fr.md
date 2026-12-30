@@ -36,7 +36,7 @@ la barre : une boîte flottante révélée au survol est dessinée par l'applica
 pas dans la rangée.
 
 Aucun coût (l'offre est un abonnement). Les agents lancés par un autre agent sont marqués `↳` ; les agents de fond
-apparaissent comme les autres. 4 lignes au plus, celles en cours d'abord (celle qui finira le plus tôt en tête, d'après son estimation ; celles qui n'en ont pas encore ensuite, la plus ancienne en tête), puis les finies
+apparaissent comme les autres. 4 lignes au plus (le réglage `max_lines`), celles en cours d'abord (celle qui finira le plus tôt en tête, d'après son estimation ; celles qui n'en ont pas encore ensuite, la plus ancienne en tête), puis les finies
 (la plus récente en tête) ; le reste tient en une ligne, « + N autres agents ». Sans rien à montrer, le mod ne
 dessine rien.
 
@@ -45,6 +45,18 @@ estimation (pas de survol).
 
 Le bandeau passe en premier : la rangée du mod `dictee-button` (bouton Dictée et cadran Régie) reste en dessous, par
 un hook `AbovePromptList` qui met la rangée du bandeau en tête.
+
+## Réglages
+
+| Réglage | Valeurs | Défaut |
+| --- | --- | --- |
+| `enabled` | allumé, éteint | allumé |
+| `max_lines` | 1 à 8 : les lignes visibles avant « + N autres agents » | 4 |
+| `show_main` | la ligne de la conversation principale, affichée ou non | affichée |
+
+Éteint, le mod se met en veille : pas de bandeau, pas d’outil de compte rendu, rien de demandé aux agents, rien de lu. Sans la ligne de la conversation principale, son modèle n’est pas non plus sollicité pour une estimation. Au-delà de 4 lignes, moins de lignes sont gardées derrière le compte, pour que le bandeau déplié en tienne 9 au plus.
+
+`/reglages` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
 
 ## Comment la fin est estimée
 
@@ -106,7 +118,7 @@ ouvrir une nouvelle session. À la main : ajouter le dossier à `CLAUDE_CODE_PLU
 
 ## L'étendre
 
-- Limites et délais : `MAX_LINES`, `LINGER_MS`, `MAX_TEXT` dans `hooks/rows.ts` ; `READ_EVERY_MS` dans
+- Limites et délais : `MAX_LINES` (le défaut de `max_lines`), `LINGER_MS`, `MAX_TEXT` dans `hooks/rows.ts` ; `READ_EVERY_MS` dans
   `hooks/register.tsx` ; `PACE_DECAY`, `FLOOR_MS`, `KEPT_RATIOS` dans `hooks/progress.ts` ; `BAR_CELLS` dans `hooks/fit.ts`.
 - Une autre langue : ajouter `hooks/locales/<code>.ts` avec les mêmes clés et la déclarer dans `hooks/i18n.ts`.
 

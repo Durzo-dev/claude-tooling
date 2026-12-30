@@ -10,4 +10,4 @@ Gives each conversation of the Code tab of the Claude app a resource score from 
 | The Claude Code mod, `/regie` | `claude-mod/regie/` | [mod.md](docs/en/mod.md) |
 | The experiments behind the choices | `experiments/` | [experiments.md](docs/en/experiments.md) |
 
-The texts are in English and French (`/regie lang en|fr|auto`; by default the language Claude answers in, then the Dictée's choice, then the system language). The meter is drawn by the `dictee-button` mod of the Dictée.
+The texts are in English and French (the `language` setting of the mod; by default the language Claude answers in, then the Dictée's choice, then the system language). The meter is drawn by the `dictee-button` mod of the Dictée.

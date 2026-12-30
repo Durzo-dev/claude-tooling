@@ -12,12 +12,14 @@ export const sharedFiles = () => readdirSync(SHARED).filter((file) => file.endsW
 const EVERY_MOD = ['dictee/claude-mod/dictee-button', 'regie/claude-mod/regie', 'mods/agents', 'mods/gauge', 'mods/highlights', 'mods/update'];
 /** The mods that draw text in a measured width. */
 const MEASURING = ['dictee/claude-mod/dictee-button', 'mods/agents'];
+/** The mods that size a column to its texts. */
+const SIZING = [...MEASURING, 'mods/update'];
 
 /** The mods that use each shared module, as folders from the root. */
 export const USERS = {
   'answer-language.ts': EVERY_MOD,
   'marquee.ts': MEASURING,
-  'text-width.ts': MEASURING,
+  'text-width.ts': SIZING,
 };
 
 if (import.meta.main) {

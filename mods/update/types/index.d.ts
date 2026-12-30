@@ -31,11 +31,15 @@ export type View = {
   fill: number
 }
 
+/** The /reglages row, while open: the settings' values by /config key, and the language of its texts. */
+export type SettingsView = { values: Record<string, string | number | boolean>; language: 'en' | 'fr' }
+
 declare module 'claude-code' {
   interface PluginState {
     update: {
       /** The row; null means no row. */
       view: View | null
+      settings: SettingsView | null
     }
   }
 }

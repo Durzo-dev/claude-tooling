@@ -8,6 +8,8 @@ Says that a new version of claude-tooling is out, and installs it in one click: 
 Code tab, in English or French. While it is shown, the rows of the other claude-tooling mods (the agents band, the
 Dictée row) are not drawn; other plugins' rows stay.
 
+This mod also holds `/reglages`, the row of the settings of every claude-tooling mod (below).
+
 | State | The row | Buttons |
 | --- | --- | --- |
 | available | "claude-tooling 1.3.0 available" (required: "… required", orange) | What's new, Later (not when required), Update |
@@ -18,6 +20,25 @@ Dictée row) are not drawn; other plugins' rows stay.
 
 The row goes only by OK, Later or Close. Later keeps the version put off: the next one, or a required one, shows.
 Close hides it until the next check.
+
+## /reglages
+
+`/reglages` opens a row above the prompt, and closes it (as does its **Close**): a table of the mods, their settings
+and a button for each value, in English or French. The chosen button and the name of a mod that is on are in the
+accent; a number is set with − and +. Each mod but this one has a switch: off, the mod sleeps, and the row shows its
+switch and "off" alone. A mod that is not loaded (a light install has no Régie and no Dictée) has no line. The other
+rows stay under it, so that a change shows at once. A press writes the setting of `/config` (`$.config.set`), so the
+terminal sees it too; a refused change is said in a toast.
+
+## Settings
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `check` | `daily`, `weekly`, `never` | `daily` |
+
+How often GitHub is asked for a new version. With `never` it is still asked once a day, but only a required version is shown.
+
+`/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 
 ## Update by hand
 
@@ -37,14 +58,16 @@ changed files of the clone, set your changes aside first (commit them, or copy t
 | File | Holds |
 | --- | --- |
 | `hooks/register.tsx` | the check, the row, the update itself |
-| `hooks/update.ts` | the decisions, with no engine: versions, the required mark, the daily check, what is offered, the setup's step lines |
+| `hooks/update.ts` | the decisions, with no engine: versions, the required mark, the check, what is offered, the setup's step lines |
+| `hooks/settings.ts` | what the `/reglages` row shows and what a press sets, with no engine |
+| `hooks/settings-row.tsx`, `icons.ts` | the drawing of that row, its switch and its icon |
 | `hooks/locales/en.ts`, `fr.ts` | the texts |
 | `hooks/i18n.ts` | the language, chosen as the other mods do |
 | `types/index.d.ts` | the value kept in `$.state` |
 
 ## Data
 
-- One request to `api.github.com/repos/Durzo-dev/claude-tooling/releases`, at most once a day, with no
+- One request to `api.github.com/repos/Durzo-dev/claude-tooling/releases`, at most once a day (once a week with `check` at `weekly`), with no
   personal header or data.
 - The local version is the last `v*` tag `HEAD` reaches (`git describe`). A clone without a tag announces nothing.
 - `$.store`: `check` (time of the last check and the release found), `dismissed` (the version put off),
@@ -59,7 +82,7 @@ changed files of the clone, set your changes aside first (commit them, or copy t
 
 ## Flow
 
-1. `session.start`: a check is asked of GitHub if the last one is a day old; the release kept is offered when it
+1. `session.start`: a check is asked of GitHub if the last one is a day old (a week, as set); the release kept is offered when it
    is newer than the clone's tag (or pulled and not set up).
 2. Update: `git status --porcelain --untracked-files=no` (not empty: refused), `git pull --ff-only`, the tag must
    now be there, then `node tools/setup.mjs --yes` with `--light` and `--no-autostart` as the install was, its
@@ -70,7 +93,8 @@ changed files of the clone, set your changes aside first (commit them, or copy t
 
 A new state is a phase of `View`, a title `title.<phase>` in both locales and its buttons. A new mod of the
 repository that draws a row goes in `HIDDEN_ROWS`. A new setup step goes in `stepsFor` (`tools/setup-lib.mjs`)
-with its label in both languages: the mod shows it as printed.
+with its label in both languages: the mod shows it as printed. A new setting goes in the manifest of its mod and in
+`MODS` (`hooks/settings.ts`), with its texts in both locales: `tests/settings-catalog.test.mjs` holds the two together.
 
 ## Test
 
@@ -83,4 +107,7 @@ with its label in both languages: the mod shows it as printed.
   and the pull changed this mod: the update starts again at the reload (the setup can be run again safely).
 - The setup is run by `node` and not by `npm run setup`: `$.process.spawn` has no shell, and `npm` is a script.
 - A button's label is a `Text` of size `caption`; the gauge of OK is a box behind a plain button.
+- The colours of the row are theme keys (`suggestion`, `background`, `promptBorder`): the desktop draws a colour name
+  it does not know, `bg-accent` or `text-accent` too, as the text's own colour. The switch and the icon are pictures
+  with their colours written in them.
 - GitHub allows 60 requests an hour without a token; a network error shows nothing.

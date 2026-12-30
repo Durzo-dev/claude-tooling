@@ -17,6 +17,12 @@ export const MAX_LINES = 4
  * half the window: 9 revealed lines pushed the Dictée row out of sight and cut the last ones (seen), 5 keep it in.
  */
 export const MAX_HIDDEN = 5
+
+/**
+ * The lines left out kept for `maxLines` shown ones: MAX_HIDDEN, fewer when more lines are shown than by default,
+ * so that unfolded the band holds no more than it does by default (and always at least one).
+ */
+export const hiddenLines = (maxLines: number): number => Math.max(1, Math.min(MAX_HIDDEN, MAX_LINES + MAX_HIDDEN - maxLines))
 /**
  * Longest task description and last action, in characters: they slide by when longer than their room
  * (fit.ts), so this only bounds what one sliding picture holds.
@@ -136,7 +142,7 @@ export function trackEnds(agents: readonly AgentLike[], seen: Readonly<Record<st
 /**
  * The band: running agents first, the one that will be done soonest first (by its estimate; those with none yet
  * after them, oldest first), then the finished ones that ended less than a minute ago, the latest first; at most
- * MAX_LINES of them, the rest counted in `more`.
+ * `maxLines` of them, the rest counted in `more`.
  */
 export function buildBanner(
   agents: readonly AgentLike[],
@@ -145,6 +151,8 @@ export function buildBanner(
   now: number,
   /** When each shown agent will be done (progress.ts): none by default. */
   etaOf: (agent: AgentLike, endedAt: number | null) => Eta = () => ({ kind: 'none' }),
+  /** The lines shown before the count: the mod's setting. */
+  maxLines = MAX_LINES,
 ): Banner {
   const ended = (agent: AgentLike): number => seen[agent.id] ?? now
   const shown = agents.filter(agent => isActive(agent) || now - ended(agent) < LINGER_MS)
@@ -183,9 +191,9 @@ export function buildBanner(
   }
 
   return {
-    lines: ordered.slice(0, MAX_LINES).map(toLine),
-    more: Math.max(0, ordered.length - MAX_LINES),
-    hidden: ordered.slice(MAX_LINES, MAX_LINES + MAX_HIDDEN).map(toLine),
+    lines: ordered.slice(0, maxLines).map(toLine),
+    more: Math.max(0, ordered.length - maxLines),
+    hidden: ordered.slice(maxLines, maxLines + hiddenLines(maxLines)).map(toLine),
   }
 }
 

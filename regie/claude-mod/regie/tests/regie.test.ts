@@ -1,6 +1,6 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
-import { createTranslator, LANGUAGES, parseLanguageArgument, pickLanguage, sharedLanguagePath, TEXTS } from '../hooks/i18n'
+import { createTranslator, LANGUAGES, pickLanguage, sharedLanguagePath, TEXTS } from '../hooks/i18n'
 import { parseScoreArgument, parseStatus, regulatorPath, stepScore, targetOf, viewOf } from '../hooks/view'
 
 const fr = createTranslator('fr')
@@ -111,7 +111,7 @@ test('the regulator is found from the mod folder, wherever the Régie is put', (
   expect(regulatorPath('/opt/regie/claude-mod/regie')).toBe('/opt/regie/regulator/bin/regie.exe')
 })
 
-test('the language: /regie lang first, then Claude’s answers, then the Dictée choice, then the system, then English', () => {
+test('the language: the setting first, then Claude’s answers, then the Dictée choice, then the system, then English', () => {
   expect(pickLanguage('fr', 'en', 'en', 'en-US')).toBe('fr')
   expect(pickLanguage(null, 'fr', 'en', 'en-US')).toBe('fr')
   expect(pickLanguage(null, null, ' FR\n', 'en-US')).toBe('fr')
@@ -121,9 +121,6 @@ test('the language: /regie lang first, then Claude’s answers, then the Dictée
   // The Dictée's file sits in its own folder, beside this Régie folder.
   expect(sharedLanguagePath('D:\\tools\\claude-mod-root\\regie\\claude-mod\\regie')).toBe('D:\\tools\\claude-mod-root\\dictee\\data\\language.txt')
   expect(sharedLanguagePath('/opt/tools/regie/claude-mod/regie/')).toBe('/opt/tools/dictee/data/language.txt')
-  expect(parseLanguageArgument(' EN ')).toBe('en')
-  expect(parseLanguageArgument('auto')).toBe('auto')
-  expect(parseLanguageArgument('de')).toBe(null)
 })
 
 test('both languages have the same texts, none empty, with the same placeholders', () => {
@@ -142,32 +139,7 @@ test('both languages have the same texts, none empty, with the same placeholders
   expect(() => en('no.such.key')).toThrow()
 })
 
-test('/regie lang changes the language of the answers and keeps it', async ($, on) => {
-  const kept: Record<string, unknown> = {}
-  on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
-  on('process.run', (_, e) => ran(e.argv[0] === 'powershell' ? 'fr\n' : e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n'))
-  on('fs.read', () => {
-    throw new Error('no file')
-  })
-  on('store.get', () => ({ value: kept.language }))
-  on('store.set', (_, e) => {
-    kept[e.key] = e.value
-
-    return { value: { isSet: true, version: 1 } }
-  })
-  on('command.register', () => ({ value: { command: 'regie' } }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-
-  // The system says French: the answers are in French until a language is chosen.
-  expect((await $.command.run(typed('12'))).text).toBe('Régie : le score va de 1 à 10, pas « 12 ».')
-  expect((await $.command.run(typed('lang en'))).text).toBe('Régie: language set to English.')
-  expect(kept.language).toBe('en')
-  expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
-  expect((await $.command.run(typed('lang de'))).text).toBe('Régie: language is "en", "fr" or "auto", not "de".')
-})
-
-test('the language the Dictée keeps is followed when /regie lang chose nothing', async ($, on) => {
+test('the language the Dictée keeps is followed when the setting says auto', async ($, on) => {
   const readPaths: string[] = []
   on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
   on('process.run', (_, e) => ran(e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n'))
@@ -196,7 +168,7 @@ test('the score is shown as the share it lets the conversation use: score times 
   expect(viewOf(7, null, 'me', NOW, fr).target).toBe('70\u00a0%')
 })
 
-test('the language follows Claude’s answers, keeps it for the next session, and gives way to /regie lang', async ($, on) => {
+test('the language follows Claude’s answers, and keeps it for the next session', async ($, on) => {
   const kept: Record<string, unknown> = {}
   on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
   on('process.run', (_, e) => ran(e.argv[0] === 'powershell' ? 'en\n' : e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n'))
@@ -208,11 +180,6 @@ test('the language follows Claude’s answers, keeps it for the next session, an
     kept[e.key] = e.value
 
     return { value: { isSet: true, version: 1 } }
-  })
-  on('store.delete', (_, e) => {
-    delete kept[e.key]
-
-    return { value: { isDeleted: true } }
   })
   on('command.register', () => ({ value: { command: 'regie' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -232,11 +199,6 @@ test('the language follows Claude’s answers, keeps it for the next session, an
   await answer('The README and its images are on GitHub, and the branch is up to date with it.', 'agent-1')
   expect((await $.command.run(typed('12'))).text).toBe('Régie : le score va de 1 à 10, pas « 12 ».')
 
-  // A choice made with /regie lang wins over the answers; auto follows them again.
-  expect((await $.command.run(typed('lang en'))).text).toBe('Régie: language set to English.')
-  await answer('Le test passe, et la Régie garde la langue choisie à la main pour tous les mods.')
-  expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
-  expect((await $.command.run(typed('lang auto'))).text).toBe('Régie : la langue suit les réponses de Claude, puis le choix de la Dictée, puis le système (français maintenant).')
 })
 
 test('the language set in the settings wins over Claude’s answers; auto leaves them the choice', { options: { language: 'en' } }, async ($, on) => {
@@ -261,4 +223,113 @@ test('the language set in the settings wins over Claude’s answers; auto leaves
   expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
   await $.turn.complete({ answer: 'Le test passe, et la Régie garde la langue réglée pour tous les mods.', durationMs: 1, isAborted: false, turnId: 't' } as never)
   expect((await $.command.run(typed('12'))).text).toBe('Régie: the score goes from 1 to 10, not "12".')
+})
+
+// A language chosen with the former `/regie lang`, still in the store.
+
+type On = Parameters<Extract<Parameters<typeof test>[1], (...args: never[]) => unknown>>[1]
+
+function oldChoice(on: On, options: { isSetting: boolean }) {
+  const state = { kept: { language: 'fr' } as Record<string, unknown>, sets: [] as { key: string; value: unknown }[] }
+
+  on('process.hookEnv', () => ({ value: { CLAUDE_CODE_SESSION_ID: 'conv-1', CLAUDE_PID: '4242' } }))
+  on('process.run', (_, e) => ran(e.argv[0] === 'powershell' ? 'en\n' : e.argv[1] === 'home' ? 'C:\\Regie\n' : 'ok\n'))
+  on('fs.read', () => {
+    throw new Error('no file')
+  })
+  on('store.get', (_, e) => ({ value: state.kept[e.key] }))
+  on('store.delete', (_, e) => {
+    delete state.kept[e.key]
+
+    return { value: undefined }
+  })
+
+  if (options.isSetting) {
+    on('config.set', (_, e) => {
+      state.sets.push({ key: e.key, value: e.value })
+
+      return { value: e.value }
+    })
+  }
+
+  on('command.register', () => ({ value: { command: 'regie' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  return state
+}
+
+const startArgs = { cwd: '/', surface: 'desktop', isInteractive: true } as const
+const FRENCH = 'Régie : le score va de 1 à 10, pas « 12 ».'
+const ENGLISH = 'Régie: the score goes from 1 to 10, not "12".'
+
+test('a choice kept by /regie lang goes into the setting, once', async ($, on) => {
+  const state = oldChoice(on, { isSetting: true })
+
+  await $.session.start(startArgs)
+  expect(state.sets).toEqual([{ key: 'regie.language', value: 'fr' }])
+  expect(state.kept).toEqual({})
+  expect((await $.command.run(typed('12'))).text).toBe(FRENCH)
+  await $.session.start(startArgs)
+  expect(state.sets).toHaveLength(1)
+})
+
+test('where the setting cannot be written, the kept choice stays in force while the setting says auto', async ($, on) => {
+  const state = oldChoice(on, { isSetting: false })
+
+  await $.session.start(startArgs)
+  expect(state.kept).toEqual({ language: 'fr' })
+  expect((await $.command.run(typed('12'))).text).toBe(FRENCH)
+})
+
+test('a language set in the settings drops the kept choice without writing it', { options: { language: 'en' } }, async ($, on) => {
+  const state = oldChoice(on, { isSetting: true })
+
+  await $.session.start(startArgs)
+  expect(state.sets).toEqual([])
+  expect(state.kept).toEqual({})
+  expect((await $.command.run(typed('12'))).text).toBe(ENGLISH)
+})
+
+test('turned off, the Régie runs no process, registers no command and sends no score', { options: { enabled: false } }, async ($, on) => {
+  const seen: string[] = []
+
+  on('process.run', () => {
+    seen.push('process')
+
+    return ran('ok\n')
+  })
+  on('fs.read', () => {
+    seen.push('read')
+
+    return { value: '' }
+  })
+  on('command.register', () => {
+    seen.push('command')
+
+    return { value: { command: 'regie' } }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.run', () => ({ text: 'not ours' }))
+  const clock = mock.clock(on, { now: NOW })
+
+  await $.session.start(startArgs)
+  await clock.advance(10_000)
+
+  expect(seen).toEqual([])
+  expect((await $.command.run(typed('7'))).text).toBe('not ours')
+})
+
+test('turned on again, the Régie finds its regulator and sends the score', { options: { enabled: true } }, async ($, on) => {
+  const runs: string[] = []
+
+  oldChoice(on, { isSetting: true })
+  on('command.run', () => ({ text: 'not ours' }))
+  on('state.set', (_, e) => {
+    runs.push(e.key)
+
+    return { value: { isSet: true, version: 1 } }
+  })
+  await $.session.start(startArgs)
+
+  expect((await $.command.run(typed('12'))).text).toBe(FRENCH)
 })

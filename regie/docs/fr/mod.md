@@ -19,7 +19,18 @@ bouton : ce mod-ci n'a pas de rangée à lui.
   `absent` qui colore le cadran, part de la machine utilisée `used` qui le remplit, `label` : le texte
   alternatif du cadran) et `step(+1 | -1)`. Contrat dans `types/index.d.ts`.
 - Commande `/regie` : sans argument, affiche le score et ce qui est appliqué ; `/regie 7` change le
-  score ; `/regie lang en|fr|auto` règle la langue. Elle s'exécute aussi pendant un tour en cours.
+  score. Elle s'exécute aussi pendant un tour en cours.
+
+## Réglages
+
+| Réglage | Valeurs | Défaut |
+| --- | --- | --- |
+| `enabled` | allumé, éteint | allumé |
+| `language` | `auto` (suit les réponses de Claude), `en`, `fr` : la langue de tous les mods | `auto` |
+
+Éteinte, la Régie se met en veille : aucun score n’est envoyé au régulateur, pas de cadran ni de `/regie`, et les autres mods choisissent eux-mêmes leur langue.
+
+`/reglages` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
 
 ## Fichiers
 
@@ -38,7 +49,8 @@ bouton : ce mod-ci n'a pas de rangée à lui.
 Les textes du compteur, des messages et de `/regie` sont en anglais ou en français. La langue est, dans
 l'ordre :
 
-1. celle réglée par `/regie lang en` ou `/regie lang fr`, gardée dans `$.store` (clé `language`) ;
+1. celle du réglage `language` du mod (`userConfig` dans `plugin.json`), quand il vaut `en` ou `fr` ; `auto`, sa valeur
+   par défaut, laisse le choix aux sources suivantes ;
 2. la langue dans laquelle Claude répond : à chaque `turn.complete` de la conversation principale (le rapport
    d'un sous-agent ne compte pas), `hooks/shared/answer-language.ts` compte les mots courants de chaque langue
    dans la prose de la réponse, sans le code, les chemins ni les liens. Une réponse trop courte ou trop mêlée
@@ -49,10 +61,9 @@ l'ordre :
 4. la langue du système (`Get-UICulture`, demandée une seule fois), si c'est l'une des deux ;
 5. l'anglais.
 
-Le réglage `language` du mod (`userConfig` dans `plugin.json` : `auto`, `en` ou `fr`, dans `/config`) passe avant
-tout cela quand il vaut `en` ou `fr` ; `auto`, sa valeur par défaut, leur laisse le choix.
-
-`/regie lang auto` oublie le choix de `/regie lang`. Un mod n'a ni DOM ni accès à la langue de l'application :
+Un choix gardé dans `$.store` (clé `language`) par une version qui réglait la langue par une commande passe dans le
+réglage au démarrage d'une session, puis est effacé ; là où le réglage ne peut pas être écrit, il reste en vigueur tant
+que le réglage vaut `auto`. Un mod n'a ni DOM ni accès à la langue de l'application :
 c'est pourquoi le système est interrogé par PowerShell. Le texte de description et l'indice d'argument de
 `/regie` sont fixés au démarrage de la session, dans la langue d'alors.
 

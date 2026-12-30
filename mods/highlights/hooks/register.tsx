@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
-import { compileWords, findHighlights, hasEnoughLines, parseWords } from './highlights'
+import { compileWords, findHighlights, hasEnoughLines, MAX_ITEMS, parseWords } from './highlights'
 
 /** The file of listed words, in the mod's own folder. */
 export const WORDS_FILE = 'words.json'
@@ -90,7 +90,14 @@ async function refresh($: EngineInterface): Promise<void> {
 /** The title of the box: "N points to check". */
 export const titleText = (count: number, t: Translate): string => count === 1 ? t('box.title.one', { count }) : t('box.title.other', { count })
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  // Off, the mod sleeps: no hook, so replies are left as they are and nothing is read.
+  if (options.enabled === false) {
+    return
+  }
+
+  const maxItems = typeof options.max_items === 'number' ? options.max_items : MAX_ITEMS
+
   // The words and the language are read when a session starts or the mod reloads, and again at each prompt:
   // an edit of words.json is in force from the next prompt.
   on('session.start', async ($, e, next) => {
@@ -130,7 +137,7 @@ export const register: Register = on => {
     run.loading ??= refresh($)
     await run.loading
 
-    const found = run.matcher === null ? null : findHighlights(e.props.text, run.matcher)
+    const found = run.matcher === null ? null : findHighlights(e.props.text, run.matcher, maxItems)
 
     if (found === null || found.items.length === 0) {
       return next(e)

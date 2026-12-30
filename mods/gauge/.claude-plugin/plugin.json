@@ -1,6 +1,32 @@
 {
   "name": "gauge",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Gives the figures of three gauges before a message is sent (context fill, 5-hour quota, weekly quota) as $.gauge, for the dictee-button mod to draw on its row, in English or French",
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Enabled",
+      "description": "Off, the gauges sleep: nothing is read and the Dictée row has no gauge.",
+      "default": true
+    },
+    "show_context": {
+      "type": "boolean",
+      "title": "Context gauge",
+      "description": "Show the fill of the conversation’s context.",
+      "default": true
+    },
+    "show_five_hour": {
+      "type": "boolean",
+      "title": "5-hour quota gauge",
+      "description": "Show the 5-hour quota.",
+      "default": true
+    },
+    "show_seven_day": {
+      "type": "boolean",
+      "title": "Weekly quota gauge",
+      "description": "Show the weekly quota.",
+      "default": true
+    }
+  }
 }

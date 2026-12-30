@@ -29,4 +29,5 @@ export default {
   'day.4': 'jeudi',
   'day.5': 'vendredi',
   'day.6': 'samedi',
+  'command.none': 'Aucune jauge affichée : /reglages les choisit.',
 } as Record<string, string>

@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Regie, RegieView } from '../types'
-import { createTranslator, LANGUAGES, parseLanguageArgument, pickLanguage, sharedLanguagePath } from './i18n'
+import { createTranslator, LANGUAGES, pickLanguage, sharedLanguagePath } from './i18n'
 import type { Language, Translate } from './i18n'
 import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import { DEFAULT_SCORE, parseScoreArgument, parseStatus, regulatorPath, stepScore, STALE_MS, viewOf } from './view'
@@ -13,12 +13,17 @@ import type { Status } from './view'
 // conversation's score and reads back what it applied, from its status file.
 const POLL_MS = 1000
 
-/** The key of the language chosen with `/regie lang`, in `$.store`. */
+/** The key of a language chosen before the setting existed, in `$.store`: moved into the setting once. */
 const LANGUAGE_KEY = 'language'
 
 const score = atom({ plugin: 'regie', key: 'score' } as const, DEFAULT_SCORE)
 
 export const register: Register = (on, options) => {
+  // Off, the mod sleeps: no hook, so no drawing, no command, no process, and no `$.regie` for the other mods.
+  if (options.enabled === false) {
+    return
+  }
+
   // The language set in the mod's settings (userConfig `language`): en or fr wins over every other source; auto
   // leaves the choice to them.
   const set: Language | null = options.language === 'en' || options.language === 'fr' ? options.language : null
@@ -31,7 +36,6 @@ export const register: Register = (on, options) => {
   let view: () => Promise<RegieView> = async () => viewOf(DEFAULT_SCORE, null, '', Date.now(), t)
   let change: (value: number) => Promise<RegieView> = view
   let currentScore: () => Promise<number> = async () => DEFAULT_SCORE
-  let applyLanguage: (typed: string) => Promise<string> = async () => ''
   let hearAnswer: (turn: { answer: string; agentId?: string }) => Promise<void> = async () => {}
 
   const regie: Regie = {
@@ -51,11 +55,34 @@ export const register: Register = (on, options) => {
     let status: Status | null = null
     let lastSetMs = 0
 
-    // Where the language comes from: `/regie lang` (kept in $.store), else the language
-    // Claude answers in (the last one heard, kept in $.store for the next session), else the
-    // Dictée's own choice, else the system language, else English.
+    // Where the language comes from: the setting, else the language Claude answers in (the last
+    // one heard, kept in $.store for the next session), else the Dictée's own choice, else the
+    // system language, else English.
     const sharedPath = sharedLanguagePath($.plugin.root)
     let chosen: unknown = await $.store.get(LANGUAGE_KEY)
+
+    // A choice kept by an earlier version goes into the setting, once. When the setting cannot be
+    // written, the kept choice stays in force as long as the setting says auto.
+    if (chosen === 'en' || chosen === 'fr') {
+      let isMoved = set !== null
+
+      if (!isMoved) {
+        try {
+          isMoved = (await $.config.set({ key: 'regie.language', value: chosen })).deny === undefined
+        } catch (error) {
+          $.ui.log(`${$.plugin.name}: ${String(error)}`)
+        }
+      }
+
+      if (isMoved) {
+        await $.store.delete(LANGUAGE_KEY)
+
+        // The setting's change reloads the mod; until then this load follows the same language.
+        if (set !== null) {
+          chosen = null
+        }
+      }
+    }
     let answeredIn: unknown = asAnswerLanguage(await $.store.get(ANSWER_LANGUAGE_KEY).catch(() => null))
     let shared: unknown = null
     let system: unknown = null
@@ -105,28 +132,6 @@ export const register: Register = (on, options) => {
         answeredIn = heard
         await refreshLanguage()
       }
-    }
-
-    applyLanguage = async typed => {
-      const code = parseLanguageArgument(typed)
-
-      if (code === null) {
-        return t('command.badLanguage', { typed })
-      }
-
-      if (code === 'auto') {
-        await $.store.delete(LANGUAGE_KEY)
-        chosen = null
-        await refreshLanguage()
-
-        return t('command.languageAuto', { language: t(`language.${language}`) })
-      }
-
-      await $.store.set(LANGUAGE_KEY, code)
-      chosen = code
-      await refreshLanguage()
-
-      return t('command.language', { language: t(`language.${language}`) })
     }
 
     // Gives the regulator the score; it starts the regulator when none runs.
@@ -218,12 +223,6 @@ export const register: Register = (on, options) => {
       const shown = await view()
 
       return { text: t('command.shown', { score: shown.score, detail: shown.detail }) }
-    }
-
-    const words = typed.split(/\s+/)
-
-    if (words[0]?.toLowerCase() === 'lang') {
-      return { text: await applyLanguage(words.slice(1).join(' ')) }
     }
 
     const value = parseScoreArgument(typed)

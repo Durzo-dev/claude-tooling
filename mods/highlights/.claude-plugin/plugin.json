@@ -1,5 +1,21 @@
 {
   "name": "highlights",
-  "version": "0.2.0",
-  "description": "On a long reply, a box at the top lists up to 5 sentences worth a look (failures, unverified work, set-aside items, open questions) and those sentences are bold in the text, in English or French"
+  "version": "0.3.0",
+  "description": "On a long reply, a box at the top lists up to 5 sentences worth a look (failures, unverified work, set-aside items, open questions) and those sentences are bold in the text, in English or French",
+  "userConfig": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Enabled",
+      "description": "Off, replies are left as they are: no box, no bold.",
+      "default": true
+    },
+    "max_items": {
+      "type": "number",
+      "title": "Points listed",
+      "description": "How many sentences the box lists before counting the others (1 to 10).",
+      "min": 1,
+      "max": 10,
+      "default": 5
+    }
+  }
 }

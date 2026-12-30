@@ -1,6 +1,6 @@
 // Language of the mod's texts: one file per language in locales/, no text in the code.
 //
-// The choice is the Régie mod's, so that every mod speaks the same language: `/regie lang`,
+// The choice is the Régie mod's, so that every mod speaks the same language: its setting,
 // else the language Claude answers in, else the Dictée's saved language, else the system language.
 // A mod folder has to work alone (it is installed by itself), so this file cannot import the
 // Régie's: it asks the regie mod for the language it settled on (`$.regie.language()`) and,

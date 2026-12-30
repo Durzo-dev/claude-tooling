@@ -2,10 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Gauge, GaugeView, Snapshot } from '../types'
-import { buildView, snapshotOf } from './gauge'
+import { buildView, shownKinds, snapshotOf } from './gauge'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
+import type { Kind } from '../types'
 
 const EMPTY: Snapshot = { context: null, limits: [] }
 
@@ -23,6 +24,8 @@ const run = {
   system: null as unknown,
   /** The last language Claude answered in, kept in $.store for the next session. */
   answeredIn: null as unknown,
+  /** The gauges the settings leave shown. */
+  kinds: shownKinds({}),
 }
 
 // The language every mod follows: the regie mod's choice, else the Dictée's saved one, else the system's.
@@ -71,13 +74,19 @@ async function refreshLanguage($: EngineInterface): Promise<void> {
 export async function currentView($: EngineInterface): Promise<GaugeView> {
   await refreshLanguage($)
 
-  return buildView(await read($, snapshot), await $.clock.now(), run.t)
+  return buildView(await read($, snapshot), await $.clock.now(), run.t, run.kinds)
 }
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  // Off, the mod sleeps: no hook, so no command, no reading of the usage, and no `$.gauge` for the Dictée row.
+  if (options.enabled === false) {
+    return
+  }
+
+  run.kinds = shownKinds(options)
   // The view is built from the figures kept at the last measure, never from a new reading.
   // Until the session starts it is the one of a session with no reading yet.
-  let view: () => Promise<GaugeView> = async () => buildView(EMPTY, Date.now(), run.t)
+  let view: () => Promise<GaugeView> = async () => buildView(EMPTY, Date.now(), run.t, run.kinds)
   const gauge: Gauge = { view: () => view() }
 
   on('engine.create', async (_, e, next) => ({ ...(await next(e)), gauge }))
@@ -110,6 +119,10 @@ export const register: Register = on => {
   // `/gauge` writes the gauges as text: the first line and the second of each, one gauge a line.
   on('command.run', { command: 'gauge' }, async ($, e) => {
     const { cells } = await currentView($)
+
+    if (cells.length === 0) {
+      return { text: run.t('command.none') }
+    }
 
     return { text: cells.map(cell => [cell.long, cell.detail].filter(part => part !== '').join(' · ')).join('\n') }
   })

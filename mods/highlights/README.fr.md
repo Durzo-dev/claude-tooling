@@ -15,6 +15,17 @@ Ce qui est enregistré dans la conversation ne change pas : le mod ne change que
 
 Le texte est dessiné par le Markdown natif du moteur (le mod lui donne le texte avec son gras) : liens, tableaux, listes et code gardent leur rendu. L'encart est un simple `Box` avec des `Text`, identique en terminal et sur le bureau ; sa couleur est le `warning` du thème.
 
+## Réglages
+
+| Réglage | Valeurs | Défaut |
+| --- | --- | --- |
+| `enabled` | allumé, éteint | allumé |
+| `max_items` | 1 à 10 : les phrases listées avant « + N autres » | 5 |
+
+Éteint, le mod se met en veille : les réponses restent telles quelles et rien n’est lu.
+
+`/reglages` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
+
 ## Fichiers
 
 | Fichier | Rôle |
@@ -60,7 +71,7 @@ Langue : celle que le mod `regie` a retenue (`$.regie.language()`), sinon la lan
 ## Étendre
 
 - Les mots : `words.json`.
-- Les seuils : `MIN_LINES`, `MAX_ITEMS`, `MAX_ITEM_CHARS` dans `hooks/highlights.ts`.
+- Les seuils : `MIN_LINES`, `MAX_ITEMS` (le défaut de `max_items`), `MAX_ITEM_CHARS` dans `hooks/highlights.ts`.
 - Une autre langue : ajouter `hooks/locales/<code>.ts` avec les mêmes clés et le déclarer dans `hooks/i18n.ts`.
 - Un autre atome que le gras ne doit pas traverser : `tokenize` dans `hooks/highlights.ts`, et un cas dans `tests/highlights.test.mjs`.
 

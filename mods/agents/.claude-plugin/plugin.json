@@ -1,6 +1,28 @@
 {
   "name": "agents",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A band above the prompt that follows the session's subagents: one line each with state, task, model, last action, time and context fill, in English or French",
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Enabled",
+      "description": "Off, the band sleeps: no line, no report asked of the agents, nothing read.",
+      "default": true
+    },
+    "max_lines": {
+      "type": "number",
+      "title": "Visible lines",
+      "description": "Lines shown before « + N other agents » (1 to 8).",
+      "min": 1,
+      "max": 8,
+      "default": 4
+    },
+    "show_main": {
+      "type": "boolean",
+      "title": "Main conversation line",
+      "description": "Show a line for the main conversation.",
+      "default": true
+    }
+  }
 }

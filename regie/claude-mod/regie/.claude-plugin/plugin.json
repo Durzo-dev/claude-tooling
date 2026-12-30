@@ -1,9 +1,15 @@
 {
   "name": "regie",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Gives each conversation a score from 1 to 10 that the local regulator turns into CPU caps and GPU pauses; adds $.regie for the meter drawn by dictee-button, and /regie <score>, in English or French",
   "types": "./types/index.d.ts",
   "userConfig": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Enabled",
+      "description": "Off, the Régie sleeps: no score is sent to the regulator, no dial, and the other mods choose their language themselves.",
+      "default": true
+    },
     "language": {
       "type": "string",
       "title": "Language of the mods",

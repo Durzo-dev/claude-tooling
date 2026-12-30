@@ -69,6 +69,8 @@ A **Dictée** button above the prompt starts and stops the microphone; the sound
 - **Figures are guarded**: a number, file name or identifier said aloud but missing from the rewritten text is
   flagged in red.
 
+**Settings** (`/reglages`): the wave during a dictation and the Régie dial on the row, or the button switched off.
+
 Details: [`dictee/`](dictee/README.md).
 
 ## 🚦 Régie
@@ -83,7 +85,8 @@ process the conversation starts on the PC (and those of its subagents) gets less
   100% at 10); what the regulator applies is in the dial's tooltip.
 - **`/regie 1-10`** sets the score from the prompt.
 - **The language of the conversation**: every mod speaks the language Claude answers in, English or French,
-  and starts the next session in it; `/regie lang en|fr` sets one by hand, `/regie lang auto` follows Claude again.
+  and starts the next session in it; the language setting fixes one by hand.
+- **Settings** (`/reglages`): the language of the mods, or the Régie switched off.
 
 Details: [`regie/`](regie/README.md).
 
@@ -113,6 +116,8 @@ gone a minute after it ends.
 - **Four rows at most**, running ones first (the one that will be done soonest first), then "+ 2 other agents": a
   click unfolds them (up to five more), **Fold** folds them.
 
+**Settings** (`/reglages`): how many lines are shown, the main conversation’s line, or the band switched off.
+
 Details: [`mods/agents/`](mods/agents/README.md).
 
 ## 🔎 Highlights
@@ -131,6 +136,8 @@ top lists the sentences that hold a word worth a look (*failed*, *not verified*,
 - **Deterministic**: a list of words in a file you can edit, in English and French; no model.
 - **Only the drawing changes**: the stored message stays as Claude wrote it. Links, tables, lists and code are
   left intact.
+
+**Settings** (`/reglages`): how many sentences the box lists, or the mod switched off.
 
 Details: [`mods/highlights/`](mods/highlights/README.md).
 
@@ -158,6 +165,8 @@ Three boxes on the Dictée row, always there, each filling from left to right li
   and round (cut by "…" when the system asks for less motion).
 - **On a narrow window** the labels go short.
 
+**Settings** (`/reglages`): each of the three gauges shown or not, or the mod switched off.
+
 Details: [`mods/gauge/`](mods/gauge/README.md).
 
 <sub>The images above are mock-ups: the mods are drawn only inside the Claude app. Their texts, icons, colours and
@@ -181,8 +190,12 @@ When a new version of claude-tooling is published, a row above the prompt says s
 release, **Update** installs it (`git pull --ff-only`, then the setup as you installed it) and shows the step it
 is at. **Later** hides it until the next version; a required version has no **Later**. While the row is there, the
 rows of the other claude-tooling mods give way. It refuses to run when you have changed files of the clone, and
-overwrites nothing. It asks GitHub for the latest release at most once a day, and sends nothing about you. The
+overwrites nothing. It asks GitHub for the latest release at most once a day (once a week if you set it so), and sends nothing about you. The
 mods of a conversation that is open stay as they are: the new version loads in the next ones.
+
+**Settings** (`/reglages`): `/reglages` in a conversation shows the settings of all the mods above the prompt, with a
+switch to turn off those you do not want; this mod’s own is how often it checks (daily, weekly, or only required
+versions). A terminal has them in `/config` too, under English titles (a manifest holds one language).
 
 Details: [`mods/update/`](mods/update/README.md).
 

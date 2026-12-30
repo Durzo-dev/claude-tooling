@@ -328,7 +328,15 @@ function gaugeBox(ui: Elements, cell: GaugeCell, width: number, isScrolling: boo
   )
 }
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  // Off, the mod sleeps: no row and no reading. The Dictée tool itself keeps running.
+  if (options.enabled === false) {
+    return
+  }
+
+  const showWave = options.show_wave !== false
+  const showRegie = options.show_regie !== false
+
   let known = JSON.stringify(STOPPED)
   let me = ''
   let refresh: () => Promise<void> = async () => {}
@@ -470,7 +478,7 @@ export const register: Register = on => {
         void refreshGauges()
       }
 
-      if (polls % METER_EVERY_POLLS === 0) {
+      if (showRegie && polls % METER_EVERY_POLLS === 0) {
         void refreshMeter()
       }
 
@@ -505,7 +513,8 @@ export const register: Register = on => {
     }
 
     const current = await read($, status)
-    const shownMeter = await read($, meter)
+    // A meter kept from before the setting was turned off is not drawn.
+    const shownMeter = showRegie ? await read($, meter) : null
     const shownGauges = await read($, gauges)
     const stored = await read($, language)
     // A value another version stored, or none: English.
@@ -515,8 +524,9 @@ export const register: Register = on => {
     const ui = $.ui.resolve(e)
     const { Box, Button, Text } = ui
     const isRecording = current.phase === 'recording'
-    const wave = isRecording && 'Svg' in ui ? ui.Svg : null
-    const level = isRecording && !wave ? `${current.levels.at(-1) ?? 0}/${MAX_LEVEL}  ` : ''
+    const wave = isRecording && showWave && 'Svg' in ui ? ui.Svg : null
+    // Where no picture is drawn, the level in figures stands for the wave.
+    const level = isRecording && showWave && !wave ? `${current.levels.at(-1) ?? 0}/${MAX_LEVEL}  ` : ''
     const cells = shownGauges?.cells ?? []
     const hasGauge = cells.length > 0
     // The room is shared by the unit the desktop lays the tree out in; the terminal shows one short line instead.
@@ -526,7 +536,7 @@ export const register: Register = on => {
     if (hasGauge && 'Svg' in ui && e.surface !== 'terminal') {
       const label = t(LABEL_KEYS[current.phase])
       const message = `${level}${current.message}`
-      plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording, message, meter: shownMeter }))
+      plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording: isRecording && showWave, message, meter: shownMeter }))
     }
 
     const isDesktop = e.surface !== 'terminal'

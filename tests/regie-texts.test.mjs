@@ -56,8 +56,6 @@ test('the two languages really differ where words are shown', () => {
 test('every key the code asks for exists, and every key is asked for', () => {
   const code = codeFiles.filter((name) => name !== 'i18n.ts').map((name) => readFileSync(join(HOOKS, name), 'utf8')).join('\n');
   const asked = new Set([...code.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]));
-  // Language names are asked by a computed key: t(`language.${code}`).
-  for (const language of LANGUAGES) asked.add(`language.${language}`);
 
   assert.ok(asked.size > 10);
   assert.deepEqual([...asked].filter((key) => !(key in locales.en)), []);
