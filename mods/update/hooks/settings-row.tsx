@@ -15,10 +15,11 @@ export const ACCENT_GROUND = 'background'
 /** The grey of a button that is not chosen, and of the thin lines between two mods: the track of the bars. */
 export const PLAIN_BORDER = 'promptBorder'
 /**
- * A button's height, in rows: a box with a border is drawn about two rows high on the desktop, which made the open
- * row taller than the band above the prompt shows (its last lines were cut). A ground alone, a little over a line.
+ * A button's room above and below its label, in rows. A box with a border gets the desktop's own padding (about half a
+ * row above and below), which made the open row taller than the band above the prompt shows and cut its last lines;
+ * the desktop writes the box's own padding after its own, so 0 here wins and the button is one line and its border.
  */
-export const CHIP_ROWS = 1.3
+export const CHIP_PADDING_Y = 0
 
 /** Room kept beside a text for the column, in cells: bold and a proportional face. */
 const COLUMN_SPARE = 2
@@ -54,9 +55,11 @@ export function drawSettings(
           text
         ) : (
           <Box
-            backgroundColor={isChosen ? ACCENT_GROUND : PLAIN_BORDER}
-            height={CHIP_ROWS}
+            borderStyle="round"
+            borderColor={isChosen ? ACCENT_TEXT : PLAIN_BORDER}
+            {...(isChosen ? { backgroundColor: ACCENT_GROUND } : {})}
             paddingX={1}
+            paddingY={CHIP_PADDING_Y}
             justifyContent="center"
             alignItems="center"
           >
@@ -95,14 +98,16 @@ export function drawSettings(
   const sectionBox = (section: Section) => (
     <Box key={`mod-${section.mod}`} flexDirection="column">
       {section.isOn === false ? (
-        <Box flexDirection="row" alignItems="center" gap={1}>
+        <Box key="off" flexDirection="row" alignItems="center" gap={1}>
           {nameOf(section)}
           <Text dimColor>{t('settings.off')}</Text>
         </Box>
-      ) : (
+      ) : null}
+      {
+        // Off, a mod keeps only the lines of what it still draws (the Dictée's Régie dial).
         section.lines.map((line, index) => (
           <Box key={line.id} flexDirection="row" alignItems="center" gap={1}>
-            {index === 0 ? nameOf(section) : <Box width={nameWidth} flexShrink={0} />}
+            {index === 0 && section.isOn !== false ? nameOf(section) : <Box width={nameWidth} flexShrink={0} />}
             <Box width={labelWidth} flexShrink={0}>
               <Text>{t(line.label)}</Text>
             </Box>
@@ -121,7 +126,7 @@ export function drawSettings(
             )}
           </Box>
         ))
-      )}
+      }
     </Box>
   )
 

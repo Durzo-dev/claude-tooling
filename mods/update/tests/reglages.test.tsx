@@ -2,7 +2,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { ACCENT, TRACK_OFF } from '../hooks/icons'
-import { ACCENT_GROUND, ACCENT_TEXT, CHIP_ROWS, PLAIN_BORDER } from '../hooks/settings-row'
+import { ACCENT_GROUND, ACCENT_TEXT, CHIP_PADDING_Y, PLAIN_BORDER } from '../hooks/settings-row'
 import { CHECK_EVERY_MS } from '../hooks/update'
 
 const BAND = { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 4, bodyColumns: 120, scroll: { offset: 0, bodyRows: 4 }, view: {} } as const
@@ -237,14 +237,15 @@ test('the chosen button and the name of a mod that is on are in the accent, with
   await reglages($)
   const ui = await $.ui.mount(ROW)
   const boxes = await ui.findAll({ type: 'Box' })
-  const cards = boxes.filter(box => box.props?.height === CHIP_ROWS)
-  const chosen = cards.filter(box => box.props?.backgroundColor === ACCENT_GROUND)
+  const cards = boxes.filter(box => box.props?.borderStyle === 'round')
+  const chosen = cards.filter(box => box.props?.borderColor === ACCENT_TEXT)
 
-  // Chips with a ground and no border: a border is drawn about two rows high on the desktop, and the row got cut.
   expect(cards.length).toBeGreaterThan(10)
-  expect(cards.every(box => box.props?.borderStyle === undefined)).toBe(true)
   expect(chosen.length).toBeGreaterThan(3)
-  expect(cards.every(box => box.props?.backgroundColor === ACCENT_GROUND || box.props?.backgroundColor === PLAIN_BORDER)).toBe(true)
+  expect(chosen.every(box => box.props?.backgroundColor === ACCENT_GROUND)).toBe(true)
+  expect(cards.filter(box => box.props?.borderColor === PLAIN_BORDER).every(box => box.props?.backgroundColor === undefined)).toBe(true)
+  // The desktop pads a bordered box by about half a row above and below unless the box says otherwise: the row got cut.
+  expect(cards.every(box => box.props?.paddingY === CHIP_PADDING_Y && CHIP_PADDING_Y === 0)).toBe(true)
   expect(cards.every(box => box.props?.justifyContent === 'center')).toBe(true)
 
   const all = await ui.findAll({ type: 'Text' })

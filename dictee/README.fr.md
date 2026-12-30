@@ -54,7 +54,7 @@ Les textes que le bouton dessine lui-même (son libellé, l'avis quand l'outil n
 | `show_wave` | l’onde pendant une dictée, affichée ou non | affichée |
 | `show_regie` | le compteur Régie sur la rangée, affiché ou non | affiché |
 
-Ce sont les réglages du mod `dictee-button`. Éteint, sa rangée et le cadran de la Régie disparaissent ; l’application Dictée continue de tourner.
+Ce sont les réglages du mod `dictee-button`. Éteint, le bouton Dictée et son onde disparaissent et l’état de l’outil n’est plus suivi ; la rangée reste pour les jauges et le cadran de la Régie, qui ont leur propre interrupteur, et ne disparaît que s’il n’en reste rien. L’application Dictée continue de tourner.
 
 `/reglages` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
 

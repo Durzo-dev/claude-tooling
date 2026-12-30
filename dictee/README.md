@@ -54,7 +54,7 @@ The texts the button draws itself (its label, the toast when the tool does not a
 | `show_wave` | the sound wave during a dictation, shown or not | shown |
 | `show_regie` | the Régie meter on the row, shown or not | shown |
 
-These are the settings of the `dictee-button` mod. Off, its row and the Régie dial are gone; the Dictée app keeps running.
+These are the settings of the `dictee-button` mod. Off, the Dictée button and its wave are gone and the tool's state is no longer followed; the row stays for the gauges and the Régie dial, which have their own switch, and goes only when nothing of it is left. The Dictée app keeps running.
 
 `/reglages` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 

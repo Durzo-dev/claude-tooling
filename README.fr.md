@@ -70,7 +70,7 @@ Un bouton **Dictée** au-dessus de la saisie lance et arrête le micro ; l'onde 
 - **Les chiffres sont gardés** : un nombre, un nom de fichier ou un identifiant dicté mais absent du texte
   reformulé est signalé en rouge.
 
-**Réglages** (`/reglages`) : l’onde pendant une dictée et le cadran de la Régie sur la rangée, ou le bouton éteint.
+**Réglages** (`/reglages`) : l’onde pendant une dictée et le cadran de la Régie sur la rangée, ou le bouton éteint (les jauges et le cadran restent).
 
 Détails : [`dictee/`](dictee/README.fr.md).
 

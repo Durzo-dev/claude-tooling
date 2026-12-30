@@ -75,7 +75,7 @@ function world(on: On) {
   return { clock, seen }
 }
 
-test('turned off, the mod draws no row and reads nothing', { options: { enabled: false } }, async ($, on) => {
+test('turned off, with no gauge and no dial, the mod draws no row and does not follow the tool', { options: { enabled: false } }, async ($, on) => {
   const { clock, seen } = world(on)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -84,7 +84,18 @@ test('turned off, the mod draws no row and reads nothing', { options: { enabled:
 
   expect(await buttons(ui)).toEqual([])
   expect(await alts(ui)).toEqual([])
-  expect(seen).toEqual([])
+  expect(seen).not.toContain('state.json')
+  await ui.unmount()
+})
+
+test('turned off, the Régie dial keeps the row: only the Dictée button and its wave go', { options: { enabled: false } }, async ($, on) => {
+  stored(on)
+  const ui = await $.ui.mount(ROW)
+
+  expect(await buttons(ui)).toEqual(['regie-down', 'regie-up'])
+  // The dial alone: no microphone, no wave.
+  expect(await alts(ui)).toHaveLength(1)
+  expect((await alts(ui))[0]).toMatch(/^Régie/)
   await ui.unmount()
 })
 

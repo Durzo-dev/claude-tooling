@@ -16,7 +16,7 @@ type Choice = { value: Value; text: string }
 
 /** One line of a mod in the row; `label` is the key of its text. */
 type SettingLine =
-  | { kind: 'choice'; field: string; label: string; choices: readonly Choice[] }
+  | { kind: 'choice'; field: string; label: string; choices: readonly Choice[]; staysWhenOff?: true }
   | { kind: 'boxes'; label: string; boxes: readonly { field: string; text: string }[] }
   | { kind: 'number'; field: string; label: string; min: number; max: number }
 
@@ -90,7 +90,8 @@ export const MODS: readonly Mod[] = [
     hasSwitch: true,
     lines: [
       { kind: 'choice', field: 'show_wave', label: 'setting.showWave', choices: shown(true) },
-      { kind: 'choice', field: 'show_regie', label: 'setting.showRegie', choices: shown(false) },
+      // Off, the Dictée button goes but the dial stays: so does its line.
+      { kind: 'choice', field: 'show_regie', label: 'setting.showRegie', choices: shown(false), staysWhenOff: true },
     ],
   },
   {
@@ -221,7 +222,8 @@ export function sections(values: Values): Section[] {
 
     const key = `${mod}.${SWITCH_FIELD}`
     const isOn = hasSwitch && values[key] !== undefined ? values[key] !== false : null
-    const views = isOn === false ? [] : lines.map(line => lineView(mod, line, values)).filter(view => view !== null)
+    const kept = isOn === false ? lines.filter(line => line.kind === 'choice' && line.staysWhenOff === true) : lines
+    const views = kept.map(line => lineView(mod, line, values)).filter(view => view !== null)
 
     return [{ mod, name, isOn, toggle: isOn === null ? null : { id: `flip:${key}`, action: { type: 'flip', key } as const }, lines: views }]
   })

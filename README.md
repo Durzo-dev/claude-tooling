@@ -69,7 +69,7 @@ A **Dictée** button above the prompt starts and stops the microphone; the sound
 - **Figures are guarded**: a number, file name or identifier said aloud but missing from the rewritten text is
   flagged in red.
 
-**Settings** (`/reglages`): the wave during a dictation and the Régie dial on the row, or the button switched off.
+**Settings** (`/reglages`): the wave during a dictation and the Régie dial on the row, or the button switched off (the gauges and the dial stay).
 
 Details: [`dictee/`](dictee/README.md).
 

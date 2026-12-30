@@ -26,7 +26,9 @@ Close hides it until the next check.
 `/reglages` opens a row above the prompt, and closes it (as does its **Close**): a table of the mods, their settings
 and a button for each value, in English or French. The chosen button and the name of a mod that is on are in the
 accent; a number is set with − and +. Each mod but this one has a switch: off, the mod sleeps, and the row shows its
-switch and "off" alone. A mod that is not loaded (a light install has no Régie and no Dictée) has no line. The other
+switch and "off" alone (the Dictée keeps the line of the Régie dial, which its row still draws). Buttons are
+bordered chips of one line: the desktop pads a bordered box by about half a row above and below unless the box sets
+`paddingY`, which made the row taller than the band shows. A mod that is not loaded (a light install has no Régie and no Dictée) has no line. The other
 rows stay under it, so that a change shows at once. A press writes the setting of `/config` (`$.config.set`), so the
 terminal sees it too; a refused change is said in a toast.
 

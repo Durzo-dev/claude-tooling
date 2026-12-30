@@ -254,9 +254,10 @@ export const GAUGE_BORDER_WARNING = '#f2a60099'
  * What the desktop draws: a button is its label with some room around, plus a margin on each side; a text keeps
  * its spaces; nothing else is spaced, so the gauges bring a small margin of their own.
  */
-export function rowFixed(args: { label: string; hasSvg: boolean; isRecording: boolean; message: string; meter: Meter }): { withDetail: number; withoutDetail: number } {
+export function rowFixed(args: { label: string; hasSvg: boolean; isRecording: boolean; message: string; meter: Meter; hasButton?: boolean }): { withDetail: number; withoutDetail: number } {
   const button = (labelCells: number) => labelCells + 2 * BUTTON_MARGIN
-  let sum = button(textCells(args.label + (args.hasSvg ? MICROPHONE_ROOM : '')) + BUTTON_CHROME) + 2 * GAUGE_MARGIN
+  // Switched off, the mod draws no Dictée button: the gauges and the Régie dial keep the row.
+  let sum = (args.hasButton === false ? 0 : button(textCells(args.label + (args.hasSvg ? MICROPHONE_ROOM : '')) + BUTTON_CHROME)) + 2 * GAUGE_MARGIN
 
   if (args.isRecording && args.hasSvg) {
     sum += textCells('  ') + WAVE_CELLS
@@ -329,12 +330,10 @@ function gaugeBox(ui: Elements, cell: GaugeCell, width: number, isScrolling: boo
 }
 
 export const register: Register = (on, options) => {
-  // Off, the mod sleeps: no row and no reading. The Dictée tool itself keeps running.
-  if (options.enabled === false) {
-    return
-  }
-
-  const showWave = options.show_wave !== false
+  // Off, the Dictée's part sleeps: no button, no wave, no reading of the tool's state (the tool itself keeps
+  // running). The row stays for the gauges and the Régie dial, which are the other mods' and have their own switch.
+  const hasButton = options.enabled !== false
+  const showWave = hasButton && options.show_wave !== false
   const showRegie = options.show_regie !== false
 
   let known = JSON.stringify(STOPPED)
@@ -468,7 +467,9 @@ export const register: Register = (on, options) => {
     }
 
     $.clock.every(POLL_MS, () => {
-      void refresh()
+      if (hasButton) {
+        void refresh()
+      }
 
       if (polls % LANGUAGE_EVERY_POLLS === 0) {
         void refreshLanguage()
@@ -529,6 +530,11 @@ export const register: Register = (on, options) => {
     const level = isRecording && showWave && !wave ? `${current.levels.at(-1) ?? 0}/${MAX_LEVEL}  ` : ''
     const cells = shownGauges?.cells ?? []
     const hasGauge = cells.length > 0
+
+    // Off, with no gauge and no dial left: no row.
+    if (!hasButton && !hasGauge && !shownMeter) {
+      return next(e)
+    }
     // The room is shared by the unit the desktop lays the tree out in; the terminal shows one short line instead.
     let plan: Fit | null = null
 
@@ -536,12 +542,13 @@ export const register: Register = (on, options) => {
     if (hasGauge && 'Svg' in ui && e.surface !== 'terminal') {
       const label = t(LABEL_KEYS[current.phase])
       const message = `${level}${current.message}`
-      plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording: isRecording && showWave, message, meter: shownMeter }))
+      plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording: isRecording && showWave, message: hasButton ? message : '', meter: shownMeter, hasButton }))
     }
 
     const isDesktop = e.surface !== 'terminal'
     const row = (
       <Box flexDirection="row" alignItems="center" {...(isDesktop ? { marginBottom: ROW_MARGIN_BOTTOM } : {})}>
+        {hasButton ? (
         <Box key="dictate-frame" position="relative" flexDirection="row" alignItems="center">
           <Button
             key="dictate"
@@ -569,9 +576,10 @@ export const register: Register = (on, options) => {
             </Box>
           ) : null}
         </Box>
+        ) : null}
         {wave ? <Text>{'  '}</Text> : null}
         {wave ? h(wave, { source: waveSvg(current.levels), alt: t('alt.level'), width: WAVE_WIDTH, height: WAVE_HEIGHT }) : null}
-        {level || current.message ? <Text dimColor>{`  ${level}${current.message}`}</Text> : null}
+        {hasButton && (level || current.message) ? <Text dimColor>{`  ${level}${current.message}`}</Text> : null}
         {hasGauge && plan !== null ? (
           <Box key="gauge" flexGrow={1} flexDirection="row" alignItems="center" justifyContent="center" gap={GAUGE_GAP} marginX={GAUGE_MARGIN} overflow="hidden">
             {cells.map((cell, index) => gaugeBox(ui, cell, plan.widths[index] ?? 0, plan.scrolls[index] === true, plan.stage === 'short'))}

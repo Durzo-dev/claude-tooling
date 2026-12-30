@@ -27,7 +27,10 @@ obligatoire, est annoncée. Fermer la cache jusqu'à la vérification suivante.
 `/reglages` ouvre une rangée au-dessus de la saisie, et la ferme (comme son bouton **Fermer**) : un tableau des mods,
 de leurs réglages et d’un bouton par valeur, en anglais ou en français. Le bouton choisi et le nom d’un mod allumé sont
 dans la couleur d’accent ; un nombre se règle par − et +. Chaque mod sauf celui-ci a un interrupteur : éteint, le mod se
-met en veille, et la rangée ne montre que son interrupteur et « désactivé ». Un mod absent (une installation légère n’a
+met en veille, et la rangée ne montre que son interrupteur et « désactivé » (la Dictée garde la ligne du cadran de la Régie, que sa rangée
+dessine encore). Les boutons sont des pastilles bordées d’une ligne : le bureau ajoute à une boîte bordée environ une
+demi-ligne au-dessus et en dessous si elle ne fixe pas `paddingY`, ce qui rendait la rangée plus haute que le bandeau.
+Un mod absent (une installation légère n’a
 ni Régie ni Dictée) n’a pas de ligne. Les autres rangées restent en dessous, pour qu’un changement se voie tout de
 suite. Un appui écrit le réglage de `/config` (`$.config.set`), que le terminal voit donc aussi ; un changement
 refusé est dit dans un avis.

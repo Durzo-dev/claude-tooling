@@ -51,6 +51,13 @@ test('a mod that is off shows its switch alone; update has no switch', () => {
   expect(found.update!.toggle).toBe(null)
 })
 
+test('the Dictée off keeps the line of the Régie dial, which it still draws, and that line alone', () => {
+  const dictee = sections({ ...ALL, 'dictee-button.enabled': false }).find(section => section.mod === 'dictee-button')!
+
+  expect(dictee.isOn).toBe(false)
+  expect(dictee.lines.map(line => line.id)).toEqual(['dictee-button.show_regie'])
+})
+
 test('what is drawn as chosen', () => {
   expect(chosen(ALL)).toEqual([
     'choose:regie.language:auto',
