@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { CELL_EM, CELL_PX, firstLineCells, fitRow, GAUGE_GAP, MAX_WIDTH, PADDING, FRAME, SLACK, secondLineCells, shareWidths, textCells } from '../hooks/layout'
+import { CELL_EM, CELL_PX, firstLineCells, fitRow, GAUGE_GAP, gaugeMax, MAX_WIDTH, PADDING, FRAME, SLACK, secondLineCells, shareWidths, textCells } from '../hooks/layout'
 import type { SectionTexts } from '../hooks/layout'
 
 const NB = '\u00a0'
@@ -184,4 +184,24 @@ test('no gauge is ever wider than 240 CSS pixels, at any width of the row, up to
     expect(width * CELL_PX).toBeGreaterThan(239.9)
     expect(width * CELL_PX).toBeLessThanOrEqual(240)
   }
+})
+
+test('with no limit (the Dictée button or the Régie dial gone), the gauges fill all the room the row leaves', () => {
+  for (const sections of [TEXTS, [TEXTS[0]!]]) {
+    const fit = fitRow(160, FIXED, sections, Infinity)
+    const gaps = GAUGE_GAP * Math.max(0, sections.length - 1)
+    const available = 160 - SLACK - FIXED.withDetail - gaps
+
+    expect(fit.stage).toBe('full')
+    near(fit.widths.reduce((sum, width) => sum + width, 0), available, 0.05)
+    // The conversation alone is far wider than the 240 px a gauge keeps beside both of them.
+    expect(fit.widths[0]! * CELL_PX).toBeGreaterThan(240)
+  }
+})
+
+test('the limit is lifted when the Dictée button or the Régie dial is gone, and kept with both', () => {
+  expect(gaugeMax(true, true)).toBe(MAX_WIDTH)
+  expect(gaugeMax(false, true)).toBe(Infinity)
+  expect(gaugeMax(true, false)).toBe(Infinity)
+  expect(gaugeMax(false, false)).toBe(Infinity)
 })

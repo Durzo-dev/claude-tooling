@@ -2,7 +2,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { ACCENT, TRACK_OFF } from '../hooks/icons'
-import { ACCENT_GROUND, ACCENT_TEXT, CHIP_PADDING_Y, PLAIN_BORDER } from '../hooks/settings-row'
+import { ACCENT_GROUND, ACCENT_TEXT, CHIP_PADDING_Y, LINE_PADDING_Y, PLAIN_BORDER } from '../hooks/settings-row'
 import { CHECK_EVERY_MS } from '../hooks/update'
 
 const BAND = { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 4, bodyColumns: 120, scroll: { offset: 0, bodyRows: 4 }, view: {} } as const
@@ -247,6 +247,10 @@ test('the chosen button and the name of a mod that is on are in the accent, with
   // The desktop pads a bordered box by about half a row above and below unless the box says otherwise: the row got cut.
   expect(cards.every(box => box.props?.paddingY === CHIP_PADDING_Y && CHIP_PADDING_Y === 0)).toBe(true)
   expect(cards.every(box => box.props?.justifyContent === 'center')).toBe(true)
+  // Each line of a setting has room above and below (feedback on the first look): about a quarter of a row.
+  const lines = boxes.filter(box => box.props?.paddingY === LINE_PADDING_Y)
+  expect(LINE_PADDING_Y).toBeGreaterThan(0)
+  expect(lines.length).toBe(8)
 
   const all = await ui.findAll({ type: 'Text' })
   const named = (name: string) => all.find(found => found.text === name)!.props

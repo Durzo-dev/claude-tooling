@@ -31,6 +31,12 @@ export const PADDING = 10 / CELL_PX
 export const FRAME = 2 / CELL_PX
 /** A gauge is never wider than 240 px. */
 export const MAX_WIDTH = 240 / CELL_PX
+
+/**
+ * The widest a gauge may be: MAX_WIDTH beside the Dictée button and the Régie dial; with either of them gone (switched
+ * off, or its mod not loaded), no limit, so that the gauges fill the room left instead of leaving it empty.
+ */
+export const gaugeMax = (hasButton: boolean, hasMeter: boolean): number => (hasButton && hasMeter ? MAX_WIDTH : Infinity)
 /** The gap between two gauges. */
 export const GAUGE_GAP = 0.8
 /** Left unused so that an estimate a little short never pushes a child out of the row. */
@@ -121,7 +127,8 @@ export type Fit = Share & { stage: Stage }
  * three first lines do not fit, that text goes first, then the labels turn short; the dial and
  * the − and + always stay.
  */
-export function fitRow(columns: number, fixed: { withDetail: number; withoutDetail: number }, sections: readonly SectionTexts[]): Fit {
+/** `max`: the widest a gauge may be; no limit (Infinity) lets the gauges take all the room the row leaves. */
+export function fitRow(columns: number, fixed: { withDetail: number; withoutDetail: number }, sections: readonly SectionTexts[], max = MAX_WIDTH): Fit {
   const stages: { stage: Stage; fixed: number; key: 'long' | 'short' }[] = [
     { stage: 'full', fixed: fixed.withDetail, key: 'long' },
     { stage: 'withoutDetail', fixed: fixed.withoutDetail, key: 'long' },
@@ -135,7 +142,7 @@ export function fitRow(columns: number, fixed: { withDetail: number; withoutDeta
   for (const { stage, fixed: taken, key } of stages) {
     const mins = sections.map(section => firstLineCells(section[key]) + 2 * PADDING + FRAME)
     const available = columns - SLACK - taken - gaps
-    last = { ...shareWidths(available, mins, wants), stage }
+    last = { ...shareWidths(available, mins, wants, max), stage }
 
     if (available >= mins.reduce((sum, min) => sum + min, 0)) {
       return last

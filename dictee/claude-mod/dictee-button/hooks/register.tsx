@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { GaugeCell, Gauges, Meter, Phase, Status } from '../types'
-import { BUTTON_CHROME, BUTTON_MARGIN, CELL_PX, DIAL_CELLS, fitRow, FRAME, GAUGE_GAP, GAUGE_MARGIN, PADDING, SMALL_BUTTON, textCells, WAVE_CELLS } from './layout'
+import { BUTTON_CHROME, BUTTON_MARGIN, CELL_PX, DIAL_CELLS, fitRow, FRAME, GAUGE_GAP, GAUGE_MARGIN, gaugeMax, PADDING, SMALL_BUTTON, textCells, WAVE_CELLS } from './layout'
 import type { Fit } from './layout'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
@@ -278,10 +278,10 @@ export function rowFixed(args: { label: string; hasSvg: boolean; isRecording: bo
 }
 
 /** How the three gauges are shared in a row of `columns` cells. */
-export function planGauges(columns: number, cells: readonly GaugeCell[], fixed: { withDetail: number; withoutDetail: number }): Fit {
+export function planGauges(columns: number, cells: readonly GaugeCell[], fixed: { withDetail: number; withoutDetail: number }, max?: number): Fit {
   // Measured with every digit as wide as the widest: the figures change at each measure, and the boxes keep their
   // widths while they tick (else a sliding line, drawn anew, would start over).
-  return fitRow(columns, fixed, cells.map(cell => ({ long: stableForm(cell.long), short: stableForm(cell.short), detail: stableForm(cell.detail) })))
+  return fitRow(columns, fixed, cells.map(cell => ({ long: stableForm(cell.long), short: stableForm(cell.short), detail: stableForm(cell.detail) })), max)
 }
 
 const DEFAULT_COLUMNS = 100
@@ -542,7 +542,7 @@ export const register: Register = (on, options) => {
     if (hasGauge && 'Svg' in ui && e.surface !== 'terminal') {
       const label = t(LABEL_KEYS[current.phase])
       const message = `${level}${current.message}`
-      plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording: isRecording && showWave, message: hasButton ? message : '', meter: shownMeter, hasButton }))
+      plan = planGauges(e.props.bodyColumns > 0 ? e.props.bodyColumns : DEFAULT_COLUMNS, cells, rowFixed({ label, hasSvg: true, isRecording: isRecording && showWave, message: hasButton ? message : '', meter: shownMeter, hasButton }), gaugeMax(hasButton, shownMeter !== null))
     }
 
     const isDesktop = e.surface !== 'terminal'

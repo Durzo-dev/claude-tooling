@@ -20,6 +20,8 @@ export const PLAIN_BORDER = 'promptBorder'
  * the desktop writes the box's own padding after its own, so 0 here wins and the button is one line and its border.
  */
 export const CHIP_PADDING_Y = 0
+/** The room above and below each line of a setting, in rows: the lines breathe without the buttons growing. */
+export const LINE_PADDING_Y = 0.25
 
 /** Room kept beside a text for the column, in cells: bold and a proportional face. */
 const COLUMN_SPARE = 2
@@ -98,7 +100,7 @@ export function drawSettings(
   const sectionBox = (section: Section) => (
     <Box key={`mod-${section.mod}`} flexDirection="column">
       {section.isOn === false ? (
-        <Box key="off" flexDirection="row" alignItems="center" gap={1}>
+        <Box key="off" flexDirection="row" alignItems="center" gap={1} paddingY={LINE_PADDING_Y}>
           {nameOf(section)}
           <Text dimColor>{t('settings.off')}</Text>
         </Box>
@@ -106,7 +108,7 @@ export function drawSettings(
       {
         // Off, a mod keeps only the lines of what it still draws (the Dictée's Régie dial).
         section.lines.map((line, index) => (
-          <Box key={line.id} flexDirection="row" alignItems="center" gap={1}>
+          <Box key={line.id} flexDirection="row" alignItems="center" gap={1} paddingY={LINE_PADDING_Y}>
             {index === 0 && section.isOn !== false ? nameOf(section) : <Box width={nameWidth} flexShrink={0} />}
             <Box width={labelWidth} flexShrink={0}>
               <Text>{t(line.label)}</Text>
