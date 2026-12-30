@@ -1,0 +1,1 @@
+On va préparer la version 1.1.0. Il faut mettre à jour le CHANGELOG, le README dans les deux langues et le numéro de version dans package.json. Je ne veux pas de ligne ajoutée par un outil dans les messages de commit. Crée le tag v1.1.0 en local, mais attends mon feu vert avant de faire le push avec les tags. Dis-moi aussi ce qui a changé depuis la 1.0.0, en 5 points maximum.

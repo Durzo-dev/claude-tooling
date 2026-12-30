@@ -1,5 +1,6 @@
 // Runs sample dictations through the engines and prints timings, before and after.
 // Usage: node tools/bench.mjs [--stt file.wav ...]   (text samples: data/samples/*.txt)
+//        node tools/bench.mjs --deps [...]           the dependencies bench, see deps-bench.mjs
 
 import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +10,11 @@ import { buildMessages } from '../src/core/prompt.mjs';
 import { missingCriticalTokens } from '../src/core/guard.mjs';
 import { createLanguageModel } from '../src/engines/llm.mjs';
 import { createRecognizer, readWave } from '../src/engines/stt.mjs';
+
+if (process.argv[2] === '--deps') {
+  const { benchDependencies } = await import('./deps-bench.mjs');
+  process.exit((await benchDependencies(process.argv.slice(3))) ? 0 : 1);
+}
 
 const config = loadConfig();
 const waves = process.argv.includes('--stt') ? process.argv.slice(process.argv.indexOf('--stt') + 1) : [];

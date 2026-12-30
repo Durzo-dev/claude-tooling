@@ -18,9 +18,11 @@ The tool learns from your edits: a word you correct in the review window is reme
 |---|---|
 | `src/core/` | Pure logic: word diff, learning store, prompt, guard for numbers and file names, audio splitting, following the Claude window, attachments |
 | `src/engines/` | Speech recognition (sherpa-onnx, Parakeet), language model (llama.cpp), paste helper (PowerShell) |
-| `src/ui/` | Status pill, review window, design tokens, texts (`locales/`) |
+| `src/ui/` | Status pill, review window, voice bench window, microphone capture, design tokens, texts (`locales/`) |
 | `src/main.mjs` | Application flow |
-| `tools/bench.mjs` | Runs sample dictations through the engines with timings |
+| `src/voice-bench-window.mjs`, `src/voice-bench-files.mjs` | The voice bench window and its files |
+| `bench/voice-texts/fr/` | The 20 texts read for the voice bench |
+| `tools/bench.mjs` | Runs sample dictations through the engines with timings; the dependencies bench |
 | `tools/autostart.mjs` | Adds or removes the Windows startup shortcut |
 | `claude-mod/dictee-button/` | Claude Code mod: the button above the prompt |
 | `data/` | Your settings, learning file and history (not versioned) |
@@ -34,6 +36,32 @@ which are not versioned (`models/stt/`, `engines/llama/`, `models/llm/`), and th
 ## Use
 
 `npm start` runs the tool in the notification area. `npm test` runs the tests. Settings go in `data/config.json` (`hotkey`, `autoSend`, `language`, `stt`, `llm`); the defaults are in `src/config.mjs`.
+
+## Bench
+
+`npm run deps-bench`, at the root of the repository, measures a combination of dependencies (Electron, sherpa-onnx, speech model, llama.cpp, language model) and writes `data/bench/report-<date>.json`, to compare the installed combination with a candidate. The report holds transcriptions of your voice and dictations: it stays in `data/`, never versioned.
+
+### Voice corpus
+
+"Record the voice bench…", in the menu of the Dictée icon, opens a window that shows the 20 texts of `bench/voice-texts/fr/` one at a time. Read each aloud, once: the capture is the dictation's. Space records and stops, Enter goes on; "Next" writes `data/bench/voice/NN.wav` (16 kHz, mono) and `NN.txt`, a copy of the text read, which is the reference. The window reopens on the first text not recorded, and a recorded one can be redone. Recordings are never versioned.
+
+### Measures
+
+| Part | Measure |
+|---|---|
+| Speech | Word error rate (Levenshtein distance on words over the words of the reference; lower case, no punctuation, one apostrophe and one dash, digits as written), overall and per text; real time factor, median of 3 passes. Without recordings the part is skipped. |
+| Rewriting | On `data/samples/*.txt` and the history entries with a validated text: technical details lost (`src/core/guard.mjs`, 0 expected), similarity to the validated text (1 − word distance / longer length), tokens per second and duration of the set (median of 3 passes), load time. Temperature 0, fixed seed, no prompt reused; the example that is the very text being rewritten is left out. |
+| Electron | The tests of the app run by the Electron measured, then a real start of the app with `--smoke-test`. |
+
+The report also holds the versions measured, the texts produced, the processor load during the run, its priority and how many other language model servers were running. The exit code is 1 when a part failed.
+
+### Measuring a candidate
+
+Each component can be given by an argument (`--speech-model`, `--llama-server`, `--language-model`, `--node-modules`, which holds Electron and sherpa-onnx) or by a JSON file (`--combination file.json`, keys `speechModel`, `llamaServer`, `languageModel`, `nodeModules`, paths relative to the file); what is not given is the installed one. `--runs` sets the number of passes, `--voice` another folder of recordings. Example: `npm run deps-bench -- --combination candidate.json`.
+
+`--smoke-test` starts the app beside a running one: its own profile, no lock, hotkey, tray, state file or engine. It builds the windows hidden, loads sherpa-onnx (from `DICTEE_NODE_MODULES` when set), writes "ready" in `data/app.log` and on the output, and quits with code 0; anything wrong, or more than 55 s, gives code 1.
+
+The bench starts its own language model server on a free port, one model at a time. The running app keeps its own model in video memory: close Claude for speed figures that compare with nothing else loaded, and leave the computer idle.
 
 ## The button inside Claude
 

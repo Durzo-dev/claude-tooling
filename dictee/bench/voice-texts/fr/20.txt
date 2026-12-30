@@ -1,0 +1,1 @@
+Petit récapitulatif avant de finir la journée : qu'est-ce qui est committé, qu'est-ce qui reste à pousser, et quelles questions attendent une réponse de ma part ? Donne-moi aussi le temps réel passé sur chaque tâche comparé à ton estimation. Si un écart dépasse 50 %, note la cause dans ESTIMATIONS.md. Demain matin on commencera par le cadrage de la version 2.0, vers 9 heures.

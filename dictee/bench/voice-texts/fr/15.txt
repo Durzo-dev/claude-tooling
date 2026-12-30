@@ -1,0 +1,1 @@
+La tâche planifiée qui envoie la doc n'a pas tourné depuis hier soir. Regarde le fichier push.log et dis-moi s'il y a un conflit ou un rebase en cours. Si c'est le cas, n'écrase rien : montre-moi les deux versions et propose une résolution. Il faudrait aussi qu'on soit prévenu plus tôt la prochaine fois, peut-être avec une notification après 1 heure sans passage réussi.

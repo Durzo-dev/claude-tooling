@@ -4,6 +4,7 @@ import { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, native
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
 
 import { DATA_DIRECTORY, HISTORY_PATH, LEARNING_PATH, LOG_PATH, STATE_PATH, loadConfig } from './config.mjs';
 import { addAttachments, describeAttachments, encodePaths, fileName, removeAttachment, uploadDelay } from './core/attachments.mjs';
@@ -17,7 +18,8 @@ import { addCorrections, addExample, emptyStore, loadStore, saveStore } from './
 import { readClipboardPng, restoreClipboard, snapshotClipboard, writeClipboardText } from './engines/clipboard.mjs';
 import { createKeys } from './engines/keys.mjs';
 import { createLanguageModel } from './engines/llm.mjs';
-import { createRecognizer, readWave, SAMPLE_RATE } from './engines/stt.mjs';
+import { createRecognizer, loadSherpa, readWave, SAMPLE_RATE } from './engines/stt.mjs';
+import { createVoiceBench } from './voice-bench-window.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const UI = join(HERE, 'ui');
@@ -28,6 +30,9 @@ const MIC_SIZE = 64;
 const POLL_MS = 400;
 const ROOT_FOR_TEST = join(HERE, '..');
 const selfTestWave = process.argv.find((argument) => argument.startsWith('--selftest='))?.slice('--selftest='.length);
+// Does the app start? Used to try another version of Electron or of sherpa-onnx beside the running app.
+const smokeTest = process.argv.includes('--smoke-test');
+const SMOKE_TEST_TIMEOUT_MS = 55_000;
 
 const config = loadConfig();
 let translate;
@@ -40,6 +45,7 @@ let review;
 let recognizer;
 let languageModel;
 let keys;
+let voiceBench;
 
 // idle -> recording -> transcribing -> reviewing -> idle
 let phase = 'idle';
@@ -225,6 +231,7 @@ function buildTray() {
   tray.setToolTip(translate('tray.tooltip', { hotkey: hotkeyLabel() }));
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: translate('tray.learning'), click: openLearningFile },
+    { label: translate('tray.voiceBench'), click: () => voiceBench.open() },
     {
       label: translate('tray.language'),
       submenu: LANGUAGES.map((code) => ({
@@ -245,6 +252,7 @@ function setLanguage(code) {
   loadLanguage();
   buildTray();
   for (const window of [pill, review, mic]) window?.webContents.send('texts', uiSettings());
+  voiceBench.send('texts', uiSettings());
 }
 
 function openLearningFile() {
@@ -537,13 +545,53 @@ async function clickTest() {
   log(`click test: done, phase=${phase}`);
 }
 
-// A background tool reports its failures in the log, not in an error window.
-process.on('uncaughtException', (error) => log(`uncaught error: ${error.stack ?? error}`));
-process.on('unhandledRejection', (reason) => log(`unhandled rejection: ${reason?.stack ?? reason}`));
+/**
+ * Starts beside the running app and touches nothing of it (no lock, hotkey, tray, state file or
+ * engine): builds the windows hidden, loads sherpa-onnx, writes "ready" in the log and quits with 0.
+ * DICTEE_NODE_MODULES names another node_modules folder to take sherpa-onnx from.
+ */
+function runSmokeTest() {
+  // A profile of its own, the same at every run: the running app holds the usual one.
+  const profile = join(tmpdir(), 'dictee-smoke-test');
+  app.setPath('userData', profile);
+  const fail = (error) => {
+    log(`smoke test failed: ${error?.stack ?? error}`);
+    console.error(`failed: ${error?.message ?? error}`);
+    app.exit(1);
+  };
+  process.on('uncaughtException', fail);
+  process.on('unhandledRejection', fail);
+  setTimeout(() => fail(new Error('the smoke test took too long')), SMOKE_TEST_TIMEOUT_MS);
+  app.on('window-all-closed', () => {});
+  app.whenReady().then(async () => {
+    loadLanguage();
+    ipcMain.handle('settings', () => uiSettings());
+    loadSherpa(process.env.DICTEE_NODE_MODULES);
+    const windows = [
+      createWindow('pill.html', { width: 380, height: 48, focusable: false }),
+      createWindow('review.html', { width: 860, height: 460 }),
+      createWindow('mic.html', { width: MIC_SIZE, height: MIC_SIZE, focusable: false }),
+      createVoiceBench({ windowOptions: { show: false }, onError: fail }).open(),
+    ];
+    await Promise.all(windows.map((window) => new Promise((resolve, reject) => {
+      window.webContents.once('did-finish-load', resolve);
+      window.webContents.once('did-fail-load', (_event, code, description) => reject(new Error(description)));
+      window.webContents.once('preload-error', (_event, path, error) => reject(error));
+    })));
+    log(`smoke test: ready (Electron ${process.versions.electron})`);
+    console.log('ready');
+    app.exit(0);
+  }).catch(fail);
+}
 
-if (!app.requestSingleInstanceLock()) {
+if (smokeTest) {
+  runSmokeTest();
+} else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // A background tool reports its failures in the log, not in an error window.
+  process.on('uncaughtException', (error) => log(`uncaught error: ${error.stack ?? error}`));
+  process.on('unhandledRejection', (reason) => log(`unhandled rejection: ${reason?.stack ?? reason}`));
   app.whenReady().then(async () => {
     rotateLog();
     log(`started, version ${app.getVersion()}`);
@@ -591,6 +639,7 @@ if (!app.requestSingleInstanceLock()) {
       ipcMain.on('mic:move', (_event, delta) => moveMic(delta));
       ipcMain.on('mic:moved', () => { log('mic dragged'); saveMicOffset(); });
     }
+    voiceBench = createVoiceBench({ onError: (error) => log(`voice bench: ${error.message}`) });
     buildTray();
 
     keys = createKeys();

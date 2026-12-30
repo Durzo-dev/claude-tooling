@@ -40,6 +40,7 @@ export function createLanguageModel({ serverPath, modelPath, port, gpuLayers, co
     child.stdout.on('data', (data) => onLog(String(data)));
     child.stderr.on('data', (data) => onLog(String(data)));
     child.on('exit', () => { ready = null; });
+    child.on('error', (error) => onLog(String(error)));
     ready = waitUntilReady();
     return ready;
   }
@@ -50,18 +51,31 @@ export function createLanguageModel({ serverPath, modelPath, port, gpuLayers, co
     ready = null;
   }
 
-  /** Sends chat messages and returns the answer text. */
-  async function complete(messages, { maxTokens = 2048 } = {}) {
+  async function request(messages, sampling) {
     await start();
     const response = await fetch(`${baseUrl}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages, temperature: 0.2, top_p: 0.9, max_tokens: maxTokens, cache_prompt: true }),
+      body: JSON.stringify({ messages, temperature: 0.2, top_p: 0.9, max_tokens: 2048, cache_prompt: true, ...sampling }),
     });
     if (!response.ok) throw new Error(`Language model error ${response.status}: ${await response.text()}`);
     const body = await response.json();
-    return (body.choices?.[0]?.message?.content ?? '').trim();
+    return { text: (body.choices?.[0]?.message?.content ?? '').trim(), timings: body.timings };
   }
 
-  return { start, stop, complete };
+  /** Sends chat messages and returns the answer text. */
+  async function complete(messages) {
+    return (await request(messages)).text;
+  }
+
+  /**
+   * For the bench: the same answer on every pass (temperature 0, fixed seed, no prompt reused),
+   * with the number of generated tokens and the time they took.
+   */
+  async function measure(messages, seed) {
+    const { text, timings } = await request(messages, { temperature: 0, seed, cache_prompt: false });
+    return { text, tokens: timings.predicted_n, generationMs: timings.predicted_ms };
+  }
+
+  return { start, stop, complete, measure };
 }

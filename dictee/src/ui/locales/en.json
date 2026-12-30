@@ -32,5 +32,22 @@
   "mic.stop": "Finish the dictation",
   "mic.busy": "Dictation in progress",
   "paste.filesFailed": "The attachments could not be pasted.",
-  "paste.failed": "The text could not be pasted; it is in the clipboard."
+  "paste.failed": "The text could not be pasted; it is in the clipboard.",
+  "tray.voiceBench": "Record the voice bench…",
+  "voice.title": "Voice bench",
+  "voice.counter": "{number} / {total}",
+  "voice.instruction": "Read this text aloud, as a dictation:",
+  "voice.record": "Record",
+  "voice.stop": "Stop",
+  "voice.previous": "← Previous",
+  "voice.replay": "Play back",
+  "voice.redo": "Redo",
+  "voice.next": "Next →",
+  "voice.save": "Save",
+  "voice.done": "{done} of {total} recorded",
+  "voice.saved": "Recorded",
+  "voice.hint": "Space records and stops · Enter goes on · Esc closes",
+  "voice.close": "Close",
+  "voice.micError": "Microphone unavailable",
+  "voice.failed": "The voice bench failed: {error}"
 }

@@ -32,5 +32,22 @@
   "mic.stop": "Terminer la dictée",
   "mic.busy": "Dictée en cours",
   "paste.filesFailed": "Les pièces jointes n'ont pas pu être collées.",
-  "paste.failed": "Le texte n'a pas pu être collé ; il est dans le presse-papiers."
+  "paste.failed": "Le texte n'a pas pu être collé ; il est dans le presse-papiers.",
+  "tray.voiceBench": "Enregistrer le banc de voix…",
+  "voice.title": "Banc de voix",
+  "voice.counter": "{number} / {total}",
+  "voice.instruction": "Lis ce texte à voix haute, comme une dictée :",
+  "voice.record": "Enregistrer",
+  "voice.stop": "Arrêter",
+  "voice.previous": "← Précédent",
+  "voice.replay": "Réécouter",
+  "voice.redo": "Refaire",
+  "voice.next": "Suivant →",
+  "voice.save": "Terminer",
+  "voice.done": "{done} sur {total} enregistrés",
+  "voice.saved": "Enregistré",
+  "voice.hint": "Espace enregistre et arrête · Entrée passe au suivant · Échap ferme",
+  "voice.close": "Fermer",
+  "voice.micError": "Micro indisponible",
+  "voice.failed": "Le banc de voix a échoué : {error}"
 }

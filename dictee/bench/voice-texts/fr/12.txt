@@ -1,0 +1,1 @@
+Le bouton de mise à jour ouvre encore l'ancienne page du README, qui n'existe plus. Il devrait mener aux instructions dans mods/update. Pense à la version 1.0.0 déjà installée chez d'autres personnes : on ne peut plus la modifier, donc garde une ancre compatible. Vérifie les liens dans les deux langues, et ajoute un test qui échoue si une cible n'existe pas.

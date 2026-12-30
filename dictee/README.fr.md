@@ -18,9 +18,11 @@ L'outil apprend de vos modifications : un mot corrigé dans la fenêtre de relec
 |---|---|
 | `src/core/` | Logique pure : comparaison de mots, apprentissage, consigne, garde des chiffres et noms de fichiers, découpe audio, suivi de la fenêtre Claude, pièces jointes |
 | `src/engines/` | Reconnaissance vocale (sherpa-onnx, Parakeet), modèle de langage (llama.cpp), collage (PowerShell) |
-| `src/ui/` | Pastille d'état, fenêtre de relecture, jetons de design, textes (`locales/`) |
+| `src/ui/` | Pastille d'état, fenêtre de relecture, fenêtre du banc de voix, capture du micro, jetons de design, textes (`locales/`) |
 | `src/main.mjs` | Déroulé de l'application |
-| `tools/bench.mjs` | Passe des dictées d'exemple dans les moteurs, avec les temps |
+| `src/voice-bench-window.mjs`, `src/voice-bench-files.mjs` | La fenêtre du banc de voix et ses fichiers |
+| `bench/voice-texts/fr/` | Les 20 textes lus pour le banc de voix |
+| `tools/bench.mjs` | Passe des dictées d'exemple dans les moteurs, avec les temps ; le banc des dépendances |
 | `tools/autostart.mjs` | Ajoute ou retire le raccourci de démarrage de Windows |
 | `claude-mod/dictee-button/` | Mod Claude Code : le bouton au-dessus de la zone de saisie |
 | `data/` | Vos réglages, le fichier d'apprentissage et l'historique (non versionnés) |
@@ -34,6 +36,32 @@ Voir le [README racine](../README.fr.md#-installation).
 ## Utilisation
 
 `npm start` lance l'outil dans la zone de notification. `npm test` lance les tests. Les réglages vont dans `data/config.json` (`hotkey`, `autoSend`, `language`, `stt`, `llm`) ; les valeurs par défaut sont dans `src/config.mjs`.
+
+## Banc
+
+`npm run deps-bench`, à la racine du dépôt, mesure une combinaison de dépendances (Electron, sherpa-onnx, modèle de voix, llama.cpp, modèle de langage) et écrit `data/bench/report-<date>.json`, pour comparer la combinaison installée à une candidate. Le rapport contient des transcriptions de votre voix et de vos dictées : il reste dans `data/`, jamais versionné.
+
+### Corpus de voix
+
+« Enregistrer le banc de voix… », dans le menu de l'icône de la Dictée, ouvre une fenêtre qui montre un par un les 20 textes de `bench/voice-texts/fr/`. Lisez chacun à voix haute, une fois : la capture est celle de la dictée. Espace enregistre et arrête, Entrée passe au suivant ; « Suivant » écrit `data/bench/voice/NN.wav` (16 kHz, mono) et `NN.txt`, copie du texte lu, qui sert de référence. La fenêtre reprend au premier texte non enregistré, et un texte enregistré peut être refait. Les enregistrements ne sont jamais versionnés.
+
+### Mesures
+
+| Partie | Mesure |
+|---|---|
+| Voix | Taux d'erreur sur les mots (distance de Levenshtein sur les mots, divisée par le nombre de mots de la référence ; minuscules, sans ponctuation, une seule apostrophe et un seul tiret, chiffres tels quels), global et par texte ; facteur temps réel, médiane de 3 passages. Sans enregistrement, la partie est sautée. |
+| Reformulation | Sur `data/samples/*.txt` et les entrées de l'historique qui ont un texte validé : détails techniques perdus (`src/core/guard.mjs`, 0 attendu), similarité avec le texte validé (1 − distance sur les mots / plus grande longueur), tokens par seconde et durée de l'ensemble (médiane de 3 passages), temps de chargement. Température 0, graine fixe, aucune consigne réutilisée ; l'exemple qui est le texte même en cours de reformulation est écarté. |
+| Electron | Les tests de l'application exécutés par l'Electron mesuré, puis un lancement réel de l'application avec `--smoke-test`. |
+
+Le rapport contient aussi les versions mesurées, les textes produits, la charge du processeur pendant le passage, sa priorité et le nombre d'autres serveurs de modèle de langage en cours. Le code de sortie est 1 quand une partie a échoué.
+
+### Mesurer un candidat
+
+Chaque composant se donne par un argument (`--speech-model`, `--llama-server`, `--language-model`, `--node-modules`, qui contient Electron et sherpa-onnx) ou par un fichier JSON (`--combination fichier.json`, clés `speechModel`, `llamaServer`, `languageModel`, `nodeModules`, chemins relatifs au fichier) ; ce qui n'est pas donné est le composant installé. `--runs` fixe le nombre de passages, `--voice` un autre dossier d'enregistrements. Exemple : `npm run deps-bench -- --combination candidat.json`.
+
+`--smoke-test` lance l'application à côté d'une autre en cours : profil à part, ni verrou, ni raccourci, ni icône, ni fichier d'état, ni moteur. Elle crée les fenêtres cachées, charge sherpa-onnx (depuis `DICTEE_NODE_MODULES` s'il est défini), écrit « ready » dans `data/app.log` et sur la sortie, puis quitte avec le code 0 ; toute erreur, ou plus de 55 s, donne le code 1.
+
+Le banc lance son propre serveur de modèle de langage sur un port libre, un seul modèle à la fois. L'application en cours garde le sien en mémoire vidéo : fermez Claude pour des vitesses mesurées sans autre modèle chargé, et laissez l'ordinateur au repos.
 
 ## Le bouton dans Claude
 

@@ -1,0 +1,72 @@
+main {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+}
+
+header, footer, .group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+header { -webkit-app-region: drag; }
+header button {
+  -webkit-app-region: no-drag;
+  border: none;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+#title { font-weight: 600; }
+
+.note {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.note.warning { color: var(--color-danger); }
+
+#text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-sunken);
+  font-size: var(--font-size-reading);
+}
+
+#meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+#dot {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+main.recording #dot { background: var(--color-recording); }
+
+#time { font-variant-numeric: tabular-nums; }
+
+#levels { color: var(--color-text-secondary); }
+main.recording #levels { color: var(--color-recording); }
+
+[hidden] { display: none; }
+
+/* A button that cannot be pressed does not keep the look of the main one. */
+button.primary:disabled {
+  background: transparent;
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+}

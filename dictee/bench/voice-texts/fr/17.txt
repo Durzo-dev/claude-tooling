@@ -1,0 +1,1 @@
+Electron est figé en 45.5.0 et la 45.8.3 est disponible. Avant de monter de version, teste un démarrage réel avec le drapeau smoke test, puis relance les tests de la Dictée. Regarde aussi les notes de version pour les correctifs de sécurité. Si le presse-papiers ou la capture du micro ont changé, on reporte et tu écris pourquoi. Sinon prépare une branche, sans la pousser.

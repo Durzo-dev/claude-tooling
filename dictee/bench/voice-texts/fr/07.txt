@@ -1,0 +1,1 @@
+Le serveur de reformulation tourne sur le port 8791 et charge le modèle Gemma 4 12B en Q4_0. Je voudrais savoir combien de mémoire vidéo il occupe réellement, au repos puis pendant une génération de 500 tokens. Si on dépasse 8 Go, regarde ce que donne un contexte de 4096 au lieu de 8192. Ne touche pas à la configuration actuelle, fais tes essais dans un dossier temporaire.

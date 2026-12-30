@@ -8,8 +8,13 @@ const require = createRequire(import.meta.url);
 
 export const SAMPLE_RATE = 16000;
 
-export function createRecognizer({ modelDirectory, threads }) {
-  const sherpa = require('sherpa-onnx-node');
+/** sherpa-onnx-node, from this tool's dependencies or from another node_modules folder (the bench). */
+export function loadSherpa(nodeModules) {
+  return nodeModules ? createRequire(join(nodeModules, 'load.js'))('sherpa-onnx-node') : require('sherpa-onnx-node');
+}
+
+export function createRecognizer({ modelDirectory, threads, nodeModules }) {
+  const sherpa = loadSherpa(nodeModules);
   const recognizer = new sherpa.OfflineRecognizer({
     featConfig: { sampleRate: SAMPLE_RATE, featureDim: 80 },
     modelConfig: {
@@ -44,8 +49,8 @@ export function createRecognizer({ modelDirectory, threads }) {
 }
 
 /** Reads a WAV file as mono samples, for the bench and the tests. */
-export function readWave(path) {
-  const sherpa = require('sherpa-onnx-node');
+export function readWave(path, nodeModules) {
+  const sherpa = loadSherpa(nodeModules);
   // Electron forbids external buffers: ask for a copy.
   return sherpa.readWave(path, false);
 }
