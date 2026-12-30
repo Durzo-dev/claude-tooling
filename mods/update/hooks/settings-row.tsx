@@ -12,7 +12,13 @@ import { CELL_PX, textCells } from './shared/text-width'
 export const ACCENT_TEXT = 'suggestion'
 /** The light accent behind a chosen button (desktop only: the terminal's key of this name is another colour). */
 export const ACCENT_GROUND = 'background'
+/** The grey of a button that is not chosen, and of the thin lines between two mods: the track of the bars. */
 export const PLAIN_BORDER = 'promptBorder'
+/**
+ * A button's height, in rows: a box with a border is drawn about two rows high on the desktop, which made the open
+ * row taller than the band above the prompt shows (its last lines were cut). A ground alone, a little over a line.
+ */
+export const CHIP_ROWS = 1.3
 
 /** Room kept beside a text for the column, in cells: bold and a proportional face. */
 const COLUMN_SPARE = 2
@@ -36,7 +42,7 @@ export function drawSettings(
   const nameWidth = Math.ceil(widest(sections.map(section => t(section.name))) + SWITCH_CELLS + 1)
   const labelWidth = widest(sections.flatMap(section => section.lines.map(line => t(line.label))))
 
-  // A button that is a card: the desktop draws the box, its label centred; the terminal draws the text alone.
+  // A button that is a card: the desktop draws the chip, its label centred; the terminal draws the text alone.
   const card = (id: string, label: string, isChosen: boolean, press: () => Promise<void>) => {
     const text = (
       <Text {...(isChosen ? { color: ACCENT_TEXT, bold: true } : { dimColor: true })}>{label}</Text>
@@ -48,9 +54,8 @@ export function drawSettings(
           text
         ) : (
           <Box
-            borderStyle="round"
-            borderColor={isChosen ? ACCENT_TEXT : PLAIN_BORDER}
-            {...(isChosen ? { backgroundColor: ACCENT_GROUND } : {})}
+            backgroundColor={isChosen ? ACCENT_GROUND : PLAIN_BORDER}
+            height={CHIP_ROWS}
             paddingX={1}
             justifyContent="center"
             alignItems="center"
