@@ -85,8 +85,13 @@ export const LINE_RULE_GAP = 0.35
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
 
-/** On hover, the steps done: a thin bar under the end estimate, in the accent colour (the context's is green). */
-export const STEPS_BAR_TOP = 0.88
+/**
+ * On hover, the steps done: a thin bar under the end estimate, in the accent colour (the context's is green). The
+ * estimate, in the smaller size and centred over it, is lifted by ETA_LIFT rows (half of it, being centred), so that
+ * the two stand apart.
+ */
+export const ETA_LIFT = 0.2
+export const STEPS_BAR_TOP = 0.95
 export const STEPS_BAR_ROWS = 0.14
 export const STEPS_COLOR = 'suggestion'
 
@@ -527,8 +532,8 @@ export const register: Register = (on, options) => {
                   </Box>
                   {/* In the line's flow, not floating: a box revealed in place is drawn as part of the row, where a floating
                       one is drawn by the app as a card over the band (seen: a tooltip). */}
-                  <Box width={BAR_CELLS} height={1} position="relative" display="none" hover={{ scope, display: 'flex' }} alignItems="center">
-                    <Text>{eta}</Text>
+                  <Box width={BAR_CELLS} height={1} position="relative" display="none" hover={{ scope, display: 'flex' }} alignItems="center" justifyContent="center" paddingBottom={ETA_LIFT}>
+                    <Text size="caption">{eta}</Text>
                     {steps === null ? null : (
                       <Box position="absolute" top={STEPS_BAR_TOP} left={0} width={BAR_CELLS} height={STEPS_BAR_ROWS} backgroundColor="promptBorder">
                         <Box width={`${steps.percent}%`} height={STEPS_BAR_ROWS} backgroundColor={STEPS_COLOR} />

@@ -215,7 +215,7 @@ function band(t, x, rows, hidden, o = {}) {
     const bar = percent >= 90 ? t.error : percent >= 70 ? t.warn : t.success
     const color = { running: t.claude, done: t.success, failed: t.error, stopped: t.warn }[state]
     return `<span style="color:${color}">${ICONS[state]}</span><span class="task">${esc(description)}</span><span class="dim">${model}</span><span class="dim act">${esc(action)}</span><span></span><span class="dim num">${duration(seconds)}</span>${o.hover?.row === index
-      ? `<span class="eta">${o.hover.text === null ? `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>` : `${esc(o.hover.text)}<span class="steps"><i style="width:${o.hover.steps.percent}%;background:${t.accent}"></i></span>`}${o.hover.cursor ? pointer : ''}</span>`
+      ? `<span class="eta">${o.hover.text === null ? `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>` : `<span class="txt">${esc(o.hover.text)}</span><span class="steps"><i style="width:${o.hover.steps.percent}%;background:${t.accent}"></i></span>`}${o.hover.cursor ? pointer : ''}</span>`
       : `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>`}${o.hover?.row === index && o.hover.text !== null ? `<span class="num">${o.hover.steps.label}</span>` : `<span class="dim num">${Math.round(percent)}%</span>`}<span class="dim num">${tokens(percent * 2000)}</span>`
   }
   const shown = o.unfolded ? [...rows, ...hidden] : rows
@@ -386,7 +386,7 @@ html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/
 .grid .task,.grid .act{overflow:hidden;text-overflow:ellipsis} .num{text-align:right}
 .rule{grid-column:1/-1;height:1px;background:${t.fill}} .more{grid-column:1/-1;text-align:center;position:relative}
 .cursor{position:absolute;margin-left:6px;top:6px}
-.eta{position:relative;display:flex;align-items:center;height:18px} .eta .bar{flex:1} .eta .steps{position:absolute;left:0;right:0;bottom:-3px;height:3px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}
+.eta{position:relative;display:flex;align-items:center;justify-content:center;height:18px} .eta .bar{flex:1} .eta .txt{font-size:11.5px;position:relative;top:-2px} .eta .steps{position:absolute;left:0;right:0;bottom:-4px;height:3px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}
 .bar{height:4px;border-radius:2px;background:${t.track};overflow:hidden} .bar i{display:block;height:100%}
 .update{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;white-space:nowrap}
 .ubtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;height:22px;margin:4px 0;padding:0 9px;border-radius:6px;background:${t.btn};font-size:11.5px} .ubtn i{position:absolute;left:0;top:0;bottom:0;background:${t.text2};opacity:.45} .ubtn span{position:relative}

@@ -30,7 +30,7 @@ par « … » si le système demande moins d'animations), comme les lignes longu
 **La tâche, au survol.** La barre et le pourcentage disent le contexte ; souris sur l'une ou l'autre (un même groupe
 de survol), ils disent la tâche. La barre laisse sa place à la fin estimée, qui vaut pour toute la tâche de l'agent,
 dans la forme la plus longue qui y tient (« fin ≈ 14 h 32 · dans 12 min », sinon le temps restant seul,
-« fin dans 12 min », sinon l'heure seule), au-dessus d'une fine barre bleue des étapes faites ; le pourcentage
+« fin dans 12 min », sinon l'heure seule), en petit (`caption`), centrée et un peu remontée au-dessus d'une fine barre bleue des étapes faites ; le pourcentage
 laisse sa place aux étapes, « 3/7 ». « fin pas encore estimée » avant le premier compte rendu ; « terminé à
 14 h 20 » une fois fini ; sans étapes connues, le pourcentage reste celui du contexte. La durée et les tokens
 restent en place. La barre et le pourcentage sortent du bandeau (qui les coupe) et la tâche entre : rien n'est

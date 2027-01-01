@@ -29,7 +29,7 @@ motion), as the gauges' long lines do.
 **The task, on hover.** The bar and the share tell the context; with the pointer on either (one hover group), they
 tell the task. The bar gives its place to the end estimate, which is for the agent's whole task, in the longest form
 its room holds ("done ≈ 2:32 PM · in 12 min", else the time left alone, "done in 12 min", else the end's time alone),
-over a thin blue bar of the steps done; the share gives its place to the steps, "3/7". "end not estimated yet" before
+in the smaller size (`caption`), centred and lifted a little over a thin blue bar of the steps done; the share gives its place to the steps, "3/7". "end not estimated yet" before
 the first report; "done at 2:20 PM" once it ended; with no steps told, the share stays the context's. The time and
 tokens stay where they are. The bar and the share move out of the band (it clips them) and the task comes in:
 nothing is drawn over anything, and no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in the bar's width: a

@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { STEPS_COLOR, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { ETA_LIFT, STEPS_COLOR, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -286,6 +286,10 @@ test('on hover, once the steps are told, the bar fills to them and the share giv
   const hidden = boxes.filter(box => box.props?.display === 'none')
   expect(hidden).toHaveLength(2)
   expect(hidden[1]!.props?.width).toBeGreaterThanOrEqual(PERCENT_CELLS)
+  // The estimate: centred over the steps bar, lifted, in the smaller size.
+  expect(hidden[0]!.props).toMatchObject({ justifyContent: 'center', paddingBottom: ETA_LIFT })
+  const estimate = ((await ui.findAll({ type: 'Text' } as never)) as { props?: Record<string, unknown>; text?: string }[]).filter(text => text.props?.size === 'caption')
+  expect(estimate).toHaveLength(1)
   const fill = boxes.find(box => box.props?.backgroundColor === STEPS_COLOR)
   expect(fill?.props?.width).toBe('43%')
   // What gives way floats: the context bar and the context share.
