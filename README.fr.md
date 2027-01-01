@@ -109,7 +109,7 @@ Détails : [`regie/`](regie/README.fr.md).
 Tant que la conversation principale travaille sur une demande ou qu'un sous-agent tourne, un bandeau au-dessus
 de la saisie lui donne une ligne, qui disparaît une minute après la fin.
 
-- **Ce qu'il fait** : sa tâche (pour la conversation principale, l'étape en cours de sa liste de tâches), son
+- **Ce qu'il fait** : le nom de sa tâche (l'étape en cours s'affiche au survol), son
   modèle, sa dernière action ; chacune sur une ligne, qui défile quand elle dépasse sa place.
 - **Depuis quand et à quel point il est plein** : sa durée, et le remplissage de son contexte en barre, orange
   à 70 % et rouge à 90 %, avec ses tokens.

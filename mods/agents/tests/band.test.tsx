@@ -420,18 +420,23 @@ test('a request of the main conversation is a line: its step, its steps done, it
 
   let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   let shown = await texts(ui)
-  expect(shown).toContain('Main conversation · Read the code')
+  // Its name alone: the step at hand is revealed on hover only (in the task's place, and in the card).
+  expect(shown).toContain('Main conversation')
+  expect(shown.some(text => text.startsWith('Main conversation ·'))).toBe(false)
+  expect(shown).toContain('Read the code')
   expect(shown).toContain('25%')
   expect(shown.some(text => text.startsWith('done in ') && cellsOf(text) <= BAR_CELLS)).toBe(true)
   await ui.unmount()
 
-  // A step done: the next one is the line's task, and the steps move.
+  // A step done: the next one is the step at hand, and the steps move.
   await clock.advance(4 * 60_000)
   await plan($, { advance: true })
   await clock.advance(READ_EVERY_MS)
   ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   shown = await texts(ui)
-  expect(shown).toContain('Main conversation · Write the fix')
+  expect(shown).toContain('Main conversation')
+  expect(shown).toContain('Write the fix')
+  expect(shown).toContain('1/3')
   expect(shown.some(text => text.startsWith('done in '))).toBe(true)
   await ui.unmount()
 

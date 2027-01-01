@@ -106,7 +106,7 @@ Details: [`regie/`](regie/README.md).
 While the main conversation works on a request or a subagent runs, a band above the prompt gives it a row,
 gone a minute after it ends.
 
-- **What it is doing**: its task (for the main conversation, the step of its task list at hand), its model, its
+- **What it is doing**: the name of its task (the step at hand shows on hover), its model, its
   last action; each on one line, sliding by when longer than its room.
 - **How long and how full**: the time it has run, and its context fill as a bar that turns orange at 70 % and
   red at 90 %, with its tokens.

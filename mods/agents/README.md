@@ -11,8 +11,8 @@ While the main conversation works on a request or a subagent runs, and for a min
 one line each:
 
 - a state icon (running, done, failed, stopped);
-- the task: for a subagent its description, for the main conversation "Main conversation · " and the step of its
-  task list at hand;
+- the task: for a subagent its description, for the main conversation "Main conversation"; the step at hand shows
+  on hover only (see below);
 - the model in short (Sonnet, Haiku, Opus);
 - the last action: the last tool and file called, else the agent's own progress summary when that says something new;
 - the elapsed time, a bar of the context window filled (16 cells, it never shrinks: the room goes to the task's name; sharing the room with the action, the task keeps at least two thirds of it, `TASK_SHARE`), its percentage, the tokens.

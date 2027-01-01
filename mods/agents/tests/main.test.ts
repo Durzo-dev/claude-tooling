@@ -33,7 +33,7 @@ test('a change of the counts is one report; a list with the same counts, or none
 
 test('the main conversation as an agent: its step after its label, running until its turn ends', () => {
   const running = mainAgent({ turnId: 't', startTime: 5, endedAt: null, plan: items(['in_progress']) }, { tokens: 1000, window: 200_000 }, 'Main conversation', 'claude-opus-5-5')
-  expect(running).toMatchObject({ id: MAIN_ID, description: 'Main conversation · step 1', status: 'running', taskStatus: 'running', startTime: 5, tokenCount: 1000, contextWindowSize: 200_000, model: 'claude-opus-5-5' })
+  expect(running).toMatchObject({ id: MAIN_ID, description: 'Main conversation', status: 'running', taskStatus: 'running', startTime: 5, tokenCount: 1000, contextWindowSize: 200_000, model: 'claude-opus-5-5' })
   const ended = mainAgent({ turnId: 't', startTime: 5, endedAt: 9, plan: [] }, { tokens: 0, window: undefined }, 'Main conversation', undefined)
   expect(ended).toMatchObject({ description: 'Main conversation', status: 'completed', lastRequest: { at: 9 } })
 })

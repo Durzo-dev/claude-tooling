@@ -68,7 +68,7 @@ const TEXTS = {
     // state, task, model, last action, seconds run, context fill (%). The running ones in the band's order: the one
     // that will be done soonest first (the mod orders them by their estimated end).
     agents: [
-      ['running', 'Conversation principale · Export', 'Opus', 'Edit src/export.mjs', 372, 34],
+      ['running', 'Conversation principale', 'Opus', 'Edit src/export.mjs', 372, 34],
       ['running', 'Chercher les appels de toPng', 'Haiku', 'Grep toPng', 48, 6],
       ['running', 'T45 · migration du format', 'Sonnet', 'Read src/store.mjs', 843, 76],
       ['running', 'T46 · captures headless', 'Sonnet', 'Bash npm test', 760, 61],
@@ -109,7 +109,7 @@ const TEXTS = {
     etaLeft: (minutes) => `done in ${minutes} min`,
     demoSteps: ['Read the old format', 'Write the migration', 'Convert the test files', 'Check the screenshots', 'Update the docs'],
     agents: [
-      ['running', 'Main conversation · Export', 'Opus', 'Edit src/export.mjs', 372, 34],
+      ['running', 'Main conversation', 'Opus', 'Edit src/export.mjs', 372, 34],
       ['running', 'Find the calls to toPng', 'Haiku', 'Grep toPng', 48, 6],
       ['running', 'T45 · format migration', 'Sonnet', 'Read src/store.mjs', 843, 76],
       ['running', 'T46 · headless captures', 'Sonnet', 'Bash npm test', 760, 61],

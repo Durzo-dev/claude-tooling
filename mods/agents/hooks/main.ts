@@ -85,16 +85,15 @@ export function reportsAfterPlan(reports: readonly Report[], plan: readonly Plan
 }
 
 /**
- * The main conversation as the band's agents are: running while its turn runs, its task the step at hand
- * after `label` ("Conversation"), its context the session's.
+ * The main conversation as the band's agents are: running while its turn runs, its task `label` alone ("Main
+ * conversation": the step at hand shows on hover, from planSteps), its context the session's.
  */
 export function mainAgent(main: MainState, context: { tokens: number; window: number | undefined }, label: string, model: string | undefined): AgentLike {
-  const { step } = planProgress(main.plan)
   const running = main.endedAt === null
 
   return {
     id: MAIN_ID,
-    description: step ? `${label} · ${step}` : label,
+    description: label,
     status: running ? 'running' : 'completed',
     taskStatus: running ? 'running' : 'completed',
     label: '',

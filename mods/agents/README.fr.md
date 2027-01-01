@@ -11,8 +11,8 @@ Tant que la conversation principale travaille sur une demande ou qu'un sous-agen
 fin, le bandeau montre une ligne pour chacun :
 
 - une icône d'état (en cours, fini, échoué, arrêté) ;
-- la tâche : pour un sous-agent sa description, pour la conversation principale « Conversation principale · » et
-  l'étape en cours de sa liste de tâches ;
+- la tâche : pour un sous-agent sa description, pour la conversation principale « Conversation principale » ;
+  l'étape en cours ne s'affiche qu'au survol (plus bas) ;
 - le modèle en court (Sonnet, Haiku, Opus) ;
 - la dernière action : le dernier outil et fichier appelés, sinon le résumé d'avancement de l'agent quand il dit
   quelque chose de neuf ;
