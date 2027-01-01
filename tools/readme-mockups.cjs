@@ -419,7 +419,7 @@ html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/
 .rule{grid-column:1/-1;height:1px;background:${t.fill}} .more{grid-column:1/-1;text-align:center;position:relative}
 .cursor{position:absolute;margin-left:6px;top:6px}
 .tcell{position:relative;overflow:visible} .tcell .cursor{left:70px;top:8px;margin-left:0;z-index:3}
-.scard{position:absolute;left:calc(100% + 12px);top:-8px;z-index:2;background:${t.input};border:1px solid ${t.fill};border-radius:8px;padding:6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12px;line-height:1.7}
+.scard{position:absolute;left:calc(100% + 4px);top:calc(100% + 4px);z-index:2;background:${t.input};border:1px solid ${t.fill};border-radius:8px;padding:6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12px;line-height:1.7}
 .sh{font-weight:600;color:${t.text}} .si{display:flex;gap:7px} .si span{width:10px;text-align:center} .si.done{color:${t.text2}} .si.now{font-weight:600} .si.todo{color:${t.faint}}
 .sbar{display:flex;gap:3px;height:5px} .sbar i{flex:1;border-radius:2px} .sbar i.none{background:transparent;border:1px dashed ${t.track}} .eta .sbar.thin{position:absolute;left:0;right:0;bottom:-2px;height:4px}
 .eta{position:relative;display:flex;align-items:center;justify-content:center;height:18px} .eta .bar{flex:1} .eta .txt{font-size:11.5px;position:relative;top:-5px} .eta .steps{position:absolute;left:0;right:0;bottom:-2px;height:4px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}

@@ -117,8 +117,8 @@ de la saisie lui donne une ligne, qui disparaît une minute après la fin.
   contexte est plein à 70 %, au rouge à 90 %.
 - **Quand il aura fini** : souris sur la barre, le temps restant pour toute la tâche, « fin dans 12 min », en petit
   au-dessus de la barre, dont le bleu s'éclaire ; la part faite de l'étape en cours à la place de celle de la tâche,
-  et l'étape en cours à la place du nom de la tâche, toutes deux en bleu. Souris sur le nom, une carte à sa droite liste
-  toutes ses étapes, celle en cours en bleu. Les agents rendent compte de leurs étapes, et les nomment, par l'outil du mod
+  et l'étape en cours à la place du nom de la tâche, toutes deux en bleu. Souris sur le nom, une carte à droite des noms
+  liste toutes ses étapes, celle en cours en bleu. Les agents rendent compte de leurs étapes, et les nomment, par l'outil du mod
   (celles de la conversation principale viennent de sa liste de tâches), et l'estimation apprend, d'une session à
   l'autre, de combien les estimations des agents se trompaient.
 - **Un tableau dans une bordure** : chaque colonne alignée d'une ligne à l'autre, un trait fin entre deux lignes,

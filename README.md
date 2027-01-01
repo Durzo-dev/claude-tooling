@@ -113,8 +113,8 @@ gone a minute after it ends.
   agent that tells no steps has a dotted bar. Its tokens turn orange when its context is 70 % full, red at 90 %.
 - **When it will be done**: with the pointer on the bar, the time left for the whole task, "done in 12 min", in small
   type over the bar, whose blue lights up; the share of the step at hand in place of the task's, and the step at hand
-  in place of the task's name, both in blue. With the pointer on the name, a card beside it lists all its steps, the
-  one at hand in blue. The agents report their steps and name them through the mod's own tool (the main conversation's come from
+  in place of the task's name, both in blue. With the pointer on the name, a card right of the names lists all its
+  steps, the one at hand in blue. The agents report their steps and name them through the mod's own tool (the main conversation's come from
   its task list), and the estimate learns, session after session, how far off the agents' own estimates were.
 - **A table in a border**: every column lined up from one row to the next, a thin rule between two rows, the
   border from one edge of the panel to the other.

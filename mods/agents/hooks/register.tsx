@@ -104,10 +104,13 @@ export const ETA_LIFT = 0.5
 export const STEPS_BAR_TOP = 0.76
 export const STEPS_BAR_ROWS = 0.2
 /**
- * The card of the steps: beside the task's name, to its right and level with its line, its names cut at MAX_CARD_NAME
- * characters, at most MAX_CARD_CELLS wide and never past the band. Not under the name: there it lay over the names of the
- * lines below, and the pointer going from one name to the next, over it, kept the first card open with the second (seen).
+ * The card of the steps, its names cut at MAX_CARD_NAME characters, at most MAX_CARD_CELLS wide and never past the band.
+ * The app places it itself, at its anchor's left edge, above or under it: the anchor is a sliver (ANCHOR_CELLS) at the
+ * right end of the task's column, so that the card opens right of the names. Over the names, the pointer going from one
+ * name to the next passed over it, and the card, inside its anchor for the app, stayed open in front of the next (seen).
+ * CARD_TOP and CARD_GAP are where it would sit if the app kept the card's own offsets.
  */
+export const ANCHOR_CELLS = 0.1
 export const CARD_TOP = -0.3
 export const CARD_GAP = 1
 export const MIN_CARD_CELLS = 20
@@ -549,7 +552,7 @@ export const register: Register = (on, options) => {
       const width = Math.min(MAX_CARD_CELLS, room, Math.max(...texts.map(cellsOf)) + CARD_MARK_CELLS + 2 * CARD_PADDING + 2 * BORDER_CELLS)
 
       return (
-        <Box position="absolute" top={CARD_TOP} left={fit.task + CARD_GAP} width={width} display="none" hover={{ display: 'flex' }} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX={CARD_PADDING}>
+        <Box position="absolute" top={CARD_TOP} left={CARD_GAP} width={width} display="none" hover={{ display: 'flex' }} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX={CARD_PADDING}>
           <Text bold wrap="truncate-end">
             {title}
           </Text>
@@ -617,20 +620,27 @@ export const register: Register = (on, options) => {
                 oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, line.titles?.description ?? row.description)
               ) : (
                 // With the steps told: the pointer on the bar puts the step at hand in the task's place, in the accent
-                // (the task, floating, moves out); the pointer on the task opens the card of all the steps, beside it,
-                // the task's whole name first. The card replaces the sliding task's tooltip.
-                <Box key={`task-${line.id}`} width={fit.task} height={1} position="relative" flexShrink={0}>
-                  <Box position="absolute" top={0} left={0} width={fit.task} hover={{ scope, left: 1000 }}>
-                    {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, undefined)}
-                  </Box>
-                  {names.current < names.names.length ? (
-                    <Box width={fit.task} height={1} display="none" hover={{ scope, display: 'flex' }} alignItems="center">
-                      <Text color={STEPS_COLOR} wrap="truncate-end">
-                        {names.names[names.current]}
-                      </Text>
+                // (the task, floating, moves out); the pointer on the task opens the card of all the steps, the task's
+                // whole name first. The card replaces the sliding task's tooltip.
+                // The app opens a hover card at the left edge of the keyed Box that holds it, above or under it (seen
+                // in its code), whatever offsets the card asks for. So that Box, the card's anchor, is a sliver at the
+                // right end of the task's column, and the task is drawn inside it, shifted back over the column: the
+                // pointer on the task is on the anchor, and the card opens right of the names, never over another one.
+                <Box width={fit.task} height={1} position="relative" flexShrink={0}>
+                  <Box key={`task-${line.id}`} position="absolute" top={0} left={fit.task} width={ANCHOR_CELLS} height={1}>
+                    <Box position="absolute" top={0} left={-fit.task} width={fit.task} hover={{ scope, left: 1000 }}>
+                      {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, undefined)}
                     </Box>
-                  ) : null}
-                  {stepsCard(line.titles?.description ?? row.description, names)}
+                    {names.current < names.names.length ? (
+                      // In the flow, not floating: a floating Box revealed on hover would be drawn as a card.
+                      <Box width={fit.task} marginLeft={-fit.task} height={1} flexShrink={0} display="none" hover={{ scope, display: 'flex' }} alignItems="center">
+                        <Text color={STEPS_COLOR} wrap="truncate-end">
+                          {names.names[names.current]}
+                        </Text>
+                      </Box>
+                    ) : null}
+                    {stepsCard(line.titles?.description ?? row.description, names)}
+                  </Box>
                 </Box>
               )}
               {fit.model > 0 ? (
