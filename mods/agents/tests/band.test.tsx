@@ -1,11 +1,11 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { STEPS_COLOR, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
-import { BAR_CELLS, cellsOf, GAP_CELLS } from '../hooks/fit'
+import { BAR_CELLS, cellsOf, GAP_CELLS, PERCENT_CELLS } from '../hooks/fit'
 import { createTranslator } from '../hooks/i18n'
 import { firstOf, hiddenLines } from '../hooks/rows'
 import type { AgentLike } from '../hooks/rows'
@@ -270,6 +270,48 @@ test('a report gives the end estimate shown over the bar; a bad one is refused w
   await ui.unmount()
 })
 
+test('on hover, once the steps are told, the bar fills to them and the share gives way to 3/7; both light together', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a')]
+  await spawn($)
+  await report($, { done: 0, total: 7, estimate_minutes: 30 })
+  await clock.advance(60_000)
+  await report($, { done: 3, total: 7 })
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  // Revealed on hover: the end estimate with its steps bar, and the steps in the share's column.
+  const hidden = boxes.filter(box => box.props?.display === 'none')
+  expect(hidden).toHaveLength(2)
+  expect(hidden[1]!.props?.width).toBeGreaterThanOrEqual(PERCENT_CELLS)
+  const fill = boxes.find(box => box.props?.backgroundColor === STEPS_COLOR)
+  expect(fill?.props?.width).toBe('43%')
+  // What gives way floats: the context bar and the context share.
+  const placed = boxes.filter(box => box.props?.position === 'absolute' && box.props?.key !== 'floating' && box.props?.backgroundColor !== 'promptBorder')
+  expect(placed.some(box => box.props?.justifyContent === 'flex-end')).toBe(true)
+  const shown = await texts(ui)
+  expect(shown).toContain('3/7')
+  expect(shown).toContain('10%')
+  expect(shown.some(text => text.includes('step 3/7'))).toBe(false)
+  await ui.unmount()
+})
+
+test('without steps told, the share stays the context\'s: nothing in its place, no steps bar', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a')]
+  await spawn($)
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  expect(boxes.filter(box => box.props?.display === 'none')).toHaveLength(1)
+  expect(boxes.some(box => box.props?.backgroundColor === STEPS_COLOR)).toBe(false)
+  await ui.unmount()
+})
+
 test('before any request has started, the main conversation has nothing to report', async ($, on) => {
   world(on)
 
@@ -375,7 +417,7 @@ test('on hover only the bar gives way: the estimate takes its room, the time, sh
   expect(placed[0]!.props).toMatchObject({ width: BAR_CELLS, left: 0, backgroundColor: 'promptBorder' })
   const hidden = boxes.filter(box => box.props?.display === 'none')
   expect(hidden).toHaveLength(1)
-  expect(hidden[0]!.props?.position).toBeUndefined()
+  expect(hidden[0]!.props?.position).not.toBe('absolute')
   expect(hidden[0]!.props?.width).toBe(BAR_CELLS)
   // The figures are plain texts of the line, outside both.
   const shown = await texts(ui)

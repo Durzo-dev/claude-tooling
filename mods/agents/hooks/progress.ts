@@ -194,9 +194,10 @@ export function leftText(ms: number, t: Translate): string {
 }
 
 /**
- * What the band shows in an agent's bar's place while the pointer is on it, longest form first: with the steps,
- * without them, the time left alone, the end's time alone. The drawing takes the first one the bar's room holds:
- * the time left comes before the end's time, being what one looks for.
+ * What the band shows in an agent's bar's place while the pointer is on it, longest form first: the end's time and
+ * the time left, the time left alone, the end's time alone. The drawing takes the first one the bar's room holds:
+ * the time left comes before the end's time, being what one looks for. The steps are not in it: they take the
+ * share's place (etaSteps).
  */
 export function etaChoices(eta: Eta, t: Translate): string[] {
   if (eta.kind !== 'running') {
@@ -207,7 +208,19 @@ export function etaChoices(eta: Eta, t: Translate): string[] {
   const left = leftText(eta.remainingMs, t)
   const plain = t('eta.running', { time, left })
 
-  return [...new Set([etaText(eta, t), plain, t('eta.left', { left }), t('eta.time', { time })])]
+  return [...new Set([plain, t('eta.left', { left }), t('eta.time', { time })])]
+}
+
+/**
+ * The task's steps, shown on hover: the bar then fills to the steps done and the share's column says `3/7`. Null
+ * while the agent has said none (or has ended): the bar and the share stay those of its context.
+ */
+export function etaSteps(eta: Eta): { label: string; percent: number } | null {
+  if (eta.kind !== 'running' || eta.done === null || eta.total === null || eta.total <= 0) {
+    return null
+  }
+
+  return { label: `${eta.done}/${eta.total}`, percent: Math.round((eta.done / eta.total) * 100) }
 }
 
 /** The end estimate in full: when, how long from now, and the steps when known. */

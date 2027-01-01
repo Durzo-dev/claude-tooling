@@ -7,7 +7,7 @@ import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shar
 import type { Language, Translate } from './i18n'
 import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, MAX_LINES, trackEnds } from './rows'
 import type { AgentLike } from './rows'
-import { estimateEnd, etaChoices, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
+import { estimateEnd, etaChoices, etaSteps, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS, reportNoted } from './model-texts'
 import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, reportsAfterPlan, withEstimateSection } from './main'
 import { BAR_CELLS, cellsOf, fitBand, GAP_CELLS } from './fit'
@@ -84,6 +84,11 @@ export const LINE_RULE_GAP = 0.35
 // From this share the bar turns to warning, then to error.
 const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
+
+/** On hover, the steps done: a thin bar under the end estimate, in the accent colour (the context's is green). */
+export const STEPS_BAR_TOP = 0.88
+export const STEPS_BAR_ROWS = 0.14
+export const STEPS_COLOR = 'suggestion'
 
 const barColor = (percent: number) => (percent >= ALERT_PERCENT ? 'error' : percent >= WARN_PERCENT ? 'warning' : 'success')
 
@@ -465,12 +470,14 @@ export const register: Register = (on, options) => {
         action: line.action ?? (line.state === 'running' ? run.t('action.starting') : null),
         duration: formatDuration(line.seconds),
         percent: line.percent === null ? null : `${line.percent}%`,
+        steps: etaSteps(line.eta)?.label ?? null,
         tokens: line.tokens > 0 ? formatTokens(line.tokens) : null,
       }
-      // On hover, the end estimate takes the bar's place: its longest form that the bar's room holds.
+      // On hover, the end estimate takes the bar's place: its longest form that the bar's room holds; the steps, when
+      // told, fill a bar under it and take the share's place.
       const choices = etaChoices(line.eta, run.t)
 
-      return { line, row, eta: choices.find(text => cellsOf(text) <= BAR_CELLS) ?? choices.at(-1)! }
+      return { line, row, eta: choices.find(text => cellsOf(text) <= BAR_CELLS) ?? choices.at(-1)!, steps: etaSteps(line.eta) }
     })
     const fit = fitBand(e.props.bodyColumns, rows.map(({ row }) => row))
 
@@ -484,7 +491,9 @@ export const register: Register = (on, options) => {
     const lineCount = shown.lines.length + (isUnfolded ? hidden.length : 0) + (shown.more > 0 ? 1 : 0)
 
     // One line, after a rule when it is not the first: the shown lines and the hidden ones alike.
-    const lineBoxes = ({ line, row, eta }: (typeof rows)[number], index: number) => {
+    const lineBoxes = ({ line, row, eta, steps }: (typeof rows)[number], index: number) => {
+          // The bar and the share light together: the pointer on either shows the task's end and steps in both.
+          const scope = `eta-${line.id}`.slice(0, 64)
           const slides = fit.slides[index]!
           const between = index === 0 ? [] : [<Box key={`rule-${line.id}`} height={LINE_RULE_ROWS} backgroundColor="promptBorder" flexShrink={0} />]
 
@@ -505,25 +514,41 @@ export const register: Register = (on, options) => {
               <Box width={fit.duration} flexShrink={0} justifyContent="flex-end">
                 <Text dimColor>{row.duration}</Text>
               </Box>
-              {/* The pointer on the bar puts the end estimate in its place: the bar, floating, moves out of the band
-                  (it clips it) and the text, in the flow, shows in the bar's own room; the time, share and tokens stay. */}
+              {/* The pointer on the bar or the share puts the task in their place: the bar, floating, moves out of the band
+                  (it clips it) and the end estimate, in the flow, shows in the bar's own room, over a thin bar of the
+                  steps done; the share gives way to the steps (3/7). The time and tokens stay. Without steps told, the
+                  share stays the context's. */}
               {fit.percent === null ? null : line.percent === null ? (
                 <Box width={BAR_CELLS} flexShrink={0} />
               ) : (
                 <Box key={`bar-${line.id}`} width={BAR_CELLS} height={1} position="relative" flexShrink={0}>
-                  <Box position="absolute" top={0.35} left={0} width={BAR_CELLS} height={0.3} backgroundColor="promptBorder" hover={{ left: 1000 }}>
+                  <Box position="absolute" top={0.35} left={0} width={BAR_CELLS} height={0.3} backgroundColor="promptBorder" hover={{ scope, left: 1000 }}>
                     <Box width={`${line.percent}%`} height={0.3} backgroundColor={barColor(line.percent)} />
                   </Box>
                   {/* In the line's flow, not floating: a box revealed in place is drawn as part of the row, where a floating
                       one is drawn by the app as a card over the band (seen: a tooltip). */}
-                  <Box width={BAR_CELLS} height={1} display="none" hover={{ display: 'flex' }} alignItems="center">
+                  <Box width={BAR_CELLS} height={1} position="relative" display="none" hover={{ scope, display: 'flex' }} alignItems="center">
                     <Text>{eta}</Text>
+                    {steps === null ? null : (
+                      <Box position="absolute" top={STEPS_BAR_TOP} left={0} width={BAR_CELLS} height={STEPS_BAR_ROWS} backgroundColor="promptBorder">
+                        <Box width={`${steps.percent}%`} height={STEPS_BAR_ROWS} backgroundColor={STEPS_COLOR} />
+                      </Box>
+                    )}
                   </Box>
                 </Box>
               )}
-              {fit.percent === null ? null : (
+              {fit.percent === null ? null : steps === null || line.percent === null ? (
                 <Box width={fit.percent} flexShrink={0} justifyContent="flex-end">
                   <Text dimColor>{row.percent ?? ''}</Text>
+                </Box>
+              ) : (
+                <Box key={`share-${line.id}`} width={fit.percent} height={1} position="relative" flexShrink={0}>
+                  <Box position="absolute" top={0} left={0} width={fit.percent} justifyContent="flex-end" hover={{ scope, left: 1000 }}>
+                    <Text dimColor>{row.percent}</Text>
+                  </Box>
+                  <Box width={fit.percent} display="none" hover={{ scope, display: 'flex' }} justifyContent="flex-end">
+                    <Text>{steps.label}</Text>
+                  </Box>
                 </Box>
               )}
               {fit.tokens === null ? null : (

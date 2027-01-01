@@ -207,16 +207,16 @@ function gaugeRow(t, x, o) {
 // The agents band (agents/hooks/register.tsx): a rounded border from one edge of the panel to the other, the lines
 // as a table (every column lined up), a thin rule between two lines, and the agents left out counted on a line of
 // their own, centred; pressed, it unfolds them and becomes « Fold ». `o.unfolded`: the hidden lines shown;
-// `o.cursor`: the pointer drawn on the count's line; `o.hover`: { row, text, cursor }, the pointer on a line's bar,
-// which gives its place to the time left.
+// `o.cursor`: the pointer drawn on the count's line; `o.hover`: { row, text, steps, cursor }, the pointer on a line's
+// bar, which gives its place to the time left over a thin bar of the steps done, the share giving way to the steps.
 function band(t, x, rows, hidden, o = {}) {
   const pointer = `<svg class="cursor" width="14" height="18" viewBox="0 0 14 18"><path d="M1 1v14l3.6-3.4 2.4 5.4 2.4-1-2.4-5.3H12z" fill="#fff" stroke="#000" stroke-width="1"/></svg>`
   const line = ([state, description, model, action, seconds, percent], index) => {
     const bar = percent >= 90 ? t.error : percent >= 70 ? t.warn : t.success
     const color = { running: t.claude, done: t.success, failed: t.error, stopped: t.warn }[state]
     return `<span style="color:${color}">${ICONS[state]}</span><span class="task">${esc(description)}</span><span class="dim">${model}</span><span class="dim act">${esc(action)}</span><span></span><span class="dim num">${duration(seconds)}</span>${o.hover?.row === index
-      ? `<span class="eta">${o.hover.text === null ? `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>` : esc(o.hover.text)}${o.hover.cursor ? pointer : ''}</span>`
-      : `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>`}<span class="dim num">${Math.round(percent)}%</span><span class="dim num">${tokens(percent * 2000)}</span>`
+      ? `<span class="eta">${o.hover.text === null ? `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>` : `${esc(o.hover.text)}<span class="steps"><i style="width:${o.hover.steps.percent}%;background:${t.accent}"></i></span>`}${o.hover.cursor ? pointer : ''}</span>`
+      : `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>`}${o.hover?.row === index && o.hover.text !== null ? `<span class="num">${o.hover.steps.label}</span>` : `<span class="dim num">${Math.round(percent)}%</span>`}<span class="dim num">${tokens(percent * 2000)}</span>`
   }
   const shown = o.unfolded ? [...rows, ...hidden] : rows
   const lines = shown.map((row, index) => `${index > 0 ? '<i class="rule"></i>' : ''}${line(row, index)}`).join('')
@@ -336,7 +336,8 @@ const SCENES = {
       const isMoving = slide !== null
       const onBar = isMoving && s >= 0.8 && s < 3.8
       // The main conversation's line, first all along: the time left counts down with the clock (6 min at the start).
-      const hover = onBar ? { row: 0, text: s >= 1.2 ? x.etaLeft(6) : null, cursor: true } : undefined
+      // The main conversation is at its third step of five (agents/hooks/progress.ts etaSteps).
+      const hover = onBar ? { row: 0, text: s >= 1.2 ? x.etaLeft(6) : null, steps: { label: '2/5', percent: 40 }, cursor: true } : undefined
       const unfolded = isMoving && s >= 5.5 && s < 10
       const cursor = isMoving && ((s >= 4.5 && s < 5.9) || (s >= 9 && s < 10.4))
       return `${panel(band(t, x, rows, hidden, { unfolded, cursor, hover }), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
@@ -385,7 +386,7 @@ html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/
 .grid .task,.grid .act{overflow:hidden;text-overflow:ellipsis} .num{text-align:right}
 .rule{grid-column:1/-1;height:1px;background:${t.fill}} .more{grid-column:1/-1;text-align:center;position:relative}
 .cursor{position:absolute;margin-left:6px;top:6px}
-.eta{position:relative;display:flex;align-items:center;height:18px} .eta .bar{flex:1} .eta .cursor{left:58px;top:13px;margin-left:0}
+.eta{position:relative;display:flex;align-items:center;height:18px} .eta .bar{flex:1} .eta .steps{position:absolute;left:0;right:0;bottom:-3px;height:3px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}
 .bar{height:4px;border-radius:2px;background:${t.track};overflow:hidden} .bar i{display:block;height:100%}
 .update{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;white-space:nowrap}
 .ubtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;height:22px;margin:4px 0;padding:0 9px;border-radius:6px;background:${t.btn};font-size:11.5px} .ubtn i{position:absolute;left:0;top:0;bottom:0;background:${t.text2};opacity:.45} .ubtn span{position:relative}

@@ -93,7 +93,8 @@ export function fitLine(columns: number, line: { icon: string; description: stri
 }
 
 /** One line as the band's columns measure it. */
-export type BandRow = { icon: string; description: string; model: string; action: string | null; duration: string; percent: string | null; tokens: string | null }
+/** `steps` is what the share's column says on hover (`3/7`), when the agent has told its steps. */
+export type BandRow = { icon: string; description: string; model: string; action: string | null; duration: string; percent: string | null; steps?: string | null; tokens: string | null }
 
 /** The band's columns, in cells, the same for every line; the action column is null when no line shows one. */
 export type BandFit = {
@@ -136,7 +137,8 @@ export function fitBand(columns: number, rows: readonly BandRow[]): BandFit {
   // The figures change every reading: their columns keep a stable room (stableCells), not the text's own width.
   const stable = (texts: readonly (string | null)[]) => Math.max(0, ...texts.map(text => (text === null ? 0 : stableCells(text))))
   const duration = stable(rows.map(row => row.duration))
-  const percent = rows.some(row => row.percent !== null) ? PERCENT_CELLS : null
+  // The share's column also holds the steps shown on hover, which may be wider than "100%" ("12/15").
+  const percent = rows.some(row => row.percent !== null) ? Math.max(PERCENT_CELLS, stable(rows.map(row => (row.percent === null ? null : row.steps ?? null)))) : null
   const tokens = rows.some(row => row.tokens !== null) ? stable(rows.map(row => row.tokens)) : null
   const parts = [duration, ...(percent === null ? [] : [BAR_CELLS, percent]), ...(tokens === null ? [] : [tokens])]
   const figures = parts.reduce((sum, part) => sum + part, 0) + GAP_CELLS * Math.max(0, parts.length - 1)

@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { createTranslator } from '../hooks/i18n'
-import { clockText, estimateEnd, etaChoices, etaText, FLOOR_MS, KEPT_RATIOS, learnRatio, leftText, MAX_RATIO, MIN_RATIO, ownEstimateMs, paceMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from '../hooks/progress'
+import { clockText, estimateEnd, etaChoices, etaSteps, etaText, FLOOR_MS, KEPT_RATIOS, learnRatio, leftText, MAX_RATIO, MIN_RATIO, ownEstimateMs, paceMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from '../hooks/progress'
 import type { Report } from '../hooks/progress'
 
 const MIN = 60_000
@@ -128,10 +128,20 @@ test('the instruction and the tool name the same tool, and the tool asks for the
   expect([...REPORT_TOOL.inputSchema.required]).toEqual(['done', 'total'])
 })
 
-test('the forms of the estimate, longest first: with the steps, without, the time alone; one form before or after', () => {
+test('the forms of the estimate, longest first: the end and the time left, the time left, the end; never the steps', () => {
   const local = new Date(2026, 11, 29, 14, 5).getTime()
-  expect(etaChoices({ kind: 'running', endAt: local, remainingMs: 12 * MIN, done: 3, total: 7 }, fr)).toEqual(['fin ≈ 14\u00a0h\u00a005 · dans 12\u00a0min · étape 3/7', 'fin ≈ 14\u00a0h\u00a005 · dans 12\u00a0min', 'fin dans 12\u00a0min', 'fin ≈ 14\u00a0h\u00a005'])
+  expect(etaChoices({ kind: 'running', endAt: local, remainingMs: 12 * MIN, done: 3, total: 7 }, fr)).toEqual(['fin ≈ 14\u00a0h\u00a005 · dans 12\u00a0min', 'fin dans 12\u00a0min', 'fin ≈ 14\u00a0h\u00a005'])
   expect(etaChoices({ kind: 'running', endAt: local, remainingMs: 12 * MIN, done: null, total: null }, en)).toEqual(['done ≈ 2:05 PM · in 12 min', 'done in 12 min', 'done ≈ 2:05 PM'])
   expect(etaChoices({ kind: 'none' }, fr)).toEqual(['fin pas encore estimée'])
   expect(etaChoices({ kind: 'ended', endAt: local }, en)).toEqual(['done at 2:05 PM'])
+})
+
+test('the steps shown on hover: the label and the bar\'s fill, only while an agent that told them runs', () => {
+  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 3, total: 7 })).toEqual({ label: '3/7', percent: 43 })
+  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 0, total: 4 })).toEqual({ label: '0/4', percent: 0 })
+  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 5, total: 5 })).toEqual({ label: '5/5', percent: 100 })
+  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: null, total: null })).toBeNull()
+  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 0, total: 0 })).toBeNull()
+  expect(etaSteps({ kind: 'ended', endAt: 0 })).toBeNull()
+  expect(etaSteps({ kind: 'none' })).toBeNull()
 })

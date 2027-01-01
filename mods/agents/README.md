@@ -26,11 +26,13 @@ line: when their columns cannot both hold their widest text, they share the room
 line longer than its column slides by, one way, round and round (cut by "…" when the system asks for less
 motion), as the gauges' long lines do.
 
-**The end, on hover.** With the pointer on the bar, the bar gives its place to the end estimate, in the longest
-form its room holds ("done ≈ 2:32 PM · in 12 min · step 3/7", else without the steps, else the time left alone, "done in
-12 min", else the end's time alone); "end not estimated yet" before the first report; "done at 2:20 PM" once it ended. The time, share and tokens stay where
-they are. The bar moves out of the band (it clips it) and the text comes in: nothing is drawn over anything, and
-no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in the bar's width: a
+**The task, on hover.** The bar and the share tell the context; with the pointer on either (one hover group), they
+tell the task. The bar gives its place to the end estimate, which is for the agent's whole task, in the longest form
+its room holds ("done ≈ 2:32 PM · in 12 min", else the time left alone, "done in 12 min", else the end's time alone),
+over a thin blue bar of the steps done; the share gives its place to the steps, "3/7". "end not estimated yet" before
+the first report; "done at 2:20 PM" once it ended; with no steps told, the share stays the context's. The time and
+tokens stay where they are. The bar and the share move out of the band (it clips them) and the task comes in:
+nothing is drawn over anything, and no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in the bar's width: a
 floating box revealed on hover is drawn by the app as a card over the band, not in the row.
 
 There is no cost (the plan is a subscription). Agents that another agent started are marked `↳`; background agents

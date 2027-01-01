@@ -99,7 +99,7 @@ Details: [`regie/`](regie/README.md).
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/agents.en.light.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.anim.png">
-    <img src="docs/readme/agents.en.light.anim.png" alt="The agents band in a rounded border: the main conversation and the subagents, one row each with its state, task, model, last action, time, context bar and tokens, lined up as a table; the pointer on a bar shows the time left, “done in 6 min”, then a click on « + 2 other agents » unfolds them" width="100%">
+    <img src="docs/readme/agents.en.light.anim.png" alt="The agents band in a rounded border: the main conversation and the subagents, one row each with its state, task, model, last action, time, context bar and tokens, lined up as a table; the pointer on a bar shows the task, “done in 6 min” over its steps and “2/5”, then a click on « + 2 other agents » unfolds them" width="100%">
   </picture>
 </p>
 
@@ -110,7 +110,8 @@ gone a minute after it ends.
   last action; each on one line, sliding by when longer than its room.
 - **How long and how full**: the time it has run, and its context fill as a bar that turns orange at 70 % and
   red at 90 %, with its tokens.
-- **When it will be done**: with the pointer on the bar, it gives way to the time left, "done in 12 min". The agents
+- **When it will be done**: with the pointer on the bar, it tells the task instead of the context: the time left, "done
+  in 12 min", over a bar of the steps done, and "3/7" in place of the share. The agents
   report their steps through the mod's own tool (the main conversation's come from its task list), and the
   estimate learns, session after session, how far off the agents' own estimates were.
 - **A table in a border**: every column lined up from one row to the next, a thin rule between two rows, the
