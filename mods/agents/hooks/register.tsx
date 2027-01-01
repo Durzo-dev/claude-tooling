@@ -113,6 +113,12 @@ export const STEPS_BAR_ROWS = 0.2
  */
 export const ANCHOR_CELLS = 0.1
 export const ANCHOR_ROWS = 0.01
+/**
+ * The anchor's top, in rows from the line's: the line's foot is the rule under it (LINE_RULE_GAP below the name's box),
+ * and the app leaves the card's margin (--cds-gap-xs, about CARD_MARGIN_ROWS) between the card and its anchor.
+ */
+export const CARD_MARGIN_ROWS = 0.2
+export const ANCHOR_TOP = 1 + LINE_RULE_GAP + CARD_MARGIN_ROWS
 export const CARD_TOP = -0.3
 export const CARD_GAP = 1
 export const MIN_CARD_CELLS = 20
@@ -630,13 +636,14 @@ export const register: Register = (on, options) => {
                 // the pointer on the task is on the anchor, and the card opens right of the names, its foot level with the
                 // line's, never over another name.
                 <Box width={fit.task} height={1} position="relative" flexShrink={0}>
-                  <Box key={`task-${line.id}`} position="absolute" top={1} left={fit.task} width={ANCHOR_CELLS} height={ANCHOR_ROWS}>
-                    <Box position="absolute" top={-1} left={-fit.task} width={fit.task} hover={{ scope, left: 1000 }}>
+                  <Box key={`task-${line.id}`} position="absolute" top={ANCHOR_TOP} left={fit.task} width={ANCHOR_CELLS} height={ANCHOR_ROWS}>
+                    <Box position="absolute" top={-ANCHOR_TOP} left={-fit.task} width={fit.task} hover={{ scope, left: 1000 }}>
                       {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, undefined)}
                     </Box>
                     {names.current < names.names.length ? (
-                      // In the flow, not floating: a floating Box revealed on hover would be drawn as a card.
-                      <Box width={fit.task} marginLeft={-fit.task} marginTop={-1} height={1} flexShrink={0} display="none" hover={{ scope, display: 'flex' }} alignItems="center">
+                      // Moved in on hover, not revealed: a floating Box revealed on hover is drawn as a card, and one in the
+                      // flow here would need a vertical margin, which the app does not count in rows (it fell half a line low).
+                      <Box position="absolute" top={-ANCHOR_TOP} left={1000} width={fit.task} height={1} hover={{ scope, left: -fit.task }} alignItems="center">
                         <Text color={STEPS_COLOR} wrap="truncate-end">
                           {names.names[names.current]}
                         </Text>

@@ -159,8 +159,8 @@ claude plugin test mods/agents
   as the pointer enters the keyed Box that holds it and closes 150 ms after it leaves, the last opened in front. It
   sits in that Box: the pointer on the card counts as on its anchor. The app places it itself, at the anchor's left
   edge, under it when there is room, else above, whatever offsets the card asks for. So the steps card's anchor is a
-  sliver (`ANCHOR_CELLS` by `ANCHOR_ROWS`) at the bottom right corner of the names' column, with the task drawn inside
-  it, shifted back: the card opens right of the names, edge to edge with the line's foot, never over another line's name (over them, going from one name to the next kept two cards
+  sliver (`ANCHOR_CELLS` by `ANCHOR_ROWS`) right of the names' column, at the line's foot (`ANCHOR_TOP`: the rule under
+  the line, plus the card's margin, `--cds-gap-xs`), with the task drawn inside it, shifted back: the card opens right of the names, edge to edge with the line's foot, never over another line's name (over them, going from one name to the next kept two cards
   open, seen). A floating Box revealed on hover is always such a card: an in-place reveal stays in the flow.
 - Colours are theme keys the app maps to its own: `suggestion`, `permission`, `remember`, `ide` are all the accent's
   text colour; `permissionShimmer` is its hover fill (`STEPS_LIT`). A key it does not know is drawn in the text's colour.
@@ -181,6 +181,9 @@ claude plugin test mods/agents
   resting pointer. The row grows with them, and the rows under it move down. The
   border's corners are the app's own and all rounded (no radius can be given, nor a corner left square: a Box
   cutting the border's foot cut nothing, seen).
+- In a floating Box, an in-place reveal (`display: "none"` then `"flex"`) needs a vertical margin to sit level, and the
+  app does not count vertical margins in rows: the step at hand fell half a line low and pushed the line. What must
+  come in on hover inside a floating Box is moved in (`left: 1000`, then its place), as the bar is moved out.
 - An agent's `label` is a model's text: any length, line breaks. It is flattened and bounded (`MAX_TEXT`).
 - The engine gives no end time: the minute counts from the first reading that sees the agent finished, up to 2 s late.
 - A reload of the mod erases the module's variables: what must last is in `$.state` or `$.store`.

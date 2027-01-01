@@ -173,8 +173,8 @@ claude plugin test mods/agents
   il s'ouvre quand le pointeur entre dans la Box clé qui le porte et se ferme 150 ms après sa sortie, le dernier ouvert
   devant. Il est dans cette Box : le pointeur sur la carte compte comme sur son ancre. L'application le place elle-même,
   au bord gauche de l'ancre, en dessous s'il y a la place, sinon au-dessus, quels que soient les décalages demandés.
-  L'ancre de la carte des étapes est donc une mince Box (`ANCHOR_CELLS` sur `ANCHOR_ROWS`) au coin bas droit de la
-  colonne des noms, la tâche dessinée dedans, décalée : la carte s'ouvre à droite des noms, bord à bord avec le bas de
+  L'ancre de la carte des étapes est donc une mince Box (`ANCHOR_CELLS` sur `ANCHOR_ROWS`) à droite de la colonne des
+  noms, au pied de la ligne (`ANCHOR_TOP` : le trait sous la ligne, plus la marge de la carte, `--cds-gap-xs`), la tâche dessinée dedans, décalée : la carte s'ouvre à droite des noms, bord à bord avec le bas de
   la ligne, jamais sur le nom d'une autre ligne (sur
   eux, passer d'un nom à l'autre laissait deux cartes ouvertes, vu). Une Box flottante révélée au survol est toujours
   une telle carte : une révélation sur place reste dans le flux.
@@ -202,6 +202,10 @@ claude plugin test mods/agents
   les rangées du dessous descendent. Les
   coins de la bordure sont ceux de l'application, tous arrondis (aucun rayon ne se donne, ni un
   coin laissé carré : une boîte qui coupait le pied de la bordure n'a rien coupé, vu).
+- Dans une Box flottante, une révélation sur place (`display: "none"` puis `"flex"`) demande une marge verticale pour
+  tomber au niveau, et l'application ne compte pas les marges verticales en lignes : l'étape en cours tombait d'une
+  demi-ligne et poussait la ligne. Ce qui doit entrer au survol dans une Box flottante y est déplacé (`left: 1000`, puis
+  sa place), comme la barre en est sortie.
 - Le `label` d'un agent est un texte de modèle : longueur quelconque, retours à la ligne. Il est aplati et borné (`MAX_TEXT`).
 - L'engine ne donne pas d'heure de fin : la minute compte depuis la première lecture qui voit l'agent fini, 2 s de
   retard au plus.

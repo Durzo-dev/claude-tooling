@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { ANCHOR_CELLS, ANCHOR_ROWS, BAR_TOP, CARD_TOP, DOT_ROWS, DOTS, ETA_LIFT, NO_SHARE, STEPS_BAR_TOP, STEPS_COLOR, STEPS_LIT, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { ANCHOR_CELLS, ANCHOR_ROWS, ANCHOR_TOP, BAR_TOP, CARD_TOP, DOT_ROWS, DOTS, ETA_LIFT, NO_SHARE, STEPS_BAR_TOP, STEPS_COLOR, STEPS_LIT, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -357,15 +357,18 @@ test('with the steps named: on hover of the bar the step at hand takes the task\
   const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
   const textNodes = (await ui.findAll({ type: 'Text' } as never)) as { props?: Record<string, unknown> }[]
   const shown = await texts(ui)
-  // Revealed: the step at hand (in the task's place), the end, the steps in the share's place; the card, floating.
-  expect(boxes.filter(box => box.props?.display === 'none')).toHaveLength(4)
+  // Revealed: the end, the step's share in the share's place; the card, floating.
+  expect(boxes.filter(box => box.props?.display === 'none')).toHaveLength(3)
   const card = boxes.find(box => box.props?.top === CARD_TOP)!
   expect(card.props).toMatchObject({ position: 'absolute', display: 'none', borderStyle: 'round' })
   // The app opens a card at its anchor's left edge: the anchor, the keyed Box that holds the card, is a sliver at the
   // right end of the task's column, the task drawn inside it, shifted back over the column.
   const anchor = boxes.find(box => box.props?.key === 'task-a')!
   // At the line's bottom: the app opens the card above it edge to edge, its foot level with the line's.
-  expect(anchor.props).toMatchObject({ position: 'absolute', width: ANCHOR_CELLS, height: ANCHOR_ROWS, top: 1 })
+  expect(anchor.props).toMatchObject({ position: 'absolute', width: ANCHOR_CELLS, height: ANCHOR_ROWS, top: ANCHOR_TOP })
+  expect(ANCHOR_TOP).toBeGreaterThan(1)
+  // The step at hand comes in on hover (moved, not revealed: a revealed floating Box is a card), level with the task.
+  expect(boxes.some(box => box.props?.left === 1000 && box.props?.top === -ANCHOR_TOP)).toBe(true)
   expect(anchor.props?.left as number).toBeGreaterThan(BAR_CELLS / 2)
   expect(boxes.some(box => box.props?.left === -(anchor.props?.left as number))).toBe(true)
   // The task's whole name first, then each step: the done one ticked, the one at hand marked, in the accent.
