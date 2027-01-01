@@ -361,6 +361,9 @@ test('with the steps named: on hover of the bar the step at hand takes the task\
   expect(boxes.filter(box => box.props?.display === 'none')).toHaveLength(4)
   const card = boxes.find(box => box.props?.top === CARD_TOP)!
   expect(card.props).toMatchObject({ position: 'absolute', display: 'none', borderStyle: 'round' })
+  // Beside the name, level with its line: under it, it lay over the names below, and two cards opened at once.
+  expect(card.props?.left as number).toBeGreaterThan(BAR_CELLS / 2)
+  expect(Math.abs(card.props?.top as number)).toBeLessThan(0.5)
   // The task's whole name first, then each step: the done one ticked, the one at hand marked, in the accent.
   for (const text of ['T45 migration', 'Read the format', 'Write the migration', 'Check', '✓', '›', '33%']) expect(shown).toContain(text)
   expect(shown.filter(text => text === 'Write the migration')).toHaveLength(2)

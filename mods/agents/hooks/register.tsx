@@ -103,8 +103,14 @@ export const STEPS_LIT = 'permissionShimmer'
 export const ETA_LIFT = 0.5
 export const STEPS_BAR_TOP = 0.76
 export const STEPS_BAR_ROWS = 0.2
-/** The card of the steps: under the line, its names cut at MAX_CARD_NAME characters, at most MAX_CARD_CELLS wide. */
-export const CARD_TOP = 1.1
+/**
+ * The card of the steps: beside the task's name, to its right and level with its line, its names cut at MAX_CARD_NAME
+ * characters, at most MAX_CARD_CELLS wide and never past the band. Not under the name: there it lay over the names of the
+ * lines below, and the pointer going from one name to the next, over it, kept the first card open with the second (seen).
+ */
+export const CARD_TOP = -0.3
+export const CARD_GAP = 1
+export const MIN_CARD_CELLS = 20
 export const CARD_PADDING = 1
 export const CARD_MARK_CELLS = 1.6
 export const MAX_CARD_NAME = 60
@@ -538,10 +544,12 @@ export const register: Register = (on, options) => {
     // hand in the accent, the ones to come dimmed. Floating under the line, revealed with the pointer on the task.
     const stepsCard = (title: string, list: StepList) => {
       const texts = [title, ...list.names.map(name => cut(name, MAX_CARD_NAME))]
-      const width = Math.min(MAX_CARD_CELLS, Math.max(...texts.map(cellsOf)) + CARD_MARK_CELLS + 2 * CARD_PADDING + 2 * BORDER_CELLS)
+      // The room right of the task's name, to the band's edge.
+      const room = Math.max(MIN_CARD_CELLS, e.props.bodyColumns - fit.icon - fit.task - 2 * GAP_CELLS - CARD_GAP)
+      const width = Math.min(MAX_CARD_CELLS, room, Math.max(...texts.map(cellsOf)) + CARD_MARK_CELLS + 2 * CARD_PADDING + 2 * BORDER_CELLS)
 
       return (
-        <Box position="absolute" top={CARD_TOP} left={-CARD_PADDING} width={width} display="none" hover={{ display: 'flex' }} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX={CARD_PADDING}>
+        <Box position="absolute" top={CARD_TOP} left={fit.task + CARD_GAP} width={width} display="none" hover={{ display: 'flex' }} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX={CARD_PADDING}>
           <Text bold wrap="truncate-end">
             {title}
           </Text>
@@ -609,8 +617,8 @@ export const register: Register = (on, options) => {
                 oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, line.titles?.description ?? row.description)
               ) : (
                 // With the steps told: the pointer on the bar puts the step at hand in the task's place, in the accent
-                // (the task, floating, moves out); the pointer on the task opens the card of all the steps, under the
-                // line, the task's whole name first. The card replaces the sliding task's tooltip.
+                // (the task, floating, moves out); the pointer on the task opens the card of all the steps, beside it,
+                // the task's whole name first. The card replaces the sliding task's tooltip.
                 <Box key={`task-${line.id}`} width={fit.task} height={1} position="relative" flexShrink={0}>
                   <Box position="absolute" top={0} left={0} width={fit.task} hover={{ scope, left: 1000 }}>
                     {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, undefined)}

@@ -44,8 +44,9 @@ du bandeau (qui le coupe) et la tâche entre : rien n'est dessiné par-dessus ri
 l'estimation est dans le flux de la ligne, cachée jusqu'au survol, de la largeur de la barre : une boîte flottante
 révélée au survol est dessinée par l'application comme une carte au-dessus du bandeau, pas dans la rangée.
 
-**Les étapes, sur la tâche.** Souris sur le nom de la tâche d'un agent qui a nommé ses étapes, une carte s'ouvre sous
-la ligne : le nom entier de la tâche, puis chaque étape, celles faites cochées et grisées, celle en cours marquée `›`
+**Les étapes, sur la tâche.** Souris sur le nom de la tâche d'un agent qui a nommé ses étapes, une carte s'ouvre à
+sa droite, au niveau de sa ligne (en dessous, elle couvrait les noms suivants, et passer d'un nom à l'autre laissait
+deux cartes ouvertes) : le nom entier de la tâche, puis chaque étape, celles faites cochées et grisées, celle en cours marquée `›`
 en bleu et en gras, celles à venir grisées (noms coupés à 60 caractères, carte de 60 cellules au plus). Elle remplace
 l'info-bulle de la tâche qui défile, dont le nom entier est en tête. Les étapes de la conversation principale sont
 celles de sa liste de tâches.

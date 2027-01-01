@@ -42,8 +42,9 @@ time and tokens stay where they are. What gives way moves out of the band (it cl
 is drawn over anything, and no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in
 the bar's width: a floating box revealed on hover is drawn by the app as a card over the band, not in the row.
 
-**The steps, on the task.** With the pointer on the task's name of an agent that named its steps, a card opens under
-the line: the task's whole name, then each step, the done ones ticked and dimmed, the one at hand marked `›` in blue
+**The steps, on the task.** With the pointer on the task's name of an agent that named its steps, a card opens beside
+it, to its right, level with its line (under it, it lay over the names below, and going from one name to the next
+kept two cards open): the task's whole name, then each step, the done ones ticked and dimmed, the one at hand marked `›` in blue
 and bold, the ones to come dimmed (names cut at 60 characters, the card at most 60 cells wide). It takes the place of
 the sliding task's tooltip, whose whole name heads it. The main conversation's steps are its task list's.
 
