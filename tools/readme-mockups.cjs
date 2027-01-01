@@ -64,6 +64,7 @@ const TEXTS = {
     fold: 'Réduire',
     // What the band shows in a bar's place with the pointer on it: the time left (agents/hooks/progress.ts etaChoices).
     etaLeft: (minutes) => `fin dans ${minutes}${NB}min`,
+    demoSteps: ['Lire l\'ancien format', 'Écrire la migration', 'Convertir les fichiers de test', 'Vérifier les captures', 'Mettre à jour la doc'],
     // state, task, model, last action, seconds run, context fill (%). The running ones in the band's order: the one
     // that will be done soonest first (the mod orders them by their estimated end).
     agents: [
@@ -106,6 +107,7 @@ const TEXTS = {
     agentsMore: (n) => (n > 1 ? `+ ${n} other agents` : `+ ${n} other agent`),
     fold: 'Fold',
     etaLeft: (minutes) => `done in ${minutes} min`,
+    demoSteps: ['Read the old format', 'Write the migration', 'Convert the test files', 'Check the screenshots', 'Update the docs'],
     agents: [
       ['running', 'Main conversation · Export', 'Opus', 'Edit src/export.mjs', 372, 34],
       ['running', 'Find the calls to toPng', 'Haiku', 'Grep toPng', 48, 6],
@@ -207,16 +209,32 @@ function gaugeRow(t, x, o) {
 // The agents band (agents/hooks/register.tsx): a rounded border from one edge of the panel to the other, the lines
 // as a table (every column lined up), a thin rule between two lines, and the agents left out counted on a line of
 // their own, centred; pressed, it unfolds them and becomes « Fold ». `o.unfolded`: the hidden lines shown;
-// `o.cursor`: the pointer drawn on the count's line; `o.hover`: { row, text, steps, cursor }, the pointer on a line's
-// bar, which gives its place to the time left over a thin bar of the steps done, the share giving way to the steps.
+// `o.cursor`: the pointer drawn on the count's line; `o.hover`: { row, text, steps, stepName, cursor }, the pointer on
+// a line's bar, which gives its place to the time left over a thin bar of the steps done, the share giving way to the
+// steps and the task to the step at hand, in the accent; `o.list`: { row, steps, current, open }, the pointer on a
+// line's task, which opens the card of its steps.
+// The card of an agent's steps, shown with the pointer on its task's name: the done ones ticked, the current one in
+// the accent, the ones to come dimmed, under the task's whole name. `list`: { title, steps, current }.
+function stepsCard(t, list) {
+  const items = list.steps.map((step, index) => index < list.current
+    ? `<div class="si done"><span>✓</span>${esc(step)}</div>`
+    : index === list.current
+      ? `<div class="si now" style="color:${t.accent}"><span>›</span>${esc(step)}</div>`
+      : `<div class="si todo"><span></span>${esc(step)}</div>`).join('')
+  return `<div class="scard"><div class="sh">${esc(list.title)}</div>${items}</div>`
+}
+
 function band(t, x, rows, hidden, o = {}) {
   const pointer = `<svg class="cursor" width="14" height="18" viewBox="0 0 14 18"><path d="M1 1v14l3.6-3.4 2.4 5.4 2.4-1-2.4-5.3H12z" fill="#fff" stroke="#000" stroke-width="1"/></svg>`
   const line = ([state, description, model, action, seconds, percent], index) => {
     const bar = percent >= 90 ? t.error : percent >= 70 ? t.warn : t.success
     const color = { running: t.claude, done: t.success, failed: t.error, stopped: t.warn }[state]
-    return `<span style="color:${color}">${ICONS[state]}</span><span class="task">${esc(description)}</span><span class="dim">${model}</span><span class="dim act">${esc(action)}</span><span></span><span class="dim num">${duration(seconds)}</span>${o.hover?.row === index
+    const isHovered = o.hover?.row === index && o.hover.text !== null
+    const task = isHovered && o.hover.stepName ? `<span class="task" style="color:${t.accent}">${esc(o.hover.stepName)}</span>` : `<span class="task">${esc(description)}</span>`
+    const card = o.list?.row === index ? `<span class="tcell">${task}${o.list.open ? stepsCard(t, { ...o.list, title: description }) : ''}${pointer}</span>` : task
+    return `<span style="color:${color}">${ICONS[state]}</span>${card}<span class="dim">${model}</span><span class="dim act">${esc(action)}</span><span></span><span class="dim num">${duration(seconds)}</span>${o.hover?.row === index
       ? `<span class="eta">${o.hover.text === null ? `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>` : `<span class="txt">${esc(o.hover.text)}</span><span class="steps"><i style="width:${o.hover.steps.percent}%;background:${t.accent}"></i></span>`}${o.hover.cursor ? pointer : ''}</span>`
-      : `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>`}${o.hover?.row === index && o.hover.text !== null ? `<span class="num">${o.hover.steps.label}</span>` : `<span class="dim num">${Math.round(percent)}%</span>`}<span class="dim num">${tokens(percent * 2000)}</span>`
+      : `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>`}${o.hover?.row === index && o.hover.text !== null ? `<span class="num" style="color:${t.accent}">${o.hover.steps.label}</span>` : `<span class="dim num">${Math.round(percent)}%</span>`}<span class="dim num">${tokens(percent * 2000)}</span>`
   }
   const shown = o.unfolded ? [...rows, ...hidden] : rows
   const lines = shown.map((row, index) => `${index > 0 ? '<i class="rule"></i>' : ''}${line(row, index)}`).join('')
@@ -326,21 +344,26 @@ const SCENES = {
       return `${panel(gaugeRow(t, x, { s, recording, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
     },
   },
-  // The pointer on the main conversation's bar: the time left takes its place. Then a press on the count unfolds
-  // the agents left out (« Fold » in its place), then folds them again.
+  // The pointer on a subagent's bar: the task takes the bar's place (its end over its steps, 2/5), the step at hand
+  // the task's. Then on its task: the card of its steps. Then a press on the count unfolds the agents left out
+  // (« Fold » in its place), then folds them again.
   agents: {
-    loop: 13,
+    loop: 16,
     draw: (t, x, s, slide) => {
       const { rows, hidden } = agentsAt(x, s)
       // The still is the folded band with no pointer.
       const isMoving = slide !== null
-      const onBar = isMoving && s >= 0.8 && s < 3.8
-      // The main conversation's line, first all along: the time left counts down with the clock (6 min at the start).
-      // The main conversation is at its third step of five (agents/hooks/progress.ts etaSteps).
-      const hover = onBar ? { row: 0, text: s >= 1.2 ? x.etaLeft(6) : null, steps: { label: '2/5', percent: 40 }, cursor: true } : undefined
-      const unfolded = isMoving && s >= 5.5 && s < 10
-      const cursor = isMoving && ((s >= 4.5 && s < 5.9) || (s >= 9 && s < 10.4))
-      return `${panel(band(t, x, rows, hidden, { unfolded, cursor, hover }), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
+      // Off the bar before the search ends at 3 s: the line moves up then.
+      const onBar = isMoving && s >= 0.6 && s < 2.9
+      const onTask = isMoving && s >= 4.4 && s < 7.4
+      // The migration agent, a subagent at the third of its five steps (agents/hooks/progress.ts etaSteps, stepsOfReports),
+      // found by its task: its line moves up once the search above it is done.
+      const row = rows.findIndex((line) => line[1] === x.agents[2][1])
+      const hover = onBar ? { row, text: s >= 1.2 ? x.etaLeft(9) : null, steps: { label: '2/5', percent: 40 }, stepName: x.demoSteps[2], cursor: true } : undefined
+      const list = onTask ? { row, steps: x.demoSteps, current: 2, open: s >= 4.8 } : undefined
+      const unfolded = isMoving && s >= 9.4 && s < 13.4
+      const cursor = isMoving && ((s >= 8.4 && s < 9.8) || (s >= 12.4 && s < 13.8))
+      return `${panel(band(t, x, rows, hidden, { unfolded, cursor, hover, list }), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
     },
   },
   // A new release: the row alone above the prompt, then the update under way, then OK filling and pressed by itself.
@@ -386,7 +409,10 @@ html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/
 .grid .task,.grid .act{overflow:hidden;text-overflow:ellipsis} .num{text-align:right}
 .rule{grid-column:1/-1;height:1px;background:${t.fill}} .more{grid-column:1/-1;text-align:center;position:relative}
 .cursor{position:absolute;margin-left:6px;top:6px}
-.eta{position:relative;display:flex;align-items:center;justify-content:center;height:18px} .eta .bar{flex:1} .eta .txt{font-size:11.5px;position:relative;top:-2px} .eta .steps{position:absolute;left:0;right:0;bottom:-4px;height:3px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}
+.tcell{position:relative;overflow:visible} .tcell .cursor{left:70px;top:8px;margin-left:0;z-index:3}
+.scard{position:absolute;left:-8px;top:24px;z-index:2;background:${t.input};border:1px solid ${t.fill};border-radius:8px;padding:6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12px;line-height:1.7}
+.sh{font-weight:600;color:${t.text}} .si{display:flex;gap:7px} .si span{width:10px;text-align:center} .si.done{color:${t.text2}} .si.now{font-weight:600} .si.todo{color:${t.faint}}
+.eta{position:relative;display:flex;align-items:center;justify-content:center;height:18px} .eta .bar{flex:1} .eta .txt{font-size:11.5px;position:relative;top:-5px} .eta .steps{position:absolute;left:0;right:0;bottom:-2px;height:4px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}
 .bar{height:4px;border-radius:2px;background:${t.track};overflow:hidden} .bar i{display:block;height:100%}
 .update{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;white-space:nowrap}
 .ubtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;height:22px;margin:4px 0;padding:0 9px;border-radius:6px;background:${t.btn};font-size:11.5px} .ubtn i{position:absolute;left:0;top:0;bottom:0;background:${t.text2};opacity:.45} .ubtn span{position:relative}

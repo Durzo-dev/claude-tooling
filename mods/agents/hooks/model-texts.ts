@@ -10,6 +10,7 @@ export const REPORT_ERRORS = {
   total: 'total must be a whole number of steps, 1 to 1000',
   done: 'done must be a whole number of steps, 0 to total',
   estimate: 'estimate_minutes, when given, is the whole task in minutes, 1 to 1440',
+  steps: 'steps, when given, names every step in order: as many names as total, each a few words (1 to 120 characters)',
   mainConversation: 'No request is under way to report on.',
 } as const
 
@@ -18,19 +19,20 @@ export const REPORT_ERRORS = {
  * fixed set of tools (a guide, a search agent): the tool is not among them, and such an agent was seen to say so.
  */
 export const REPORT_INSTRUCTION =
-  'Progress: if you have the tool mcp__agents__report_progress (an agent with a fixed set of tools may not; then skip this), call it when you start, with done 0, the total number of steps of this task and your estimate of the whole task in minutes; then again after each step you finish. It only shows your progress to the person, so keep going after it.'
+  'Progress: if you have the tool mcp__agents__report_progress (an agent with a fixed set of tools may not; then skip this), call it when you start, with done 0, the total number of steps of this task, their names (steps, a few words each) and your estimate of the whole task in minutes; then again after each step you finish (with steps again if your plan changed). It only shows your progress to the person, so keep going after it.'
 
 /** What the model reads of the tool. */
 export const REPORT_TOOL = {
   name: 'report_progress',
   description:
-    'Tells the person watching how far you are in your task, so that they see when it will end. Call it once at the start (done: 0, total: the steps you plan, estimate_minutes: your estimate of the whole task), then after each step you finish (done: the steps finished so far, total: the steps in all, revised if your plan changed). It returns at once and changes nothing else.',
+    'Tells the person watching how far you are in your task, so that they see when it will end. Call it once at the start (done: 0, total: the steps you plan, steps: their names, estimate_minutes: your estimate of the whole task), then after each step you finish (done: the steps finished so far, total: the steps in all, revised if your plan changed, with steps again then). It returns at once and changes nothing else.',
   inputSchema: {
     type: 'object',
     properties: {
       done: { type: 'integer', minimum: 0, description: 'Steps finished so far.' },
       total: { type: 'integer', minimum: 1, description: 'Steps in all, as you now see the task.' },
       estimate_minutes: { type: 'number', minimum: 1, description: 'Your estimate of the whole task, in minutes: on the first call.' },
+      steps: { type: 'array', items: { type: 'string' }, description: 'The names of all the steps, in order, a few words each: on the first call, and again when the plan changes.' },
     },
     required: ['done', 'total'],
     additionalProperties: false,

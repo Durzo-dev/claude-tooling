@@ -26,10 +26,16 @@ export type Line = {
   tokens: number
   /** When it will be done, from its reports (none yet: kind 'none'). */
   eta: Eta
+  /** The names of its steps and the one at hand, when it told them (absent from a line kept before them). */
+  steps?: StepList | null
 }
 
+/** An agent's steps by name, in order, and the index of the one at hand (`names.length` once all are done). */
+export type StepList = { names: string[]; current: number }
+
 /** One report of an agent's progress, as its tool call gave it (`at`: ms since the epoch). */
-export type Report = { at: number; done: number; total: number; estimateMinutes?: number }
+/** `steps`: the names of all the steps, in order, when the agent gave them (as many as `total`). */
+export type Report = { at: number; done: number; total: number; estimateMinutes?: number; steps?: string[] }
 
 /** What the band says of an agent's end. */
 export type Eta =

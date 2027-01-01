@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { ETA_LIFT, STEPS_COLOR, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { CARD_TOP, ETA_LIFT, STEPS_COLOR, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -313,6 +313,49 @@ test('without steps told, the share stays the context\'s: nothing in its place, 
   const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
   expect(boxes.filter(box => box.props?.display === 'none')).toHaveLength(1)
   expect(boxes.some(box => box.props?.backgroundColor === STEPS_COLOR)).toBe(false)
+  await ui.unmount()
+})
+
+test('with the steps named: on hover of the bar the step at hand takes the task\'s place; on the task, the card of all the steps', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a', { description: 'T45 migration' })]
+  await spawn($)
+  await report($, { done: 0, total: 3, estimate_minutes: 30, steps: ['Read the format', 'Write the migration', 'Check'] })
+  await clock.advance(60_000)
+  await report($, { done: 1, total: 3 })
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  const textNodes = (await ui.findAll({ type: 'Text' } as never)) as { props?: Record<string, unknown> }[]
+  const shown = await texts(ui)
+  // Revealed: the step at hand (in the task's place), the end, the steps in the share's place; the card, floating.
+  expect(boxes.filter(box => box.props?.display === 'none')).toHaveLength(4)
+  const card = boxes.find(box => box.props?.top === CARD_TOP)!
+  expect(card.props).toMatchObject({ position: 'absolute', display: 'none', borderStyle: 'round' })
+  // The task's whole name first, then each step: the done one ticked, the one at hand marked, in the accent.
+  for (const text of ['T45 migration', 'Read the format', 'Write the migration', 'Check', '✓', '›', '1/3']) expect(shown).toContain(text)
+  expect(shown.filter(text => text === 'Write the migration')).toHaveLength(2)
+  const accent = textNodes.filter(text => text.props?.color === STEPS_COLOR).length
+  // The step in the task's place, its mark and its name in the card, the 1/3.
+  expect(accent).toBe(4)
+  await ui.unmount()
+})
+
+test('without names, the task is drawn as before: no card, no step in its place', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a')]
+  await spawn($)
+  await report($, { done: 1, total: 3, estimate_minutes: 30 })
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  expect(boxes.some(box => box.props?.top === CARD_TOP)).toBe(false)
+  expect(boxes.filter(box => box.props?.display === 'none')).toHaveLength(2)
+  expect(await texts(ui)).not.toContain('✓')
   await ui.unmount()
 })
 

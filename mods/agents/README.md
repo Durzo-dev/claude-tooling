@@ -29,11 +29,17 @@ motion), as the gauges' long lines do.
 **The task, on hover.** The bar and the share tell the context; with the pointer on either (one hover group), they
 tell the task. The bar gives its place to the end estimate, which is for the agent's whole task, in the longest form
 its room holds ("done ≈ 2:32 PM · in 12 min", else the time left alone, "done in 12 min", else the end's time alone),
-in the smaller size (`caption`), centred and lifted a little over a thin blue bar of the steps done; the share gives its place to the steps, "3/7". "end not estimated yet" before
+in the smaller size (`caption`), centred and lifted a little over a thin blue bar of the steps done; the share gives its place to the steps, "3/7", in blue; and the task's name gives its place to the step at hand, in blue, when
+the agent named its steps. "end not estimated yet" before
 the first report; "done at 2:20 PM" once it ended; with no steps told, the share stays the context's. The time and
 tokens stay where they are. The bar and the share move out of the band (it clips them) and the task comes in:
 nothing is drawn over anything, and no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in the bar's width: a
 floating box revealed on hover is drawn by the app as a card over the band, not in the row.
+
+**The steps, on the task.** With the pointer on the task's name of an agent that named its steps, a card opens under
+the line: the task's whole name, then each step, the done ones ticked and dimmed, the one at hand marked `›` in blue
+and bold, the ones to come dimmed (names cut at 60 characters, the card at most 60 cells wide). It takes the place of
+the sliding task's tooltip, whose whole name heads it. The main conversation's steps are its task list's.
 
 There is no cost (the plan is a subscription). Agents that another agent started are marked `↳`; background agents
 appear like any other. At most 4 lines are shown (the setting `max_lines`), the running ones first (the one that will be done soonest first, by its estimate; those with none yet after, oldest first), then the finished ones
@@ -59,8 +65,8 @@ Off, the mod sleeps: no band, no report tool, nothing asked of the agents, nothi
 
 ## How the end is estimated
 
-- **The agents report.** The mod declares a tool, `mcp__agents__report_progress` (`done`, `total`, and on the first
-  call `estimate_minutes`), answered at once with no permission asked. A line is added to each new subagent's task
+- **The agents report.** The mod declares a tool, `mcp__agents__report_progress` (`done`, `total`, on the first
+  call `estimate_minutes`, and `steps`, the names of all the steps, on the first call and when the plan changes), answered at once with no permission asked. A line is added to each new subagent's task
   asking it to call the tool at its start and after each step; an agent with a fixed set of tools that lacks it skips
   the line. A resumed run or a workflow's agent is not asked.
 - **The main conversation** is followed by its turns (`turn.start`, `turn.complete`) and by its task list (the app's

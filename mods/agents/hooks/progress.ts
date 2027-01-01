@@ -7,10 +7,10 @@
 //     ratio learnt from them, kept across sessions).
 // Early on the estimate weighs most; the more steps are done, the more the pace does.
 
-import type { Eta, Report } from '../types'
+import type { Eta, Report, StepList } from '../types'
 import { REPORT_ERRORS } from './model-texts'
 
-export type { Eta, Report }
+export type { Eta, Report, StepList }
 export { REPORT_INSTRUCTION, REPORT_TOOL } from './model-texts'
 
 /** An estimate's ratio is kept within these bounds: one wild run does not throw the next estimates off. */
@@ -25,11 +25,14 @@ export const PACE_DECAY = 0.6
 /** Reports kept per agent. */
 export const KEPT_REPORTS = 50
 
+/** A step's name, at most this many characters (what the card shows is cut shorter). */
+export const MAX_STEP_NAME = 120
+
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 
 /**
  * A report as the tool received it, checked: whole numbers, `done` from 0 to `total`, an estimate of
- * 1 minute to a day. Anything else is refused, with the reason the agent reads.
+ * 1 minute to a day, the steps' names as many as `total`, each 1 to MAX_STEP_NAME characters once trimmed. Anything else is refused, with the reason the agent reads.
  */
 export function parseReport(input: unknown, at: number): Report | { error: string } {
   const raw = (input ?? {}) as Record<string, unknown>
@@ -49,7 +52,29 @@ export function parseReport(input: unknown, at: number): Report | { error: strin
     return { error: REPORT_ERRORS.estimate }
   }
 
-  return { at, done: done as number, total: total as number, ...(estimate === undefined ? {} : { estimateMinutes: estimate }) }
+  const steps = raw.steps
+  const names = Array.isArray(steps) ? steps.map(step => (typeof step === 'string' ? step.replace(/\s+/g, ' ').trim() : '')) : null
+
+  if (steps !== undefined && (names === null || names.length !== total || names.some(name => name === '' || name.length > MAX_STEP_NAME))) {
+    return { error: REPORT_ERRORS.steps }
+  }
+
+  return { at, done: done as number, total: total as number, ...(estimate === undefined ? {} : { estimateMinutes: estimate }), ...(names === null ? {} : { steps: names }) }
+}
+
+/**
+ * The steps by name of an agent, from its reports: the latest names it gave, while they still count its steps (a
+ * total revised without new names leaves none), the one at hand being the next after those done.
+ */
+export function stepsOfReports(reports: readonly Report[]): StepList | null {
+  const last = reports.at(-1)
+  const named = [...reports].reverse().find(report => report.steps !== undefined)
+
+  if (last === undefined || named?.steps === undefined || named.steps.length !== last.total) {
+    return null
+  }
+
+  return { names: [...named.steps], current: last.done }
 }
 
 /** The reports of one agent with a new one: in time order, the latest KEPT_REPORTS. */

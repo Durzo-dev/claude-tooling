@@ -2,7 +2,7 @@
 // of the band out. Nothing here reads the engine, so every rule is tested alone.
 import type { AgentInfo } from 'claude-code'
 
-import type { Action, AgentState, Banner, Eta, Line } from '../types'
+import type { Action, AgentState, Banner, Eta, Line, StepList } from '../types'
 
 /** What the band needs of an agent: a subset of what `$.agent.list()` gives. */
 export type AgentLike = Pick<AgentInfo, 'id' | 'description' | 'status' | 'taskStatus' | 'label' | 'startTime' | 'tokenCount'> &
@@ -153,6 +153,8 @@ export function buildBanner(
   etaOf: (agent: AgentLike, endedAt: number | null) => Eta = () => ({ kind: 'none' }),
   /** The lines shown before the count: the mod's setting. */
   maxLines = MAX_LINES,
+  /** The steps by name of each agent, when it told them (progress.ts, main.ts): none by default. */
+  stepsOf: (agent: AgentLike) => StepList | null = () => null,
 ): Banner {
   const ended = (agent: AgentLike): number => seen[agent.id] ?? now
   const shown = agents.filter(agent => isActive(agent) || now - ended(agent) < LINGER_MS)
@@ -187,6 +189,7 @@ export function buildBanner(
       percent: contextPercent(agent.tokenCount, agent.contextWindowSize),
       tokens: agent.tokenCount,
       eta: etas.get(agent.id)!,
+      steps: stepsOf(agent),
     }
   }
 

@@ -1,15 +1,15 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Banner, Line, Report } from '../types'
+import type { Banner, Line, Report, StepList } from '../types'
 import { createTranslator, isLanguage, pickLanguage, sharedLanguagePath } from './i18n'
 import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shared/answer-language'
 import type { Language, Translate } from './i18n'
 import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, MAX_LINES, trackEnds } from './rows'
 import type { AgentLike } from './rows'
-import { estimateEnd, etaChoices, etaSteps, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from './progress'
+import { estimateEnd, etaChoices, etaSteps, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, stepsOfReports, withReport } from './progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS, reportNoted } from './model-texts'
-import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, reportsAfterPlan, withEstimateSection } from './main'
+import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, planSteps, reportsAfterPlan, withEstimateSection } from './main'
 import { BAR_CELLS, cellsOf, fitBand, GAP_CELLS } from './fit'
 import type { BandRow, Room } from './fit'
 import { CELL_PX } from './shared/text-width'
@@ -90,9 +90,18 @@ const ALERT_PERCENT = 90
  * estimate, in the smaller size and centred over it, is lifted by ETA_LIFT rows (half of it, being centred), so that
  * the two stand apart.
  */
-export const ETA_LIFT = 0.2
-export const STEPS_BAR_TOP = 0.95
-export const STEPS_BAR_ROWS = 0.14
+export const ETA_LIFT = 0.5
+export const STEPS_BAR_TOP = 0.76
+export const STEPS_BAR_ROWS = 0.2
+/** The card of the steps: under the line, its names cut at MAX_CARD_NAME characters, at most MAX_CARD_CELLS wide. */
+export const CARD_TOP = 1.1
+export const CARD_PADDING = 1
+export const CARD_MARK_CELLS = 1.6
+export const MAX_CARD_NAME = 60
+export const MAX_CARD_CELLS = 60
+
+/** A text at most `max` characters, cut by "…". */
+const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 export const STEPS_COLOR = 'suggestion'
 
 const barColor = (percent: number) => (percent >= ALERT_PERCENT ? 'error' : percent >= WARN_PERCENT ? 'warning' : 'success')
@@ -242,7 +251,8 @@ async function readAgents($: EngineInterface): Promise<void> {
     const ratio = ratioOf(ratios)
     const etaOf = (agent: AgentLike, endedAt: number | null) =>
       estimateEnd({ startTime: agent.startTime, now, reports: reported[agent.id] ?? [], isActive: endedAt === null, endedAt, ratio })
-    const next = buildBanner(agents, await read($, actions), ends, now, etaOf, run.maxLines)
+    const stepsOf = (agent: AgentLike) => (agent.id === MAIN_ID ? (request === null ? null : planSteps(request.plan)) : stepsOfReports(reported[agent.id] ?? []))
+    const next = buildBanner(agents, await read($, actions), ends, now, etaOf, run.maxLines, stepsOf)
 
     if (JSON.stringify(ends) !== JSON.stringify(known)) {
       await update($, seen, () => ends)
@@ -451,11 +461,11 @@ export const register: Register = (on, options) => {
 
     // A text on one line: whole when it fits its room, else sliding by (cut by "…" with less motion asked).
     // `title` is the whole text, shown as the sliding picture's tooltip: the line's own text may be cut.
-    const oneLine = (text: string, room: Room, isDim: boolean, key: string, isCentered: boolean, title: string) =>
+    const oneLine = (text: string, room: Room, isDim: boolean, key: string, isCentered: boolean, title: string | undefined) =>
       room.slides && 'Svg' in ui ? (
         <Box key={key} width={room.cells} flexShrink={0}>
           {/* A fixed key, so that the app keeps the picture from one reading to the next and its slide goes on. */}
-          {h(ui.Svg, { key: `${key}-slide`, source: marqueeSvg(text, room.cells * CELL_PX, isDim ? DIM_LINE : BODY_LINE, title), alt: title, width: room.cells * CELL_PX, height: BODY_LINE.height, isInteractive: true })}
+          {h(ui.Svg, { key: `${key}-slide`, source: marqueeSvg(text, room.cells * CELL_PX, isDim ? DIM_LINE : BODY_LINE, title), alt: title ?? text, width: room.cells * CELL_PX, height: BODY_LINE.height, isInteractive: true })}
         </Box>
       ) : (
         <Box key={key} width={room.cells} flexShrink={0} justifyContent={isCentered ? 'center' : 'flex-start'}>
@@ -464,6 +474,33 @@ export const register: Register = (on, options) => {
           </Text>
         </Box>
       )
+
+    // The card of an agent's steps: the task's whole name, then each step, the done ones ticked and dimmed, the one at
+    // hand in the accent, the ones to come dimmed. Floating under the line, revealed with the pointer on the task.
+    const stepsCard = (title: string, list: StepList) => {
+      const texts = [title, ...list.names.map(name => cut(name, MAX_CARD_NAME))]
+      const width = Math.min(MAX_CARD_CELLS, Math.max(...texts.map(cellsOf)) + CARD_MARK_CELLS + 2 * CARD_PADDING + 2 * BORDER_CELLS)
+
+      return (
+        <Box position="absolute" top={CARD_TOP} left={-CARD_PADDING} width={width} display="none" hover={{ display: 'flex' }} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX={CARD_PADDING}>
+          <Text bold wrap="truncate-end">
+            {title}
+          </Text>
+          {list.names.map((name, step) => (
+            <Box key={`step-${step}`} flexDirection="row">
+              <Box width={CARD_MARK_CELLS} flexShrink={0}>
+                <Text color={step === list.current ? STEPS_COLOR : undefined} dimColor={step !== list.current}>
+                  {step < list.current ? '✓' : step === list.current ? '›' : ''}
+                </Text>
+              </Box>
+              <Text color={step === list.current ? STEPS_COLOR : undefined} dimColor={step !== list.current} bold={step === list.current} wrap="truncate-end">
+                {cut(name, MAX_CARD_NAME)}
+              </Text>
+            </Box>
+          ))}
+        </Box>
+      )
+    }
 
     // The lines as texts, then the band's columns: as wide as their widest text, the same for every line.
     const hidden = shown.hidden ?? []
@@ -482,7 +519,7 @@ export const register: Register = (on, options) => {
       // told, fill a bar under it and take the share's place.
       const choices = etaChoices(line.eta, run.t)
 
-      return { line, row, eta: choices.find(text => cellsOf(text) <= BAR_CELLS) ?? choices.at(-1)!, steps: etaSteps(line.eta) }
+      return { line, row, eta: choices.find(text => cellsOf(text) <= BAR_CELLS) ?? choices.at(-1)!, steps: etaSteps(line.eta), names: line.steps ?? null }
     })
     const fit = fitBand(e.props.bodyColumns, rows.map(({ row }) => row))
 
@@ -496,7 +533,7 @@ export const register: Register = (on, options) => {
     const lineCount = shown.lines.length + (isUnfolded ? hidden.length : 0) + (shown.more > 0 ? 1 : 0)
 
     // One line, after a rule when it is not the first: the shown lines and the hidden ones alike.
-    const lineBoxes = ({ line, row, eta, steps }: (typeof rows)[number], index: number) => {
+    const lineBoxes = ({ line, row, eta, steps, names }: (typeof rows)[number], index: number) => {
           // The bar and the share light together: the pointer on either shows the task's end and steps in both.
           const scope = `eta-${line.id}`.slice(0, 64)
           const slides = fit.slides[index]!
@@ -507,7 +544,26 @@ export const register: Register = (on, options) => {
               <Box width={fit.icon} flexShrink={0}>
                 <Text color={COLORS[line.state]}>{row.icon}</Text>
               </Box>
-              {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, line.titles?.description ?? row.description)}
+              {names === null ? (
+                oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, line.titles?.description ?? row.description)
+              ) : (
+                // With the steps told: the pointer on the bar puts the step at hand in the task's place, in the accent
+                // (the task, floating, moves out); the pointer on the task opens the card of all the steps, under the
+                // line, the task's whole name first. The card replaces the sliding task's tooltip.
+                <Box key={`task-${line.id}`} width={fit.task} height={1} position="relative" flexShrink={0}>
+                  <Box position="absolute" top={0} left={0} width={fit.task} hover={{ scope, left: 1000 }}>
+                    {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, undefined)}
+                  </Box>
+                  {names.current < names.names.length ? (
+                    <Box width={fit.task} height={1} display="none" hover={{ scope, display: 'flex' }} alignItems="center">
+                      <Text color={STEPS_COLOR} wrap="truncate-end">
+                        {names.names[names.current]}
+                      </Text>
+                    </Box>
+                  ) : null}
+                  {stepsCard(line.titles?.description ?? row.description, names)}
+                </Box>
+              )}
               {fit.model > 0 ? (
                 <Box width={fit.model} flexShrink={0} justifyContent={fit.center.model ? 'center' : 'flex-start'}>
                   <Text dimColor>{row.model}</Text>
@@ -552,7 +608,7 @@ export const register: Register = (on, options) => {
                     <Text dimColor>{row.percent}</Text>
                   </Box>
                   <Box width={fit.percent} display="none" hover={{ scope, display: 'flex' }} justifyContent="flex-end">
-                    <Text>{steps.label}</Text>
+                    <Text color={STEPS_COLOR}>{steps.label}</Text>
                   </Box>
                 </Box>
               )}

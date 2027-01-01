@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { createTranslator } from '../hooks/i18n'
-import { clockText, estimateEnd, etaChoices, etaSteps, etaText, FLOOR_MS, KEPT_RATIOS, learnRatio, leftText, MAX_RATIO, MIN_RATIO, ownEstimateMs, paceMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from '../hooks/progress'
+import { clockText, estimateEnd, etaChoices, etaSteps, etaText, MAX_STEP_NAME, stepsOfReports, FLOOR_MS, KEPT_RATIOS, learnRatio, leftText, MAX_RATIO, MIN_RATIO, ownEstimateMs, paceMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from '../hooks/progress'
 import type { Report } from '../hooks/progress'
 
 const MIN = 60_000
@@ -124,7 +124,7 @@ test('the texts: the clock in each language, the time left rounded up, the steps
 
 test('the instruction and the tool name the same tool, and the tool asks for the fields the report reads', () => {
   expect(REPORT_INSTRUCTION).toContain(`mcp__agents__${REPORT_TOOL.name}`)
-  expect(Object.keys(REPORT_TOOL.inputSchema.properties).sort()).toEqual(['done', 'estimate_minutes', 'total'])
+  expect(Object.keys(REPORT_TOOL.inputSchema.properties).sort()).toEqual(['done', 'estimate_minutes', 'steps', 'total'])
   expect([...REPORT_TOOL.inputSchema.required]).toEqual(['done', 'total'])
 })
 
@@ -144,4 +144,26 @@ test('the steps shown on hover: the label and the bar\'s fill, only while an age
   expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 0, total: 0 })).toBeNull()
   expect(etaSteps({ kind: 'ended', endAt: 0 })).toBeNull()
   expect(etaSteps({ kind: 'none' })).toBeNull()
+})
+
+test('the steps\' names: as many as total, each trimmed to one line, 1 to MAX_STEP_NAME characters; else refused', () => {
+  expect(parseReport({ done: 0, total: 2, steps: ['  Read the\n format ', 'Write it'] }, 7)).toEqual({ at: 7, done: 0, total: 2, steps: ['Read the format', 'Write it'] })
+  expect(parseReport({ done: 0, total: 2 }, 7)).toEqual({ at: 7, done: 0, total: 2 })
+  for (const steps of [['only one'], ['a', 'b', 'c'], ['a', ''], ['a', '   '], ['a', 3], 'a, b', ['a', 'x'.repeat(MAX_STEP_NAME + 1)]]) {
+    expect((parseReport({ done: 0, total: 2, steps }, 7) as { error?: string }).error).toContain('steps')
+  }
+  expect(parseReport({ done: 0, total: 2, steps: ['a', 'x'.repeat(MAX_STEP_NAME)] }, 7)).toMatchObject({ steps: ['a', 'x'.repeat(MAX_STEP_NAME)] })
+})
+
+test('an agent\'s steps by name: the latest names while they count its steps, the one at hand after those done', () => {
+  const named = { at: 1, done: 0, total: 3, steps: ['a', 'b', 'c'] }
+  expect(stepsOfReports([])).toBeNull()
+  expect(stepsOfReports([{ at: 1, done: 0, total: 3 }])).toBeNull()
+  expect(stepsOfReports([named])).toEqual({ names: ['a', 'b', 'c'], current: 0 })
+  expect(stepsOfReports([named, { at: 2, done: 2, total: 3 }])).toEqual({ names: ['a', 'b', 'c'], current: 2 })
+  expect(stepsOfReports([named, { at: 2, done: 3, total: 3 }])).toEqual({ names: ['a', 'b', 'c'], current: 3 })
+  // A total revised without new names: the old ones no longer count the steps.
+  expect(stepsOfReports([named, { at: 2, done: 1, total: 4 }])).toBeNull()
+  // Revised with names: the new ones.
+  expect(stepsOfReports([named, { at: 2, done: 1, total: 2, steps: ['a', 'd'] }])).toEqual({ names: ['a', 'd'], current: 1 })
 })

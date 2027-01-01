@@ -4,7 +4,7 @@
 // with no agentId) and by its task list, the steps it keeps with the app's plan tool. Each change of the steps
 // done is one progress report, so its end is estimated as an agent's is (progress.ts), with no call of its own;
 // its own estimate comes from one call of the report tool, which a section of its system prompt asks for.
-import type { MainState, PlanItem, Report } from '../types'
+import type { MainState, PlanItem, Report, StepList } from '../types'
 import type { AgentLike } from './rows'
 
 /** The app's task-list tool, which the main conversation calls; a subagent has none. */
@@ -55,6 +55,18 @@ export function planProgress(plan: readonly PlanItem[]): { done: number; total: 
   const step = plan.find(item => item.status === 'in_progress') ?? plan.find(item => item.status === 'pending')
 
   return { done: plan.filter(item => item.status === 'completed').length, total: plan.length, step: step?.content ?? null }
+}
+
+/** The main conversation's steps by name: its task list, the one at hand the one in progress, else the next pending. */
+export function planSteps(plan: readonly PlanItem[]): StepList | null {
+  if (plan.length === 0) {
+    return null
+  }
+
+  const inProgress = plan.findIndex(item => item.status === 'in_progress')
+  const pending = plan.findIndex(item => item.status === 'pending')
+
+  return { names: plan.map(item => item.content), current: inProgress >= 0 ? inProgress : pending >= 0 ? pending : plan.length }
 }
 
 /**

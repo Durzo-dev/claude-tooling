@@ -102,7 +102,7 @@ Détails : [`regie/`](regie/README.fr.md).
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/agents.fr.light.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.anim.png">
-    <img src="docs/readme/agents.fr.light.anim.png" alt="Le bandeau des agents dans une bordure arrondie : la conversation principale et les sous-agents, une ligne chacun avec son état, sa tâche, son modèle, sa dernière action, sa durée, sa barre de contexte et ses tokens, alignés en tableau ; la souris sur une barre montre la tâche, « fin dans 6 min » en petit, centré au-dessus de ses étapes et « 2/5 », puis un clic sur « + 2 autres agents » les déplie" width="100%">
+    <img src="docs/readme/agents.fr.light.anim.png" alt="Le bandeau des agents dans une bordure arrondie : la conversation principale et les sous-agents, une ligne chacun avec son état, sa tâche, son modèle, sa dernière action, sa durée, sa barre de contexte et ses tokens, alignés en tableau ; la souris sur la barre d'un sous-agent montre sa tâche, l'étape en cours à la place de son nom, « fin dans 9 min » en petit au-dessus de ses étapes et « 2/5 », puis sur son nom la carte de ses étapes, puis un clic sur « + 2 autres agents » les déplie" width="100%">
   </picture>
 </p>
 
@@ -114,8 +114,9 @@ de la saisie lui donne une ligne, qui disparaît une minute après la fin.
 - **Depuis quand et à quel point il est plein** : sa durée, et le remplissage de son contexte en barre, orange
   à 70 % et rouge à 90 %, avec ses tokens.
 - **Quand il aura fini** : souris sur la barre, elle montre la tâche au lieu du contexte : le temps restant, « fin dans
-  12 min », en petit et centré au-dessus d'une barre des étapes faites, et « 3/7 » à la place du pourcentage. Les agents rendent
-  compte de leurs étapes par l'outil du mod (celles de la conversation principale viennent de sa liste de tâches),
+  12 min », en petit et centré au-dessus d'une barre des étapes faites, « 3/7 » à la place du pourcentage, et l'étape
+  en cours à la place du nom de la tâche, en bleu. Souris sur le nom, une carte liste toutes ses étapes, celle en
+  cours en bleu. Les agents rendent compte de leurs étapes, et les nomment, par l'outil du mod (celles de la conversation principale viennent de sa liste de tâches),
   et l'estimation apprend, d'une session à l'autre, de combien les estimations des agents se trompaient.
 - **Un tableau dans une bordure** : chaque colonne alignée d'une ligne à l'autre, un trait fin entre deux lignes,
   la bordure d'un bord du panneau à l'autre.

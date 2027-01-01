@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, planProgress, reportsAfterPlan, withEstimateSection } from '../hooks/main'
+import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, planProgress, planSteps, reportsAfterPlan, withEstimateSection } from '../hooks/main'
 import type { PlanItem } from '../hooks/main'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 
@@ -46,4 +46,11 @@ test('the estimate is asked of the main conversation once, in its own prompt onl
   expect(main.at(-1)).toEqual({ id: MAIN_SECTION_ID, text: MAIN_INSTRUCTION, scope: 'session' })
   expect(withEstimateSection(main, ['Bash', PLAN_TOOL], section)).toHaveLength(2)
   expect(withEstimateSection(base, ['Bash'], section).map(one => one.id)).toEqual(['engine'])
+})
+
+test('the main conversation\'s steps by name: its task list, the one at hand in progress, else the next pending', () => {
+  expect(planSteps(items(['completed', 'in_progress', 'pending']))).toEqual({ names: ['step 1', 'step 2', 'step 3'], current: 1 })
+  expect(planSteps(items(['completed', 'pending']))).toEqual({ names: ['step 1', 'step 2'], current: 1 })
+  expect(planSteps(items(['completed', 'completed']))).toEqual({ names: ['step 1', 'step 2'], current: 2 })
+  expect(planSteps([])).toBeNull()
 })

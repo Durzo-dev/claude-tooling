@@ -31,12 +31,19 @@ par « … » si le système demande moins d'animations), comme les lignes longu
 de survol), ils disent la tâche. La barre laisse sa place à la fin estimée, qui vaut pour toute la tâche de l'agent,
 dans la forme la plus longue qui y tient (« fin ≈ 14 h 32 · dans 12 min », sinon le temps restant seul,
 « fin dans 12 min », sinon l'heure seule), en petit (`caption`), centrée et un peu remontée au-dessus d'une fine barre bleue des étapes faites ; le pourcentage
-laisse sa place aux étapes, « 3/7 ». « fin pas encore estimée » avant le premier compte rendu ; « terminé à
+laisse sa place aux étapes, « 3/7 », en bleu ; et le nom de la tâche laisse la sienne à l'étape en cours, en bleu,
+quand l'agent a nommé ses étapes. « fin pas encore estimée » avant le premier compte rendu ; « terminé à
 14 h 20 » une fois fini ; sans étapes connues, le pourcentage reste celui du contexte. La durée et les tokens
 restent en place. La barre et le pourcentage sortent du bandeau (qui les coupe) et la tâche entre : rien n'est
 dessiné par-dessus rien, et aucun hook ne tourne. La boîte de l'estimation est dans le flux de la ligne, cachée jusqu'au survol, de la largeur de
 la barre : une boîte flottante révélée au survol est dessinée par l'application comme une carte au-dessus du bandeau,
 pas dans la rangée.
+
+**Les étapes, sur la tâche.** Souris sur le nom de la tâche d'un agent qui a nommé ses étapes, une carte s'ouvre sous
+la ligne : le nom entier de la tâche, puis chaque étape, celles faites cochées et grisées, celle en cours marquée `›`
+en bleu et en gras, celles à venir grisées (noms coupés à 60 caractères, carte de 60 cellules au plus). Elle remplace
+l'info-bulle de la tâche qui défile, dont le nom entier est en tête. Les étapes de la conversation principale sont
+celles de sa liste de tâches.
 
 Aucun coût (l'offre est un abonnement). Les agents lancés par un autre agent sont marqués `↳` ; les agents de fond
 apparaissent comme les autres. 4 lignes au plus (le réglage `max_lines`), celles en cours d'abord (celle qui finira le plus tôt en tête, d'après son estimation ; celles qui n'en ont pas encore ensuite, la plus ancienne en tête), puis les finies
@@ -63,8 +70,8 @@ un hook `AbovePromptList` qui met la rangée du bandeau en tête.
 
 ## Comment la fin est estimée
 
-- **Les agents rendent compte.** Le mod déclare un outil, `mcp__agents__report_progress` (`done`, `total`, et au
-  premier appel `estimate_minutes`), qui répond aussitôt, sans demande de permission. Une ligne ajoutée à la consigne
+- **Les agents rendent compte.** Le mod déclare un outil, `mcp__agents__report_progress` (`done`, `total`, au
+  premier appel `estimate_minutes`, et `steps`, les noms de toutes les étapes, au premier appel et quand le plan change), qui répond aussitôt, sans demande de permission. Une ligne ajoutée à la consigne
   de chaque nouveau sous-agent lui demande de l'appeler au départ puis après chaque étape ; un agent aux outils fixes
   qui ne l'a pas saute la ligne. Une reprise ou un agent de flux de travail n'est pas sollicité.
 - **La conversation principale** est suivie par ses tours (`turn.start`, `turn.complete`) et par sa liste de tâches
