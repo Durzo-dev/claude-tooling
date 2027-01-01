@@ -7,7 +7,8 @@ import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shar
 import type { Language, Translate } from './i18n'
 import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, MAX_LINES, trackEnds } from './rows'
 import type { AgentLike } from './rows'
-import { estimateEnd, etaChoices, etaSteps, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, stepsOfReports, withReport } from './progress'
+import { estimateEnd, etaChoices, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, stepsOfReports, taskBar, taskPercent, withReport } from './progress'
+import type { TaskBar } from './progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS, reportNoted } from './model-texts'
 import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, planSteps, reportsAfterPlan, withEstimateSection } from './main'
 import { BAR_CELLS, cellsOf, fitBand, GAP_CELLS } from './fit'
@@ -86,10 +87,19 @@ const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
 
 /**
- * On hover, the steps done: a thin bar under the end estimate, in the accent colour (the context's is green). The
- * estimate, in the smaller size and centred over it, is lifted by ETA_LIFT rows (half of it, being centred), so that
- * the two stand apart.
+ * The bar is the task's: a segment per step, the done ones green, the one at hand in the accent filled to its share,
+ * those to come the track's colour; past MAX_SEGMENTS steps, one bar. An agent that told no steps has a dotted track.
+ * On hover the bar, thinner, goes under the end estimate, in the smaller size and centred over it, lifted by ETA_LIFT
+ * rows (half of it, being centred), so that the two stand apart; the step at hand's fill lights up (STEPS_LIT).
  */
+export const BAR_TOP = 0.35
+export const BAR_ROWS = 0.3
+export const MAX_SEGMENTS = 20
+export const SEGMENT_GAP = 0.35
+export const DOTS = 16
+export const DOT_ROWS = 0.1
+/** The accent's hover fill in the desktop app (--cds-fill-accent-hover, read in its theme table). */
+export const STEPS_LIT = 'permissionShimmer'
 export const ETA_LIFT = 0.5
 export const STEPS_BAR_TOP = 0.76
 export const STEPS_BAR_ROWS = 0.2
@@ -104,7 +114,10 @@ export const MAX_CARD_CELLS = 60
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 export const STEPS_COLOR = 'suggestion'
 
-const barColor = (percent: number) => (percent >= ALERT_PERCENT ? 'error' : percent >= WARN_PERCENT ? 'warning' : 'success')
+/** The tokens' colour as the context fills: none (dimmed) under WARN_PERCENT. */
+export const contextColor = (percent: number | null) => (percent === null || percent < WARN_PERCENT ? undefined : percent >= ALERT_PERCENT ? 'error' : 'warning')
+/** The share's column for an agent that told no steps. */
+export const NO_SHARE = '–'
 
 /** The bar as characters. */
 export function textBar(percent: number): string {
@@ -120,8 +133,14 @@ export function textLine(line: Line, t: Translate): string {
     line.model,
     line.action ?? (line.state === 'running' ? t('action.starting') : ''),
     formatDuration(line.seconds),
-    line.percent === null ? '' : `${textBar(line.percent)} ${line.percent}%`,
+    ...(() => {
+      // A line kept from before the estimates has none.
+      const bar = line.eta === undefined ? null : taskBar(line.eta, line.state)
+      return [bar === null ? '' : `${textBar(taskPercent(bar))} ${taskPercent(bar)}%`]
+    })(),
     line.tokens > 0 ? formatTokens(line.tokens) : '',
+    // The context is no bar: said only once it runs full.
+    line.percent !== null && line.percent >= WARN_PERCENT ? t('context.full', { percent: line.percent }) : '',
   ]
 
   return parts.filter(part => part !== '').join(' · ')
@@ -475,6 +494,46 @@ export const register: Register = (on, options) => {
         </Box>
       )
 
+    // The task's bar, `rows` high: its segments, one bar past MAX_SEGMENTS steps, a dotted track without steps. `lit`:
+    // the hover's, the step at hand's fill in STEPS_LIT.
+    const stepsBar = (task: TaskBar | null, rows: number, lit: boolean) => {
+      if (task === null) {
+        const dot = (BAR_CELLS - SEGMENT_GAP * (DOTS - 1)) / DOTS
+
+        return (
+          <Box flexDirection="row" width={BAR_CELLS} height={rows} alignItems="center" gap={SEGMENT_GAP}>
+            {Array.from({ length: DOTS }, (_, k) => (
+              <Box key={`dot-${k}`} width={dot} height={DOT_ROWS} backgroundColor="promptBorder" flexShrink={0} />
+            ))}
+          </Box>
+        )
+      }
+
+      const fill = lit ? STEPS_LIT : STEPS_COLOR
+      const share = task.stepShare ?? 0
+
+      if (task.total > MAX_SEGMENTS) {
+        return (
+          <Box flexDirection="row" width={BAR_CELLS} height={rows} backgroundColor="promptBorder">
+            <Box width={`${(task.done / task.total) * 100}%`} height={rows} backgroundColor="success" />
+            {task.done < task.total ? <Box width={`${share / task.total}%`} height={rows} backgroundColor={fill} /> : null}
+          </Box>
+        )
+      }
+
+      const segment = (BAR_CELLS - SEGMENT_GAP * (task.total - 1)) / task.total
+
+      return (
+        <Box flexDirection="row" width={BAR_CELLS} height={rows} gap={SEGMENT_GAP}>
+          {Array.from({ length: task.total }, (_, k) => (
+            <Box key={`step-${k}`} width={segment} height={rows} backgroundColor={k < task.done ? 'success' : 'promptBorder'} flexShrink={0}>
+              {k === task.done && share > 0 ? <Box width={`${share}%`} height={rows} backgroundColor={fill} /> : null}
+            </Box>
+          ))}
+        </Box>
+      )
+    }
+
     // The card of an agent's steps: the task's whole name, then each step, the done ones ticked and dimmed, the one at
     // hand in the accent, the ones to come dimmed. Floating under the line, revealed with the pointer on the task.
     const stepsCard = (title: string, list: StepList) => {
@@ -505,21 +564,23 @@ export const register: Register = (on, options) => {
     // The lines as texts, then the band's columns: as wide as their widest text, the same for every line.
     const hidden = shown.hidden ?? []
     const rows = [...shown.lines, ...hidden].map(line => {
+      const bar = taskBar(line.eta, line.state)
       const row: BandRow = {
         icon: `${line.isNested ? '↳ ' : ''}${ICONS[line.state]}`,
         description: line.description,
         model: line.model,
         action: line.action ?? (line.state === 'running' ? run.t('action.starting') : null),
         duration: formatDuration(line.seconds),
-        percent: line.percent === null ? null : `${line.percent}%`,
-        steps: etaSteps(line.eta)?.label ?? null,
+        // The task done, else a dash; on hover, the share of the step at hand.
+        percent: bar === null ? NO_SHARE : `${taskPercent(bar)}%`,
+        steps: bar?.stepShare == null ? null : `${bar.stepShare}%`,
         tokens: line.tokens > 0 ? formatTokens(line.tokens) : null,
       }
       // On hover, the end estimate takes the bar's place: its longest form that the bar's room holds; the steps, when
       // told, fill a bar under it and take the share's place.
       const choices = etaChoices(line.eta, run.t)
 
-      return { line, row, eta: choices.find(text => cellsOf(text) <= BAR_CELLS) ?? choices.at(-1)!, steps: etaSteps(line.eta), names: line.steps ?? null }
+      return { line, row, eta: choices.find(text => cellsOf(text) <= BAR_CELLS) ?? choices.at(-1)!, bar, names: line.steps ?? null }
     })
     const fit = fitBand(e.props.bodyColumns, rows.map(({ row }) => row))
 
@@ -533,7 +594,7 @@ export const register: Register = (on, options) => {
     const lineCount = shown.lines.length + (isUnfolded ? hidden.length : 0) + (shown.more > 0 ? 1 : 0)
 
     // One line, after a rule when it is not the first: the shown lines and the hidden ones alike.
-    const lineBoxes = ({ line, row, eta, steps, names }: (typeof rows)[number], index: number) => {
+    const lineBoxes = ({ line, row, eta, bar, names }: (typeof rows)[number], index: number) => {
           // The bar and the share light together: the pointer on either shows the task's end and steps in both.
           const scope = `eta-${line.id}`.slice(0, 64)
           const slides = fit.slides[index]!
@@ -579,26 +640,22 @@ export const register: Register = (on, options) => {
                   (it clips it) and the end estimate, in the flow, shows in the bar's own room, over a thin bar of the
                   steps done; the share gives way to the steps (3/7). The time and tokens stay. Without steps told, the
                   share stays the context's. */}
-              {fit.percent === null ? null : line.percent === null ? (
-                <Box width={BAR_CELLS} flexShrink={0} />
-              ) : (
+              {fit.percent === null ? null : (
                 <Box key={`bar-${line.id}`} width={BAR_CELLS} height={1} position="relative" flexShrink={0}>
-                  <Box position="absolute" top={0.35} left={0} width={BAR_CELLS} height={0.3} backgroundColor="promptBorder" hover={{ scope, left: 1000 }}>
-                    <Box width={`${line.percent}%`} height={0.3} backgroundColor={barColor(line.percent)} />
+                  <Box position="absolute" top={BAR_TOP} left={0} width={BAR_CELLS} height={BAR_ROWS} hover={{ scope, left: 1000 }}>
+                    {stepsBar(bar, BAR_ROWS, false)}
                   </Box>
                   {/* In the line's flow, not floating: a box revealed in place is drawn as part of the row, where a floating
                       one is drawn by the app as a card over the band (seen: a tooltip). */}
                   <Box width={BAR_CELLS} height={1} position="relative" display="none" hover={{ scope, display: 'flex' }} alignItems="center" justifyContent="center" paddingBottom={ETA_LIFT}>
                     <Text size="caption">{eta}</Text>
-                    {steps === null ? null : (
-                      <Box position="absolute" top={STEPS_BAR_TOP} left={0} width={BAR_CELLS} height={STEPS_BAR_ROWS} backgroundColor="promptBorder">
-                        <Box width={`${steps.percent}%`} height={STEPS_BAR_ROWS} backgroundColor={STEPS_COLOR} />
-                      </Box>
-                    )}
+                    <Box position="absolute" top={STEPS_BAR_TOP} left={0} width={BAR_CELLS} height={STEPS_BAR_ROWS}>
+                      {stepsBar(bar, STEPS_BAR_ROWS, true)}
+                    </Box>
                   </Box>
                 </Box>
               )}
-              {fit.percent === null ? null : steps === null || line.percent === null ? (
+              {fit.percent === null ? null : row.steps == null ? (
                 <Box width={fit.percent} flexShrink={0} justifyContent="flex-end">
                   <Text dimColor>{row.percent ?? ''}</Text>
                 </Box>
@@ -608,13 +665,16 @@ export const register: Register = (on, options) => {
                     <Text dimColor>{row.percent}</Text>
                   </Box>
                   <Box width={fit.percent} display="none" hover={{ scope, display: 'flex' }} justifyContent="flex-end">
-                    <Text color={STEPS_COLOR}>{steps.label}</Text>
+                    <Text color={STEPS_COLOR}>{row.steps}</Text>
                   </Box>
                 </Box>
               )}
               {fit.tokens === null ? null : (
                 <Box width={fit.tokens} flexShrink={0} justifyContent="flex-end">
-                  <Text dimColor>{row.tokens ?? ''}</Text>
+                  {/* The context, with no bar of its own: the tokens turn to warning, then to error, as it fills. */}
+                  <Text color={contextColor(line.percent)} dimColor={contextColor(line.percent) === undefined}>
+                    {row.tokens ?? ''}
+                  </Text>
                 </Box>
               )}
             </Box>

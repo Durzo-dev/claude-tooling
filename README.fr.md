@@ -39,7 +39,7 @@
 | --- | --- |
 | 🎤 **[Dictée](#-dictée)** | Dictée vocale locale : la voix est transcrite, un modèle de langage local retire les hésitations, tu relis, Entrée l'envoie à Claude. |
 | 🚦 **[Régie](#-régie)** | Un score de 1 à 10 par conversation, traduit en plafonds de processeur et en pauses de carte graphique pour tout ce qu'elle lance : builds, tests, émulateurs, rendus 3D. |
-| 🤖 **[Agents](#-agents)** | Un bandeau au-dessus de la saisie qui suit les sous-agents : état, tâche, modèle, dernière action, durée, remplissage du contexte. |
+| 🤖 **[Agents](#-agents)** | Un bandeau au-dessus de la saisie qui suit les sous-agents : état, tâche, modèle, dernière action, durée, avancement par étape. |
 | 🔎 **[Points à voir](#-points-à-voir)** | Sur une longue réponse, un encart liste les phrases à regarder (un échec, un travail non vérifié, une question) et les passe en gras. |
 | 📊 **[Jauges](#-jauges)** | Trois cases qui se remplissent comme des jauges : la conversation, le quota de 5 heures et celui de la semaine. |
 | 🆕 **[Mise à jour](#-mise-à-jour)** | Une rangée au-dessus de la saisie quand une nouvelle version sort, installée en un clic. |
@@ -102,7 +102,7 @@ Détails : [`regie/`](regie/README.fr.md).
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/agents.fr.light.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.fr.dark.anim.png">
-    <img src="docs/readme/agents.fr.light.anim.png" alt="Le bandeau des agents dans une bordure arrondie : la conversation principale et les sous-agents, une ligne chacun avec son état, sa tâche, son modèle, sa dernière action, sa durée, sa barre de contexte et ses tokens, alignés en tableau ; la souris sur la barre d'un sous-agent montre sa tâche, l'étape en cours à la place de son nom, « fin dans 9 min » en petit au-dessus de ses étapes et « 2/5 », puis sur son nom la carte de ses étapes, puis un clic sur « + 2 autres agents » les déplie" width="100%">
+    <img src="docs/readme/agents.fr.light.anim.png" alt="Le bandeau des agents dans une bordure arrondie : la conversation principale et les sous-agents, une ligne chacun avec son état, sa tâche, son modèle, sa dernière action, sa durée, une barre de ses étapes (celles faites en vert, celle en cours en bleu) et ses tokens, alignés en tableau ; la souris sur la barre d'un sous-agent montre l'étape en cours à la place de son nom, « fin dans 9 min » en petit au-dessus de ses étapes et la part faite de l'étape, puis sur son nom la carte de ses étapes, puis un clic sur « + 2 autres agents » les déplie" width="100%">
   </picture>
 </p>
 
@@ -111,13 +111,16 @@ de la saisie lui donne une ligne, qui disparaît une minute après la fin.
 
 - **Ce qu'il fait** : le nom de sa tâche (l'étape en cours s'affiche au survol), son
   modèle, sa dernière action ; chacune sur une ligne, qui défile quand elle dépasse sa place.
-- **Depuis quand et à quel point il est plein** : sa durée, et le remplissage de son contexte en barre, orange
-  à 70 % et rouge à 90 %, avec ses tokens.
-- **Quand il aura fini** : souris sur la barre, elle montre la tâche au lieu du contexte : le temps restant, « fin dans
-  12 min », en petit et centré au-dessus d'une barre des étapes faites, « 3/7 » à la place du pourcentage, et l'étape
-  en cours à la place du nom de la tâche, en bleu. Souris sur le nom, une carte liste toutes ses étapes, celle en
-  cours en bleu. Les agents rendent compte de leurs étapes, et les nomment, par l'outil du mod (celles de la conversation principale viennent de sa liste de tâches),
-  et l'estimation apprend, d'une session à l'autre, de combien les estimations des agents se trompaient.
+- **Depuis quand et où il en est** : sa durée, et sa tâche en barre de ses étapes : celles faites en vert, celle en
+  cours en bleu, remplie de la part faite (estimée d'après le temps que prennent ses étapes), avec la part faite de la
+  tâche. Un agent qui ne donne pas ses étapes a une barre en pointillés. Ses tokens passent à l'orange quand son
+  contexte est plein à 70 %, au rouge à 90 %.
+- **Quand il aura fini** : souris sur la barre, le temps restant pour toute la tâche, « fin dans 12 min », en petit
+  au-dessus de la barre, dont le bleu s'éclaire ; la part faite de l'étape en cours à la place de celle de la tâche,
+  et l'étape en cours à la place du nom de la tâche, toutes deux en bleu. Souris sur le nom, une carte liste toutes
+  ses étapes, celle en cours en bleu. Les agents rendent compte de leurs étapes, et les nomment, par l'outil du mod
+  (celles de la conversation principale viennent de sa liste de tâches), et l'estimation apprend, d'une session à
+  l'autre, de combien les estimations des agents se trompaient.
 - **Un tableau dans une bordure** : chaque colonne alignée d'une ligne à l'autre, un trait fin entre deux lignes,
   la bordure d'un bord du panneau à l'autre.
 - **Quatre lignes au plus**, celles en cours d'abord (celle qui finira le plus tôt en tête), puis « + 2 autres

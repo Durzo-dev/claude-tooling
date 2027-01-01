@@ -39,7 +39,7 @@
 | --- | --- |
 | 🎤 **[Dictée](#-dictée)** | Local voice dictation: the voice is transcribed, a local language model removes the hesitations, you review, Enter sends it to Claude. |
 | 🚦 **[Régie](#-régie)** | A score from 1 to 10 per conversation, turned into CPU caps and GPU pauses for everything it starts: builds, tests, emulators, 3D renders. |
-| 🤖 **[Agents](#-agents)** | A band above the prompt that follows the subagents: state, task, model, last action, time, context fill. |
+| 🤖 **[Agents](#-agents)** | A band above the prompt that follows the subagents: state, task, model, last action, time, progress by step. |
 | 🔎 **[Highlights](#-highlights)** | On a long reply, a box lists the sentences worth a look (a failure, unverified work, a question) and puts them in bold. |
 | 📊 **[Gauge](#-gauge)** | Three boxes that fill up like gauges: the conversation, the 5-hour quota and the weekly quota. |
 | 🆕 **[Update](#-update)** | A row above the prompt when a new version is out, installed in one click. |
@@ -99,7 +99,7 @@ Details: [`regie/`](regie/README.md).
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/agents.en.light.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/agents.en.dark.anim.png">
-    <img src="docs/readme/agents.en.light.anim.png" alt="The agents band in a rounded border: the main conversation and the subagents, one row each with its state, task, model, last action, time, context bar and tokens, lined up as a table; the pointer on a subagent's bar shows its task, the step at hand in place of its name, “done in 9 min” in small type over its steps and “2/5”, then on its name the card of its steps, then a click on « + 2 other agents » unfolds them" width="100%">
+    <img src="docs/readme/agents.en.light.anim.png" alt="The agents band in a rounded border: the main conversation and the subagents, one row each with its state, task, model, last action, time, a bar of its steps (the done ones green, the one at hand blue) and tokens, lined up as a table; the pointer on a subagent's bar shows the step at hand in place of its name, “done in 9 min” in small type over its steps and the step's share, then on its name the card of its steps, then a click on « + 2 other agents » unfolds them" width="100%">
   </picture>
 </p>
 
@@ -108,14 +108,14 @@ gone a minute after it ends.
 
 - **What it is doing**: the name of its task (the step at hand shows on hover), its model, its
   last action; each on one line, sliding by when longer than its room.
-- **How long and how full**: the time it has run, and its context fill as a bar that turns orange at 70 % and
-  red at 90 %, with its tokens.
-- **When it will be done**: with the pointer on the bar, it tells the task instead of the context: the time left, "done
-  in 12 min", in small type centred over a bar of the steps done, "3/7" in place of the share, and the step at hand in
-  place of the task's name, in blue. With the pointer on the name, a card lists all its steps, the one at hand in
-  blue. The agents
-  report their steps and name them through the mod's own tool (the main conversation's come from its task list), and the
-  estimate learns, session after session, how far off the agents' own estimates were.
+- **How long and how far**: the time it has run, and its task as a bar of its steps: the done ones green, the one at
+  hand blue, filled to the share of it done (estimated from the time its steps take), with the task's share done. An
+  agent that tells no steps has a dotted bar. Its tokens turn orange when its context is 70 % full, red at 90 %.
+- **When it will be done**: with the pointer on the bar, the time left for the whole task, "done in 12 min", in small
+  type over the bar, whose blue lights up; the share of the step at hand in place of the task's, and the step at hand
+  in place of the task's name, both in blue. With the pointer on the name, a card lists all its steps, the one at hand
+  in blue. The agents report their steps and name them through the mod's own tool (the main conversation's come from
+  its task list), and the estimate learns, session after session, how far off the agents' own estimates were.
 - **A table in a border**: every column lined up from one row to the next, a thin rule between two rows, the
   border from one edge of the panel to the other.
 - **Four rows at most**, running ones first (the one that will be done soonest first), then "+ 2 other agents": a

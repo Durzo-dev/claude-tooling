@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { CARD_TOP, ETA_LIFT, STEPS_COLOR, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
+import { BAR_TOP, CARD_TOP, DOT_ROWS, DOTS, ETA_LIFT, NO_SHARE, STEPS_BAR_TOP, STEPS_COLOR, STEPS_LIT, BAND_DROP, BAND_LIFT, bandRows, BORDER_CELLS, LINE_ROWS, LINE_RULE_GAP, LINE_RULE_ROWS, SLOT_ROWS, READ_EVERY_MS, REPORT_TOOL_NAME, RULE_BLEED, RULE_GAP, RULE_ROWS, textBar, textLine } from '../hooks/register'
 import { REPORT_INSTRUCTION } from '../hooks/progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID } from '../hooks/model-texts'
 import { PLAN_TOOL } from '../hooks/main'
@@ -131,7 +131,7 @@ test('two agents give two lines that follow them, and go a minute after the end;
   expect(shown).toContain('Read src/main.ts')
   expect(shown).toContain('Haiku')
   expect(shown).toContain('Sonnet')
-  expect(shown).toContain('10%')
+  expect(shown).toContain(NO_SHARE)
   expect(shown).toContain('20.0k')
   expect(shown).toContain('●')
   await ui.unmount()
@@ -141,7 +141,7 @@ test('two agents give two lines that follow them, and go a minute after the end;
   await clock.advance(READ_EVERY_MS)
   ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   shown = await texts(ui)
-  expect(shown).toContain('50%')
+  expect(shown).toContain('100k')
   expect(shown).toContain('4s')
   await ui.unmount()
 
@@ -180,7 +180,7 @@ test('on the terminal each agent is one line of plain text, and the fifth is cou
   const shown = mine(await texts(ui))
 
   expect(shown).toHaveLength(5)
-  expect(shown[0]).toBe('● task a4 · Haiku · starting · 6s · ▰▱▱▱▱▱▱▱ 10% · 20.0k'.replace('starting', 'starting'))
+  expect(shown[0]).toBe('● task a4 · Haiku · starting · 6s · 20.0k')
   expect(shown[4]).toBe('+ 1 other agent')
   await ui.unmount()
 })
@@ -222,9 +222,14 @@ test('the band goes above the other rows, the Dictée row under it', () => {
 })
 
 test('a line of text, in both languages', () => {
-  const line = { id: 'a', state: 'done', isNested: true, description: 'Find files', model: 'Haiku', action: 'Grep foo', seconds: 65, percent: 50, tokens: 850 } as const
+  const line = { id: 'a', state: 'done', isNested: true, description: 'Find files', model: 'Haiku', action: 'Grep foo', titles: { description: 'Find files', action: null }, seconds: 65, percent: 50, tokens: 850, eta: { kind: 'none' } } as const
 
-  expect(textLine(line, createTranslator('en'))).toBe('↳ ✓ Find files · Haiku · Grep foo · 1m05 · ▰▰▰▰▱▱▱▱ 50% · 850')
+  // No steps told: no bar; a context under 70 % is not said.
+  expect(textLine(line, createTranslator('en'))).toBe('↳ ✓ Find files · Haiku · Grep foo · 1m05 · 850')
+  // Steps told and ended well: the task's bar full; a context running full is said.
+  const told = { ...line, percent: 80, eta: { kind: 'ended', endAt: 0, done: 2, total: 4 } } as const
+  expect(textLine(told, createTranslator('en'))).toBe('↳ ✓ Find files · Haiku · Grep foo · 1m05 · ▰▰▰▰▰▰▰▰ 100% · 850 · context 80%')
+  expect(textLine({ ...told, state: 'failed' }, createTranslator('fr'))).toContain('▰▰▰▰▱▱▱▱ 50%')
   expect(textBar(100)).toBe('▰▰▰▰▰▰▰▰')
   expect(textLine({ ...line, state: 'running', action: null }, createTranslator('fr'))).toContain('démarrage')
 })
@@ -270,7 +275,7 @@ test('a report gives the end estimate shown over the bar; a bad one is refused w
   await ui.unmount()
 })
 
-test('on hover, once the steps are told, the bar fills to them and the share gives way to 3/7; both light together', async ($, on) => {
+test('the bar is the task\'s: a segment per step, the done ones green, the one at hand filled to its share; the share the task\'s, on hover the step\'s', async ($, on) => {
   const { clock, state } = world(on)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -279,30 +284,33 @@ test('on hover, once the steps are told, the bar fills to them and the share giv
   await report($, { done: 0, total: 7, estimate_minutes: 30 })
   await clock.advance(60_000)
   await report($, { done: 3, total: 7 })
-  await clock.advance(READ_EVERY_MS)
+  // Three steps in a minute, 20 s a step: 6 s into the fourth.
+  await clock.advance(READ_EVERY_MS * 3)
   const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
-  // Revealed on hover: the end estimate with its steps bar, and the steps in the share's column.
+  // The bar, and its thinner copy under the estimate on hover: 7 segments each, 3 done.
+  expect(boxes.filter(box => typeof box.props?.key === 'string' && (box.props.key as string).startsWith('step-')).length).toBe(14)
+  expect(boxes.filter(box => box.props?.backgroundColor === 'success')).toHaveLength(6)
+  // The one at hand filled to its share: in the accent, lit on hover.
+  expect(boxes.find(box => box.props?.backgroundColor === STEPS_COLOR)?.props?.width).toBe('30%')
+  expect(boxes.find(box => box.props?.backgroundColor === STEPS_LIT)?.props?.width).toBe('30%')
+  expect(boxes.find(box => box.props?.top === BAR_TOP)?.props).toMatchObject({ position: 'absolute', width: BAR_CELLS })
+  expect(boxes.find(box => box.props?.top === STEPS_BAR_TOP)?.props).toMatchObject({ position: 'absolute', width: BAR_CELLS })
+  // Revealed on hover: the estimate (centred, lifted, smaller) and the step's share in the share's column.
   const hidden = boxes.filter(box => box.props?.display === 'none')
   expect(hidden).toHaveLength(2)
-  expect(hidden[1]!.props?.width).toBeGreaterThanOrEqual(PERCENT_CELLS)
-  // The estimate: centred over the steps bar, lifted, in the smaller size.
   expect(hidden[0]!.props).toMatchObject({ justifyContent: 'center', paddingBottom: ETA_LIFT })
-  const estimate = ((await ui.findAll({ type: 'Text' } as never)) as { props?: Record<string, unknown>; text?: string }[]).filter(text => text.props?.size === 'caption')
-  expect(estimate).toHaveLength(1)
-  const fill = boxes.find(box => box.props?.backgroundColor === STEPS_COLOR)
-  expect(fill?.props?.width).toBe('43%')
-  // What gives way floats: the context bar and the context share.
-  const placed = boxes.filter(box => box.props?.position === 'absolute' && box.props?.key !== 'floating' && box.props?.backgroundColor !== 'promptBorder')
-  expect(placed.some(box => box.props?.justifyContent === 'flex-end')).toBe(true)
+  expect(hidden[1]!.props?.width).toBeGreaterThanOrEqual(PERCENT_CELLS)
+  const caption = ((await ui.findAll({ type: 'Text' } as never)) as { props?: Record<string, unknown> }[]).filter(text => text.props?.size === 'caption')
+  expect(caption).toHaveLength(1)
   const shown = await texts(ui)
-  expect(shown).toContain('3/7')
-  expect(shown).toContain('10%')
-  expect(shown.some(text => text.includes('step 3/7'))).toBe(false)
+  expect(shown).toContain('43%')
+  expect(shown).toContain('30%')
+  expect(shown.some(text => text.includes('3/7'))).toBe(false)
   await ui.unmount()
 })
 
-test('without steps told, the share stays the context\'s: nothing in its place, no steps bar', async ($, on) => {
+test('without steps told: a dotted track, a dash for the share, nothing in its place', async ($, on) => {
   const { clock, state } = world(on)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -311,8 +319,27 @@ test('without steps told, the share stays the context\'s: nothing in its place, 
   await clock.advance(READ_EVERY_MS)
   const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  expect(boxes.filter(box => box.props?.height === DOT_ROWS)).toHaveLength(DOTS * 2)
   expect(boxes.filter(box => box.props?.display === 'none')).toHaveLength(1)
-  expect(boxes.some(box => box.props?.backgroundColor === STEPS_COLOR)).toBe(false)
+  expect(boxes.some(box => box.props?.backgroundColor === STEPS_COLOR || box.props?.backgroundColor === 'success')).toBe(false)
+  expect(await texts(ui)).toContain(NO_SHARE)
+  await ui.unmount()
+})
+
+test('the context has no bar: the tokens turn to warning from 70 %, to error from 90 %, dimmed under', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a'), agent('b', { tokenCount: 150_000, startTime: START + 1 }), agent('c', { tokenCount: 190_000, startTime: START + 2 })]
+  await spawn($)
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const textNodes = (await ui.findAll({ type: 'Text' } as never)) as { props?: Record<string, unknown>; children?: unknown[] }[]
+  const styleOf = async (tokens: string) => (await ui.find({ type: 'Text', text: tokens } as never)) as { props?: Record<string, unknown> } | undefined
+  expect((await styleOf('20.0k'))?.props).toMatchObject({ dimColor: true })
+  expect((await styleOf('150k'))?.props).toMatchObject({ color: 'warning' })
+  expect((await styleOf('190k'))?.props).toMatchObject({ color: 'error' })
+  expect(textNodes.length).toBeGreaterThan(0)
   await ui.unmount()
 })
 
@@ -335,10 +362,10 @@ test('with the steps named: on hover of the bar the step at hand takes the task\
   const card = boxes.find(box => box.props?.top === CARD_TOP)!
   expect(card.props).toMatchObject({ position: 'absolute', display: 'none', borderStyle: 'round' })
   // The task's whole name first, then each step: the done one ticked, the one at hand marked, in the accent.
-  for (const text of ['T45 migration', 'Read the format', 'Write the migration', 'Check', '✓', '›', '1/3']) expect(shown).toContain(text)
+  for (const text of ['T45 migration', 'Read the format', 'Write the migration', 'Check', '✓', '›', '33%']) expect(shown).toContain(text)
   expect(shown.filter(text => text === 'Write the migration')).toHaveLength(2)
   const accent = textNodes.filter(text => text.props?.color === STEPS_COLOR).length
-  // The step in the task's place, its mark and its name in the card, the 1/3.
+  // The step in the task's place, its mark and its name in the card, the step's share.
   expect(accent).toBe(4)
   await ui.unmount()
 })
@@ -349,6 +376,7 @@ test('without names, the task is drawn as before: no card, no step in its place'
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   state.agents = [agent('a')]
   await spawn($)
+  await clock.advance(60_000)
   await report($, { done: 1, total: 3, estimate_minutes: 30 })
   await clock.advance(READ_EVERY_MS)
   const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
@@ -392,7 +420,7 @@ test('a task longer than its room slides by, a short one does not; the bar keeps
   let ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
   expect((await ui.findAll({ type: 'Svg' } as never)).length).toBe(1)
   const bars = (await ui.findAll({ type: 'Box' } as never)) as { props?: { width?: unknown; backgroundColor?: unknown } }[]
-  expect(bars.some(box => box.props?.width === BAR_CELLS && box.props?.backgroundColor === 'promptBorder')).toBe(true)
+  expect(bars.some(box => box.props?.width === BAR_CELLS && (box.props as Record<string, unknown>).flexDirection === 'row')).toBe(true)
   await ui.unmount()
 
   state.agents = [agent('a')]
@@ -424,7 +452,7 @@ test('a request of the main conversation is a line: its step, its steps done, it
   expect(shown).toContain('Main conversation')
   expect(shown.some(text => text.startsWith('Main conversation ·'))).toBe(false)
   expect(shown).toContain('Read the code')
-  expect(shown).toContain('25%')
+  expect(shown).toContain('0%')
   expect(shown.some(text => text.startsWith('done in ') && cellsOf(text) <= BAR_CELLS)).toBe(true)
   await ui.unmount()
 
@@ -436,7 +464,7 @@ test('a request of the main conversation is a line: its step, its steps done, it
   shown = await texts(ui)
   expect(shown).toContain('Main conversation')
   expect(shown).toContain('Write the fix')
-  expect(shown).toContain('1/3')
+  expect(shown).toContain('33%')
   expect(shown.some(text => text.startsWith('done in '))).toBe(true)
   await ui.unmount()
 
@@ -465,15 +493,15 @@ test('on hover only the bar gives way: the estimate takes its room, the time, sh
   // The bar floats (it moves out on hover); the estimate is in the line's flow, hidden until the pointer comes, in
   // the bar's width: revealed in place, not as a floating card.
   const placed = boxes.filter(box => box.props?.position === 'absolute' && box.props?.key !== 'floating')
-  expect(placed).toHaveLength(1)
-  expect(placed[0]!.props).toMatchObject({ width: BAR_CELLS, left: 0, backgroundColor: 'promptBorder' })
+  expect(placed).toHaveLength(2)
+  expect(placed[0]!.props).toMatchObject({ width: BAR_CELLS, left: 0, top: BAR_TOP })
   const hidden = boxes.filter(box => box.props?.display === 'none')
   expect(hidden).toHaveLength(1)
   expect(hidden[0]!.props?.position).not.toBe('absolute')
   expect(hidden[0]!.props?.width).toBe(BAR_CELLS)
   // The figures are plain texts of the line, outside both.
   const shown = await texts(ui)
-  for (const figure of ['2s', '10%', '20.0k']) expect(shown).toContain(figure)
+  for (const figure of ['2s', NO_SHARE, '20.0k']) expect(shown).toContain(figure)
   expect(shown).toContain('end not estimated yet')
   await ui.unmount()
 })
@@ -548,7 +576,8 @@ test('a line is drawn with the gap the fit counts, in cells: a step name would b
   const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
   await ui.unmount()
 
-  const lines = boxes.filter(box => box.props?.flexDirection === 'row' && box.props?.gap !== undefined)
+  // The line's own gap: the bar's segments and dots keep theirs.
+  const lines = boxes.filter(box => box.props?.flexDirection === 'row' && box.props?.gap !== undefined && box.props?.width !== BAR_CELLS)
   expect(lines.length).toBeGreaterThan(0)
   expect(lines.every(box => box.props?.gap === GAP_CELLS)).toBe(true)
 })

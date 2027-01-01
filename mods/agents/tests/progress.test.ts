@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { createTranslator } from '../hooks/i18n'
-import { clockText, estimateEnd, etaChoices, etaSteps, etaText, MAX_STEP_NAME, stepsOfReports, FLOOR_MS, KEPT_RATIOS, learnRatio, leftText, MAX_RATIO, MIN_RATIO, ownEstimateMs, paceMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from '../hooks/progress'
+import { clockText, estimateEnd, etaChoices, etaText, MAX_STEP_SHARE, stepStart, taskBar, taskPercent, MAX_STEP_NAME, stepsOfReports, FLOOR_MS, KEPT_RATIOS, learnRatio, leftText, MAX_RATIO, MIN_RATIO, ownEstimateMs, paceMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from '../hooks/progress'
 import type { Report } from '../hooks/progress'
 
 const MIN = 60_000
@@ -136,14 +136,37 @@ test('the forms of the estimate, longest first: the end and the time left, the t
   expect(etaChoices({ kind: 'ended', endAt: local }, en)).toEqual(['done at 2:05 PM'])
 })
 
-test('the steps shown on hover: the label and the bar\'s fill, only while an agent that told them runs', () => {
-  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 3, total: 7 })).toEqual({ label: '3/7', percent: 43 })
-  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 0, total: 4 })).toEqual({ label: '0/4', percent: 0 })
-  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 5, total: 5 })).toEqual({ label: '5/5', percent: 100 })
-  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: null, total: null })).toBeNull()
-  expect(etaSteps({ kind: 'running', endAt: 0, remainingMs: 1, done: 0, total: 0 })).toBeNull()
-  expect(etaSteps({ kind: 'ended', endAt: 0 })).toBeNull()
-  expect(etaSteps({ kind: 'none' })).toBeNull()
+test('the step at hand began when the steps done last moved; the start before any', () => {
+  expect(stepStart(START, [])).toBe(START)
+  expect(stepStart(START, [{ at: at(1), done: 0, total: 3 }])).toBe(START)
+  expect(stepStart(START, [{ at: at(1), done: 0, total: 3 }, { at: at(4), done: 1, total: 3 }, { at: at(6), done: 1, total: 4 }])).toBe(at(4))
+})
+
+test('the step at hand\'s share: its time over a step\'s, from the pace, else the estimate shared; under 100 while it runs', () => {
+  // No step done yet: 30 minutes for 3 steps, 10 a step; 4 minutes in.
+  const early = run([{ at: at(0), done: 0, total: 3, estimateMinutes: 30 }], at(4))
+  expect(early.kind === 'running' && early.stepShare).toBe(40)
+  // Two steps of 5 minutes: the pace; 2 minutes into the third.
+  const paced = run([{ at: at(0), done: 0, total: 4 }, { at: at(5), done: 1, total: 4 }, { at: at(10), done: 2, total: 4 }], at(12))
+  expect(paced.kind === 'running' && paced.stepShare).toBe(40)
+  // Longer than a step: held at MAX_STEP_SHARE.
+  const late = run([{ at: at(0), done: 0, total: 4 }, { at: at(5), done: 1, total: 4 }], at(30))
+  expect(late.kind === 'running' && late.stepShare).toBe(MAX_STEP_SHARE)
+  // All done, or nothing to go by: none.
+  const all = run([{ at: at(0), done: 0, total: 2 }, { at: at(5), done: 2, total: 2 }], at(6))
+  expect(all.kind === 'running' && all.stepShare).toBeNull()
+})
+
+test('the task\'s bar: its steps while it runs; ended, its last ones, all of them done when it ended well', () => {
+  expect(taskBar({ kind: 'running', endAt: 0, remainingMs: 1, done: 3, total: 7, stepShare: 20 }, 'running')).toEqual({ done: 3, total: 7, stepShare: 20 })
+  expect(taskBar({ kind: 'running', endAt: 0, remainingMs: 1, done: null, total: null }, 'running')).toBeNull()
+  expect(taskBar({ kind: 'ended', endAt: 0, done: 3, total: 7 }, 'done')).toEqual({ done: 7, total: 7, stepShare: null })
+  expect(taskBar({ kind: 'ended', endAt: 0, done: 3, total: 7 }, 'failed')).toEqual({ done: 3, total: 7, stepShare: null })
+  expect(taskBar({ kind: 'ended', endAt: 0 }, 'done')).toBeNull()
+  expect(taskBar({ kind: 'none' }, 'running')).toBeNull()
+  expect(taskPercent({ done: 3, total: 7, stepShare: null })).toBe(43)
+  // An ended agent keeps its last report's steps.
+  expect(estimateEnd({ startTime: START, now: at(9), reports: [{ at: at(1), done: 2, total: 5 }], isActive: false, endedAt: at(8), ratio: 1 })).toEqual({ kind: 'ended', endAt: at(8), done: 2, total: 5 })
 })
 
 test('the steps\' names: as many as total, each trimmed to one line, 1 to MAX_STEP_NAME characters; else refused', () => {

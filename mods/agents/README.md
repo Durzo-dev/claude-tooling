@@ -15,7 +15,7 @@ one line each:
   on hover only (see below);
 - the model in short (Sonnet, Haiku, Opus);
 - the last action: the last tool and file called, else the agent's own progress summary when that says something new;
-- the elapsed time, a bar of the context window filled (16 cells, it never shrinks: the room goes to the task's name; sharing the room with the action, the task keeps at least two thirds of it, `TASK_SHARE`), its percentage, the tokens.
+- the elapsed time, a bar of the task's steps (16 cells, it never shrinks: the room goes to the task's name; sharing the room with the action, the task keeps at least two thirds of it, `TASK_SHARE`), the task's share done, the tokens, which turn to warning when the context is 70 % full and to error at 90 % (the context has no bar).
 
 The band is laid out as a table: each column (icon, task, model, action, then time, bar, share, tokens) is as wide
 as its widest text among the lines, so that every column lines up from one line to the next; the room left over
@@ -26,15 +26,21 @@ line: when their columns cannot both hold their widest text, they share the room
 line longer than its column slides by, one way, round and round (cut by "…" when the system asks for less
 motion), as the gauges' long lines do.
 
-**The task, on hover.** The bar and the share tell the context; with the pointer on either (one hover group), they
-tell the task. The bar gives its place to the end estimate, which is for the agent's whole task, in the longest form
-its room holds ("done ≈ 2:32 PM · in 12 min", else the time left alone, "done in 12 min", else the end's time alone),
-in the smaller size (`caption`), centred and lifted a little over a thin blue bar of the steps done; the share gives its place to the steps, "3/7", in blue; and the task's name gives its place to the step at hand, in blue, when
-the agent named its steps. "end not estimated yet" before
-the first report; "done at 2:20 PM" once it ended; with no steps told, the share stays the context's. The time and
-tokens stay where they are. The bar and the share move out of the band (it clips them) and the task comes in:
-nothing is drawn over anything, and no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in the bar's width: a
-floating box revealed on hover is drawn by the app as a card over the band, not in the row.
+**The bar.** A segment per step (`MAX_SEGMENTS`, 20; past it, one bar): the done ones green, the one at hand in the
+accent, filled to its share, those to come the track's colour. The share of the step at hand is the time since the
+last step done over the time a step takes (the agent's pace, else its own estimate shared among its steps), at most
+99 % until the agent says the step is done. An agent that ended well has every segment done; one that told no steps
+has a dotted track and "–" for its share.
+
+**The task, on hover.** With the pointer on the bar or the share (one hover group), the bar gives its place to the end
+estimate, which is for the agent's whole task, in the longest form its room holds ("done ≈ 2:32 PM · in 12 min", else
+the time left alone, "done in 12 min", else the end's time alone), in the smaller size (`caption`), centred and lifted
+over a thinner copy of the bar, whose step at hand lights up (`permissionShimmer`, the app's accent hover fill). The
+share gives its place to the share of the step at hand, in blue; and the task's name to the step at hand, in blue,
+when the agent named its steps. "end not estimated yet" before the first report; "done at 2:20 PM" once it ended. The
+time and tokens stay where they are. What gives way moves out of the band (it clips it) and the task comes in: nothing
+is drawn over anything, and no hook runs. The estimate's box is in the line's flow, hidden until the pointer comes, in
+the bar's width: a floating box revealed on hover is drawn by the app as a card over the band, not in the row.
 
 **The steps, on the task.** With the pointer on the task's name of an agent that named its steps, a card opens under
 the line: the task's whole name, then each step, the done ones ticked and dimmed, the one at hand marked `›` in blue
@@ -45,8 +51,8 @@ There is no cost (the plan is a subscription). Agents that another agent started
 appear like any other. At most 4 lines are shown (the setting `max_lines`), the running ones first (the one that will be done soonest first, by its estimate; those with none yet after, oldest first), then the finished ones
 (latest first); the rest is one line, "+ N other agents". With nothing to show, the mod draws nothing.
 
-On the terminal each line is plain text (`● task · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`), with no
-estimate (no hover there).
+On the terminal each line is plain text (`● task · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`, the bar the
+task's; `· context 80%` at the end once the context is 70 % full), with no estimate (no hover there).
 
 The band is drawn first: the row of the `dictee-button` mod (Dictée button and Régie dial) stays under it, by an
 `AbovePromptList` hook that puts the band's row first.

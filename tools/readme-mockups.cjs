@@ -36,14 +36,14 @@ const THEMES = {
     text: '#f0f0f0', text2: '#a6a6a6', faint: '#8c8c8c', code: '#2e2e2e',
     fill: '#515151', cellBorder: '#414141', track: 'rgba(255,255,255,.16)',
     warn: '#e49c06', warnFill: '#b36b004d', warnBorder: '#f2a60099', claude: '#d97757', success: '#3fb950', error: '#f85149',
-    accent: '#6aa9f2', accentGround: 'rgba(37,125,224,.18)', switchOff: '#5a5a5a',
+    accent: '#6aa9f2', accentLit: '#a8cdf8', accentGround: 'rgba(37,125,224,.18)', switchOff: '#5a5a5a',
   },
   light: {
     page: '#f9f9f7', panel: '#eeeeea', input: '#ffffff', inputBorder: '#d6d6d1', btn: '#dfdfda', send: '#c6613f',
     text: '#1a1a1a', text2: '#5f5f5b', faint: '#8f8f8a', code: '#e9e9e5',
     fill: '#d0d0cb', cellBorder: '#c6c6c1', track: 'rgba(0,0,0,.14)',
     warn: '#8a5a00', warnFill: '#f2a60040', warnBorder: '#c98a0099', claude: '#c96442', success: '#1a7f37', error: '#cf222e',
-    accent: '#1f6fd1', accentGround: 'rgba(37,125,224,.12)', switchOff: '#b9b9b4',
+    accent: '#1f6fd1', accentLit: '#0a4fa8', accentGround: 'rgba(37,125,224,.12)', switchOff: '#b9b9b4',
   },
 }
 
@@ -64,6 +64,7 @@ const TEXTS = {
     fold: 'Réduire',
     // What the band shows in a bar's place with the pointer on it: the time left (agents/hooks/progress.ts etaChoices).
     etaLeft: (minutes) => `fin dans ${minutes}${NB}min`,
+    steps: { 'Conversation principale': { done: 2, total: 5, step: 70 }, 'T45 · migration du format': { done: 2, total: 5, step: 45 }, 'T46 · captures headless': { done: 4, total: 6, step: 20 }, 'T47 · traductions': { done: 0, total: 3, step: 60 }, 'T42 · relecture du format': { done: 4, total: 4 } },
     demoSteps: ['Lire l\'ancien format', 'Écrire la migration', 'Convertir les fichiers de test', 'Vérifier les captures', 'Mettre à jour la doc'],
     // state, task, model, last action, seconds run, context fill (%). The running ones in the band's order: the one
     // that will be done soonest first (the mod orders them by their estimated end).
@@ -107,6 +108,7 @@ const TEXTS = {
     agentsMore: (n) => (n > 1 ? `+ ${n} other agents` : `+ ${n} other agent`),
     fold: 'Fold',
     etaLeft: (minutes) => `done in ${minutes} min`,
+    steps: { 'Main conversation': { done: 2, total: 5, step: 70 }, 'T45 · format migration': { done: 2, total: 5, step: 45 }, 'T46 · headless captures': { done: 4, total: 6, step: 20 }, 'T47 · translations': { done: 0, total: 3, step: 60 }, 'T42 · format review': { done: 4, total: 4 } },
     demoSteps: ['Read the old format', 'Write the migration', 'Convert the test files', 'Check the screenshots', 'Update the docs'],
     agents: [
       ['running', 'Main conversation', 'Opus', 'Edit src/export.mjs', 372, 34],
@@ -226,15 +228,22 @@ function stepsCard(t, list) {
 
 function band(t, x, rows, hidden, o = {}) {
   const pointer = `<svg class="cursor" width="14" height="18" viewBox="0 0 14 18"><path d="M1 1v14l3.6-3.4 2.4 5.4 2.4-1-2.4-5.3H12z" fill="#fff" stroke="#000" stroke-width="1"/></svg>`
+  // The bar is the task's progress, one segment per step (x.steps: per task, { done, total, step } or none): the done
+  // ones green, the one at hand in the accent filled to its share (lit on hover), a dotted track without steps.
+  const segBar = (steps, thin, lit) => steps == null
+    ? `<span class="sbar${thin ? ' thin' : ''}"><i class="none"></i></span>`
+    : `<span class="sbar${thin ? ' thin' : ''}">${Array.from({ length: steps.total }, (_, k) => (k === steps.done ? `<i style="background:linear-gradient(90deg,${lit ? t.accentLit : t.accent} ${steps.step ?? 0}%,${t.track} ${steps.step ?? 0}%)"></i>` : `<i style="background:${k < steps.done ? t.success : t.track}"></i>`)).join('')}</span>`
   const line = ([state, description, model, action, seconds, percent], index) => {
-    const bar = percent >= 90 ? t.error : percent >= 70 ? t.warn : t.success
     const color = { running: t.claude, done: t.success, failed: t.error, stopped: t.warn }[state]
+    const steps = x.steps[description] ?? null
     const isHovered = o.hover?.row === index && o.hover.text !== null
     const task = isHovered && o.hover.stepName ? `<span class="task" style="color:${t.accent}">${esc(o.hover.stepName)}</span>` : `<span class="task">${esc(description)}</span>`
-    const card = o.list?.row === index ? `<span class="tcell">${task}${o.list.open ? stepsCard(t, { ...o.list, title: description }) : ''}${pointer}</span>` : task
-    return `<span style="color:${color}">${ICONS[state]}</span>${card}<span class="dim">${model}</span><span class="dim act">${esc(action)}</span><span></span><span class="dim num">${duration(seconds)}</span>${o.hover?.row === index
-      ? `<span class="eta">${o.hover.text === null ? `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>` : `<span class="txt">${esc(o.hover.text)}</span><span class="steps"><i style="width:${o.hover.steps.percent}%;background:${t.accent}"></i></span>`}${o.hover.cursor ? pointer : ''}</span>`
-      : `<span class="bar"><i style="width:${Math.round(percent)}%;background:${bar}"></i></span>`}${o.hover?.row === index && o.hover.text !== null ? `<span class="num" style="color:${t.accent}">${o.hover.steps.label}</span>` : `<span class="dim num">${Math.round(percent)}%</span>`}<span class="dim num">${tokens(percent * 2000)}</span>`
+    const cell = o.list?.row === index ? `<span class="tcell">${task}${o.list.open ? stepsCard(t, { ...o.list, title: description }) : ''}${pointer}</span>` : task
+    const share = steps === null ? '<span class="dim num">–</span>' : isHovered ? `<span class="num" style="color:${t.accent}">${steps.step}%</span>` : `<span class="dim num">${Math.round((steps.done / steps.total) * 100)}%</span>`
+    const ctx = percent >= 90 ? t.error : percent >= 70 ? t.warn : null
+    const tok = `<span class="${ctx ? 'num' : 'dim num'}"${ctx ? ` style="color:${ctx}"` : ''}>${tokens(percent * 2000)}</span>`
+    const barCell = isHovered ? `<span class="eta"><span class="txt">${esc(o.hover.text)}</span>${segBar(steps, true, true)}${pointer}</span>` : o.hover?.row === index ? `<span class="eta">${segBar(steps, false)}${pointer}</span>` : segBar(steps, false)
+    return `<span style="color:${color}">${ICONS[state]}</span>${cell}<span class="dim">${model}</span><span class="dim act">${esc(action)}</span><span></span><span class="dim num">${duration(seconds)}</span>${barCell}${share}${tok}`
   }
   const shown = o.unfolded ? [...rows, ...hidden] : rows
   const lines = shown.map((row, index) => `${index > 0 ? '<i class="rule"></i>' : ''}${line(row, index)}`).join('')
@@ -359,7 +368,7 @@ const SCENES = {
       // The migration agent, a subagent at the third of its five steps (agents/hooks/progress.ts etaSteps, stepsOfReports),
       // found by its task: its line moves up once the search above it is done.
       const row = rows.findIndex((line) => line[1] === x.agents[2][1])
-      const hover = onBar ? { row, text: s >= 1.2 ? x.etaLeft(9) : null, steps: { label: '2/5', percent: 40 }, stepName: x.demoSteps[2], cursor: true } : undefined
+      const hover = onBar ? { row, text: s >= 1.2 ? x.etaLeft(9) : null, stepName: x.demoSteps[2], cursor: true } : undefined
       const list = onTask ? { row, steps: x.demoSteps, current: 2, open: s >= 4.8 } : undefined
       const unfolded = isMoving && s >= 9.4 && s < 13.4
       const cursor = isMoving && ((s >= 8.4 && s < 9.8) || (s >= 12.4 && s < 13.8))
@@ -412,6 +421,7 @@ html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/
 .tcell{position:relative;overflow:visible} .tcell .cursor{left:70px;top:8px;margin-left:0;z-index:3}
 .scard{position:absolute;left:-8px;top:24px;z-index:2;background:${t.input};border:1px solid ${t.fill};border-radius:8px;padding:6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12px;line-height:1.7}
 .sh{font-weight:600;color:${t.text}} .si{display:flex;gap:7px} .si span{width:10px;text-align:center} .si.done{color:${t.text2}} .si.now{font-weight:600} .si.todo{color:${t.faint}}
+.sbar{display:flex;gap:3px;height:5px} .sbar i{flex:1;border-radius:2px} .sbar i.none{background:transparent;border:1px dashed ${t.track}} .eta .sbar.thin{position:absolute;left:0;right:0;bottom:-2px;height:4px}
 .eta{position:relative;display:flex;align-items:center;justify-content:center;height:18px} .eta .bar{flex:1} .eta .txt{font-size:11.5px;position:relative;top:-5px} .eta .steps{position:absolute;left:0;right:0;bottom:-2px;height:4px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}
 .bar{height:4px;border-radius:2px;background:${t.track};overflow:hidden} .bar i{display:block;height:100%}
 .update{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;white-space:nowrap}

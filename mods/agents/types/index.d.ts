@@ -37,11 +37,14 @@ export type StepList = { names: string[]; current: number }
 /** `steps`: the names of all the steps, in order, when the agent gave them (as many as `total`). */
 export type Report = { at: number; done: number; total: number; estimateMinutes?: number; steps?: string[] }
 
-/** What the band says of an agent's end. */
+/**
+ * What the band says of an agent's end. Running: `stepShare`, the share of the step at hand done, 0 to 99, estimated
+ * from the time a step takes (null when unknown). Ended: its last report's steps, when it gave any.
+ */
 export type Eta =
   | { kind: 'none' }
-  | { kind: 'running'; endAt: number; remainingMs: number; done: number | null; total: number | null }
-  | { kind: 'ended'; endAt: number }
+  | { kind: 'running'; endAt: number; remainingMs: number; done: number | null; total: number | null; stepShare?: number | null }
+  | { kind: 'ended'; endAt: number; done?: number; total?: number }
 
 /** One step of the main conversation's task list, as the app's plan tool gives it. */
 export type PlanItem = { content: string; status: 'pending' | 'in_progress' | 'completed' }

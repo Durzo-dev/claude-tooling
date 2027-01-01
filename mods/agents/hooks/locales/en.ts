@@ -14,6 +14,7 @@ export default {
   'left.soon': 'under a minute',
   'left.minutes': '{minutes} min',
   'left.hours': '{hours} h {minutes}',
+  'context.full': 'context {percent}%',
   'main.task': 'Main conversation',
   'eta.time': 'done ≈ {time}',
   'eta.left': 'done in {left}',

@@ -16,7 +16,7 @@ fin, le bandeau montre une ligne pour chacun :
 - le modèle en court (Sonnet, Haiku, Opus) ;
 - la dernière action : le dernier outil et fichier appelés, sinon le résumé d'avancement de l'agent quand il dit
   quelque chose de neuf ;
-- la durée, une barre du contexte rempli (16 cellules, elle ne rétrécit jamais : la place va au nom de la tâche ; quand elle partage la place avec l'action, la tâche en garde au moins les deux tiers, `TASK_SHARE`), son pourcentage, les tokens.
+- la durée, une barre des étapes de la tâche (16 cellules, elle ne rétrécit jamais : la place va au nom de la tâche ; quand elle partage la place avec l'action, la tâche en garde au moins les deux tiers, `TASK_SHARE`), la part faite de la tâche, les tokens, en couleur d'alerte quand le contexte est plein à 70 %, d'erreur à 90 % (le contexte n'a pas de barre).
 
 Le bandeau est disposé en tableau : chaque colonne (icône, tâche, modèle, action, puis durée, barre, pourcentage,
 tokens) a la largeur de son texte le plus long parmi les lignes, pour que toutes s'alignent d'une ligne à l'autre ;
@@ -27,17 +27,22 @@ ligne : quand leurs colonnes ne peuvent pas toutes deux tenir leur texte le plus
 (la tâche au moins la moitié), et une ligne plus longue que sa colonne défile, dans un seul sens, en boucle (coupée
 par « … » si le système demande moins d'animations), comme les lignes longues des jauges.
 
-**La tâche, au survol.** La barre et le pourcentage disent le contexte ; souris sur l'une ou l'autre (un même groupe
-de survol), ils disent la tâche. La barre laisse sa place à la fin estimée, qui vaut pour toute la tâche de l'agent,
-dans la forme la plus longue qui y tient (« fin ≈ 14 h 32 · dans 12 min », sinon le temps restant seul,
-« fin dans 12 min », sinon l'heure seule), en petit (`caption`), centrée et un peu remontée au-dessus d'une fine barre bleue des étapes faites ; le pourcentage
-laisse sa place aux étapes, « 3/7 », en bleu ; et le nom de la tâche laisse la sienne à l'étape en cours, en bleu,
-quand l'agent a nommé ses étapes. « fin pas encore estimée » avant le premier compte rendu ; « terminé à
-14 h 20 » une fois fini ; sans étapes connues, le pourcentage reste celui du contexte. La durée et les tokens
-restent en place. La barre et le pourcentage sortent du bandeau (qui les coupe) et la tâche entre : rien n'est
-dessiné par-dessus rien, et aucun hook ne tourne. La boîte de l'estimation est dans le flux de la ligne, cachée jusqu'au survol, de la largeur de
-la barre : une boîte flottante révélée au survol est dessinée par l'application comme une carte au-dessus du bandeau,
-pas dans la rangée.
+**La barre.** Une case par étape (`MAX_SEGMENTS`, 20 ; au-delà, une seule barre) : celles faites en vert, celle en
+cours dans l'accent, remplie de sa part faite, celles à venir de la couleur de la piste. La part faite de l'étape en
+cours est le temps depuis la dernière étape finie sur le temps que prend une étape (le rythme de l'agent, sinon sa
+propre estimation partagée entre ses étapes), 99 % au plus tant que l'agent n'a pas dit l'étape finie. Un agent qui a
+bien fini a toutes ses cases faites ; un agent qui n'a pas donné d'étapes a une piste en pointillés et « – » comme part.
+
+**La tâche, au survol.** Souris sur la barre ou la part (un même groupe de survol), la barre laisse sa place à la fin
+estimée, qui vaut pour toute la tâche de l'agent, dans la forme la plus longue qui y tient (« fin ≈ 14 h 32 · dans
+12 min », sinon le temps restant seul, « fin dans 12 min », sinon l'heure seule), en petit (`caption`), centrée et
+remontée au-dessus d'une copie plus fine de la barre, dont l'étape en cours s'éclaire (`permissionShimmer`, le
+remplissage de survol de l'accent dans l'app). La part laisse sa place à celle de l'étape en cours, en bleu ; et le nom
+de la tâche à l'étape en cours, en bleu, quand l'agent a nommé ses étapes. « fin pas encore estimée » avant le premier
+compte rendu ; « terminé à 14 h 20 » une fois fini. La durée et les tokens restent en place. Ce qui laisse sa place sort
+du bandeau (qui le coupe) et la tâche entre : rien n'est dessiné par-dessus rien, et aucun hook ne tourne. La boîte de
+l'estimation est dans le flux de la ligne, cachée jusqu'au survol, de la largeur de la barre : une boîte flottante
+révélée au survol est dessinée par l'application comme une carte au-dessus du bandeau, pas dans la rangée.
 
 **Les étapes, sur la tâche.** Souris sur le nom de la tâche d'un agent qui a nommé ses étapes, une carte s'ouvre sous
 la ligne : le nom entier de la tâche, puis chaque étape, celles faites cochées et grisées, celle en cours marquée `›`
@@ -50,7 +55,8 @@ apparaissent comme les autres. 4 lignes au plus (le réglage `max_lines`), celle
 (la plus récente en tête) ; le reste tient en une ligne, « + N autres agents ». Sans rien à montrer, le mod ne
 dessine rien.
 
-En terminal, chaque ligne est du texte simple (`● tâche · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`), sans
+En terminal, chaque ligne est du texte simple (`● tâche · Haiku · Read src/a.ts · 12s · ▰▰▱▱▱▱▱▱ 25% · 50k`, la barre
+étant celle de la tâche ; `· contexte 80 %` à la fin dès que le contexte est plein à 70 %), sans
 estimation (pas de survol).
 
 Le bandeau passe en premier : la rangée du mod `dictee-button` (bouton Dictée et cadran Régie) reste en dessous, par

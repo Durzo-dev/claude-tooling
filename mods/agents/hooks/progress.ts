@@ -161,11 +161,12 @@ export function estimateEnd(input: {
 }): Eta {
   const { startTime, now, reports, isActive, endedAt, ratio } = input
 
+  const last = reports.at(-1)
+
   if (!isActive) {
-    return { kind: 'ended', endAt: endedAt ?? now }
+    return { kind: 'ended', endAt: endedAt ?? now, ...(last === undefined ? {} : { done: last.done, total: last.total }) }
   }
 
-  const last = reports.at(-1)
   const own = ownEstimateMs(reports)
   const prior = own === null ? null : own * clamp(ratio, MIN_RATIO, MAX_RATIO)
   const pace = paceMs(startTime, reports)
@@ -190,8 +191,51 @@ export function estimateEnd(input: {
 
   endAt = Math.max(endAt, now + FLOOR_MS)
 
-  return { kind: 'running', endAt, remainingMs: endAt - now, done: last.done, total: last.total }
+  // The step at hand: the time since the last step done, over the time a step takes (its pace, else its own estimate
+  // shared among its steps), kept under 100 until the agent says it is done.
+  const stepMs = pace ?? (prior === null ? null : prior / last.total)
+  const since = stepStart(startTime, reports)
+  const stepShare = stepMs === null || stepMs <= 0 || last.done >= last.total ? null : clamp(Math.floor(((now - since) / stepMs) * 100), 0, MAX_STEP_SHARE)
+
+  return { kind: 'running', endAt, remainingMs: endAt - now, done: last.done, total: last.total, stepShare }
 }
+
+/** The share of the step at hand is at most this while it runs: 100 only once the agent reports it done. */
+export const MAX_STEP_SHARE = 99
+
+/** When the step at hand began: the report that first counted the steps done as they are now, else the start. */
+export function stepStart(startTime: number, reports: readonly Report[]): number {
+  const last = reports.at(-1)
+
+  if (last === undefined || last.done === 0) {
+    return startTime
+  }
+
+  let at = last.at
+  for (let i = reports.length - 1; i >= 0 && reports[i]!.done === last.done; i--) {
+    at = reports[i]!.at
+  }
+
+  return at
+}
+
+/** The task's bar: its steps done and in all, the share of the one at hand. An agent that ended well has them all done. */
+export type TaskBar = { done: number; total: number; stepShare: number | null }
+
+export function taskBar(eta: Eta, state: 'running' | 'done' | 'failed' | 'stopped'): TaskBar | null {
+  if (eta.kind === 'running') {
+    return eta.done === null || eta.total === null || eta.total <= 0 ? null : { done: eta.done, total: eta.total, stepShare: eta.stepShare ?? null }
+  }
+
+  if (eta.kind === 'ended' && eta.total !== undefined && eta.total > 0 && eta.done !== undefined) {
+    return { done: state === 'done' ? eta.total : eta.done, total: eta.total, stepShare: null }
+  }
+
+  return null
+}
+
+/** The task done, in whole percent. */
+export const taskPercent = (bar: TaskBar): number => Math.round((bar.done / bar.total) * 100)
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -221,8 +265,7 @@ export function leftText(ms: number, t: Translate): string {
 /**
  * What the band shows in an agent's bar's place while the pointer is on it, longest form first: the end's time and
  * the time left, the time left alone, the end's time alone. The drawing takes the first one the bar's room holds:
- * the time left comes before the end's time, being what one looks for. The steps are not in it: they take the
- * share's place (etaSteps).
+ * the time left comes before the end's time, being what one looks for. The steps are not in it: the bar shows them.
  */
 export function etaChoices(eta: Eta, t: Translate): string[] {
   if (eta.kind !== 'running') {
@@ -234,18 +277,6 @@ export function etaChoices(eta: Eta, t: Translate): string[] {
   const plain = t('eta.running', { time, left })
 
   return [...new Set([plain, t('eta.left', { left }), t('eta.time', { time })])]
-}
-
-/**
- * The task's steps, shown on hover: the bar then fills to the steps done and the share's column says `3/7`. Null
- * while the agent has said none (or has ended): the bar and the share stay those of its context.
- */
-export function etaSteps(eta: Eta): { label: string; percent: number } | null {
-  if (eta.kind !== 'running' || eta.done === null || eta.total === null || eta.total <= 0) {
-    return null
-  }
-
-  return { label: `${eta.done}/${eta.total}`, percent: Math.round((eta.done / eta.total) * 100) }
 }
 
 /** The end estimate in full: when, how long from now, and the steps when known. */
