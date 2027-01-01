@@ -70,7 +70,7 @@ Off, the mod sleeps: no band, no report tool, nothing asked of the agents, nothi
 
 `/claude-tooling` in a conversation shows them above the prompt (row of the `update` mod); a terminal has them in `/config` too. A change applies right away: it reloads the mod. Their titles and descriptions there are in English (a manifest holds one language).
 
-## How the end is estimated
+## How the end and the step's share are estimated
 
 - **The agents report.** The mod declares a tool, `mcp__agents__report_progress` (`done`, `total`, on the first
   call `estimate_minutes`, and `steps`, the names of all the steps, on the first call and when the plan changes), answered at once with no permission asked. A line is added to each new subagent's task
@@ -82,6 +82,9 @@ Off, the mod sleeps: no band, no report tool, nothing asked of the agents, nothi
 - **The estimate** (`hooks/progress.ts`): the pace of the latest steps (each step back weighs 0.6 of the next) times
   the steps left, counted from the latest report, blended with the agent's own estimate; the pace weighs as much as
   the share of the task done, a quarter at least once a step is done. Never sooner than 30 s from now while it runs.
+- **The step at hand** (`hooks/progress.ts`, `stepShare`): the time since the last step done (`stepStart`) over the
+  time a step takes (the pace, else its own estimate shared among its steps), at most 99 % (`MAX_STEP_SHARE`) until
+  the agent reports the step done. It fills the step's segment and, on hover, takes the share's place.
 - **It learns.** When an agent that gave its own estimate ends, its real run over that estimate is kept (the latest
   30, in `$.store`, across sessions); the median of those ratios corrects the next agents' estimates.
 
@@ -92,8 +95,8 @@ Off, the mod sleeps: no band, no report tool, nothing asked of the agents, nothi
 | `.claude-plugin/plugin.json` | Manifest. |
 | `hooks/register.tsx` | The hooks: the tool and its reports, turns, task list, system prompt section, reading, drawing. |
 | `hooks/rows.ts` | Pure: agents and last actions in, lines out (order, limit, model, percent, tokens, end of an agent). |
-| `hooks/progress.ts` | Pure: reports checked, pace, estimate, ratios learnt, the texts of the estimate. |
-| `hooks/main.ts` | Pure: the main conversation's task list, its reports, its line, its system prompt section. |
+| `hooks/progress.ts` | Pure: reports checked (steps' names included), pace, estimate, the step at hand's share, the task's bar (`taskBar`), the steps by name from the reports, ratios learnt, the texts of the estimate. |
+| `hooks/main.ts` | Pure: the main conversation's task list, its reports, its steps by name (`planSteps`), its line, its system prompt section. |
 | `hooks/fit.ts` | Pure: the band's columns (`fitBand`), the room of each part, and what slides. |
 | `hooks/model-texts.ts` | What the model reads and the person never sees (tool description, task line, refusals): English. |
 | `hooks/shared/` | Copies of the repository's `shared/` (text widths, sliding line, language of the answers): edit `shared/`, run `npm run sync-shared`. |
@@ -127,7 +130,9 @@ new session. By hand: add the folder to `CLAUDE_CODE_PLUGIN_DIRS`.
 ## Extend it
 
 - Limits and delays: `MAX_LINES` (the default of `max_lines`), `LINGER_MS`, `MAX_TEXT` in `hooks/rows.ts`; `READ_EVERY_MS` in `hooks/register.tsx`;
-  `PACE_DECAY`, `FLOOR_MS`, `KEPT_RATIOS` in `hooks/progress.ts`; `BAR_CELLS` in `hooks/fit.ts`.
+  `PACE_DECAY`, `FLOOR_MS`, `KEPT_RATIOS`, `MAX_STEP_SHARE`, `MAX_STEP_NAME` in `hooks/progress.ts`; `BAR_CELLS` in
+  `hooks/fit.ts`; the bar's `MAX_SEGMENTS`, `SEGMENT_GAP`, `DOTS` and the card's `MAX_CARD_NAME`, `MAX_CARD_CELLS` in
+  `hooks/register.tsx`.
 - Another language: add `hooks/locales/<code>.ts` with the same keys and list it in `hooks/i18n.ts`.
 
 ## Test it
@@ -150,6 +155,12 @@ claude plugin test mods/agents
   key: a picture now starts over only when its own text or the window changes, or a figure gains a digit.
 - A sliding text carries its whole text as a tooltip (a `<title>` in the picture, drawn interactive): the app
   shows it on hover. A floating box revealed on hover would do it too, but as a card over the band.
+- A floating box (`position: "absolute"`, `display: "none"`, revealed on hover) is a popover of the app's: it opens
+  as the pointer enters the keyed Box that holds it and closes 150 ms after it leaves, the last opened in front. It
+  sits in that Box: the pointer on the card counts as on its anchor. So the steps card opens beside the name, never
+  over the names of other lines (under the name, going from one name to the next kept two cards open, seen).
+- Colours are theme keys the app maps to its own: `suggestion`, `permission`, `remember`, `ide` are all the accent's
+  text colour; `permissionShimmer` is its hover fill (`STEPS_LIT`). A key it does not know is drawn in the text's colour.
 - The gap between a line's children is a number of cells (`GAP_CELLS`), not a step name: the desktop sizes `"sm"`
   its own way (1.7 cells where 1.1 was counted), and the line overflowed on the right, the tokens cut at the edge.
 - A tooltip shows the whole text: each line keeps `titles` (the task, and the action with its target as the call gave

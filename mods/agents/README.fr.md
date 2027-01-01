@@ -75,7 +75,7 @@ un hook `AbovePromptList` qui met la rangée du bandeau en tête.
 
 `/claude-tooling` dans une conversation les affiche au-dessus de la saisie (rangée du mod `update`) ; un terminal les a aussi dans `/config`. Un changement s’applique tout de suite : il recharge le mod. Leurs titres et descriptions y sont en anglais (un manifeste n’a qu’une langue).
 
-## Comment la fin est estimée
+## Comment la fin et la part de l'étape sont estimées
 
 - **Les agents rendent compte.** Le mod déclare un outil, `mcp__agents__report_progress` (`done`, `total`, au
   premier appel `estimate_minutes`, et `steps`, les noms de toutes les étapes, au premier appel et quand le plan change), qui répond aussitôt, sans demande de permission. Une ligne ajoutée à la consigne
@@ -89,6 +89,10 @@ un hook `AbovePromptList` qui met la rangée du bandeau en tête.
   suivante) fois les étapes restantes, compté depuis le dernier compte rendu, mêlé à l'estimation de l'agent ; le
   rythme pèse autant que la part de la tâche faite, un quart au moins dès qu'une étape est faite. Jamais moins de
   30 s à partir de maintenant tant que ça tourne.
+- **L'étape en cours** (`hooks/progress.ts`, `stepShare`) : le temps depuis la dernière étape finie (`stepStart`) sur le
+  temps que prend une étape (le rythme, sinon sa propre estimation partagée entre ses étapes), 99 % au plus
+  (`MAX_STEP_SHARE`) tant que l'agent n'a pas dit l'étape finie. Elle remplit la case de l'étape et, au survol, prend la
+  place de la part.
 - **Il apprend.** Quand un agent qui avait donné son estimation finit, sa durée réelle rapportée à cette estimation
   est gardée (les 30 dernières, dans `$.store`, d'une session à l'autre) ; la médiane de ces rapports corrige les
   estimations des agents suivants.
@@ -100,8 +104,8 @@ un hook `AbovePromptList` qui met la rangée du bandeau en tête.
 | `.claude-plugin/plugin.json` | Manifeste. |
 | `hooks/register.tsx` | Les hooks : l'outil et ses comptes rendus, les tours, la liste de tâches, la section du prompt système, la lecture, le dessin. |
 | `hooks/rows.ts` | Pur : agents et dernières actions en entrée, lignes en sortie (ordre, limite, modèle, pourcentage, tokens, fin d'un agent). |
-| `hooks/progress.ts` | Pur : comptes rendus vérifiés, rythme, estimation, rapports appris, textes de l'estimation. |
-| `hooks/main.ts` | Pur : la liste de tâches de la conversation principale, ses comptes rendus, sa ligne, sa section de prompt. |
+| `hooks/progress.ts` | Pur : comptes rendus vérifiés (noms des étapes compris), rythme, estimation, part de l'étape en cours, barre de la tâche (`taskBar`), étapes nommées tirées des comptes rendus, rapports appris, textes de l'estimation. |
+| `hooks/main.ts` | Pur : la liste de tâches de la conversation principale, ses comptes rendus, ses étapes nommées (`planSteps`), sa ligne, sa section de prompt. |
 | `hooks/fit.ts` | Pur : les colonnes du bandeau (`fitBand`), la place de chaque partie, et ce qui défile. |
 | `hooks/model-texts.ts` | Ce que lit le modèle et jamais la personne (description de l'outil, ligne de consigne, refus) : en anglais. |
 | `hooks/shared/` | Copies du `shared/` du dépôt (largeurs des textes, ligne qui défile, langue des réponses) : modifier `shared/`, puis `npm run sync-shared`. |
@@ -136,7 +140,9 @@ ouvrir une nouvelle session. À la main : ajouter le dossier à `CLAUDE_CODE_PLU
 ## L'étendre
 
 - Limites et délais : `MAX_LINES` (le défaut de `max_lines`), `LINGER_MS`, `MAX_TEXT` dans `hooks/rows.ts` ; `READ_EVERY_MS` dans
-  `hooks/register.tsx` ; `PACE_DECAY`, `FLOOR_MS`, `KEPT_RATIOS` dans `hooks/progress.ts` ; `BAR_CELLS` dans `hooks/fit.ts`.
+  `hooks/register.tsx` ; `PACE_DECAY`, `FLOOR_MS`, `KEPT_RATIOS`, `MAX_STEP_SHARE`, `MAX_STEP_NAME` dans
+  `hooks/progress.ts` ; `BAR_CELLS` dans `hooks/fit.ts` ; `MAX_SEGMENTS`, `SEGMENT_GAP`, `DOTS` pour la barre et
+  `MAX_CARD_NAME`, `MAX_CARD_CELLS` pour la carte dans `hooks/register.tsx`.
 - Une autre langue : ajouter `hooks/locales/<code>.ts` avec les mêmes clés et la déclarer dans `hooks/i18n.ts`.
 
 ## Le tester
@@ -163,6 +169,14 @@ claude plugin test mods/agents
 - Un texte qui défile porte son texte entier en infobulle (un `<title>` dans l'image, dessinée interactive) :
   l'application l'affiche au survol. Une boîte flottante révélée au survol le ferait aussi, mais comme une carte
   au-dessus du bandeau.
+- Une boîte flottante (`position: "absolute"`, `display: "none"`, révélée au survol) est un popover de l'application :
+  il s'ouvre quand le pointeur entre dans la Box clé qui le porte et se ferme 150 ms après sa sortie, le dernier ouvert
+  devant. Il est dans cette Box : le pointeur sur la carte compte comme sur son ancre. La carte des étapes s'ouvre donc à
+  côté du nom, jamais sur les noms des autres lignes (sous le nom, passer d'un nom à l'autre laissait deux cartes
+  ouvertes, vu).
+- Les couleurs sont des clés de thème que l'application traduit : `suggestion`, `permission`, `remember`, `ide` donnent
+  toutes la couleur de texte de l'accent ; `permissionShimmer` son remplissage de survol (`STEPS_LIT`). Une clé inconnue
+  est dessinée dans la couleur du texte.
 - L'écart entre les enfants d'une ligne est un nombre de cellules (`GAP_CELLS`), pas un nom de pas : le bureau
   dimensionne `"sm"` à sa façon (1,7 cellule là où 1,1 était compté), et la ligne débordait à droite, les tokens
   coupés au bord.
