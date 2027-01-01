@@ -100,17 +100,19 @@ export const DOTS = 16
 export const DOT_ROWS = 0.1
 /** The accent's hover fill in the desktop app (--cds-fill-accent-hover, read in its theme table). */
 export const STEPS_LIT = 'permissionShimmer'
-export const ETA_LIFT = 0.5
-export const STEPS_BAR_TOP = 0.76
+export const ETA_LIFT = 0.7
+export const STEPS_BAR_TOP = 0.82
 export const STEPS_BAR_ROWS = 0.2
 /**
  * The card of the steps, its names cut at MAX_CARD_NAME characters, at most MAX_CARD_CELLS wide and never past the band.
- * The app places it itself, at its anchor's left edge, above or under it: the anchor is a sliver (ANCHOR_CELLS) at the
- * right end of the task's column, so that the card opens right of the names. Over the names, the pointer going from one
+ * The app places it itself, at its anchor's left edge, above or under it, edge to edge: the anchor is a sliver
+ * (ANCHOR_CELLS by ANCHOR_ROWS) at the bottom right corner of the task's column, so that the card opens right of the
+ * names, its foot level with its line's (or its top, when it opens under the line). Over the names, the pointer going from one
  * name to the next passed over it, and the card, inside its anchor for the app, stayed open in front of the next (seen).
  * CARD_TOP and CARD_GAP are where it would sit if the app kept the card's own offsets.
  */
 export const ANCHOR_CELLS = 0.1
+export const ANCHOR_ROWS = 0.01
 export const CARD_TOP = -0.3
 export const CARD_GAP = 1
 export const MIN_CARD_CELLS = 20
@@ -624,16 +626,17 @@ export const register: Register = (on, options) => {
                 // whole name first. The card replaces the sliding task's tooltip.
                 // The app opens a hover card at the left edge of the keyed Box that holds it, above or under it (seen
                 // in its code), whatever offsets the card asks for. So that Box, the card's anchor, is a sliver at the
-                // right end of the task's column, and the task is drawn inside it, shifted back over the column: the
-                // pointer on the task is on the anchor, and the card opens right of the names, never over another one.
+                // bottom right corner of the task's column, and the task is drawn inside it, shifted back over the line:
+                // the pointer on the task is on the anchor, and the card opens right of the names, its foot level with the
+                // line's, never over another name.
                 <Box width={fit.task} height={1} position="relative" flexShrink={0}>
-                  <Box key={`task-${line.id}`} position="absolute" top={0} left={fit.task} width={ANCHOR_CELLS} height={1}>
-                    <Box position="absolute" top={0} left={-fit.task} width={fit.task} hover={{ scope, left: 1000 }}>
+                  <Box key={`task-${line.id}`} position="absolute" top={1} left={fit.task} width={ANCHOR_CELLS} height={ANCHOR_ROWS}>
+                    <Box position="absolute" top={-1} left={-fit.task} width={fit.task} hover={{ scope, left: 1000 }}>
                       {oneLine(row.description, { cells: fit.task, slides: slides.task }, false, 'task', fit.center.task, undefined)}
                     </Box>
                     {names.current < names.names.length ? (
                       // In the flow, not floating: a floating Box revealed on hover would be drawn as a card.
-                      <Box width={fit.task} marginLeft={-fit.task} height={1} flexShrink={0} display="none" hover={{ scope, display: 'flex' }} alignItems="center">
+                      <Box width={fit.task} marginLeft={-fit.task} marginTop={-1} height={1} flexShrink={0} display="none" hover={{ scope, display: 'flex' }} alignItems="center">
                         <Text color={STEPS_COLOR} wrap="truncate-end">
                           {names.names[names.current]}
                         </Text>

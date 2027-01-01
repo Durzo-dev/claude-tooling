@@ -65,6 +65,7 @@ const TEXTS = {
     // What the band shows in a bar's place with the pointer on it: the time left (agents/hooks/progress.ts etaChoices).
     etaLeft: (minutes) => `fin dans ${minutes}${NB}min`,
     steps: { 'Conversation principale': { done: 2, total: 5, step: 70 }, 'T45 · migration du format': { done: 2, total: 5, step: 45 }, 'T46 · captures headless': { done: 4, total: 6, step: 20 }, 'T47 · traductions': { done: 0, total: 3, step: 60 }, 'T42 · relecture du format': { done: 4, total: 4 } },
+    listSteps: ['Lister les clés', 'Comparer les langues', 'Résumer'],
     demoSteps: ['Lire l\'ancien format', 'Écrire la migration', 'Convertir les fichiers de test', 'Vérifier les captures', 'Mettre à jour la doc'],
     // state, task, model, last action, seconds run, context fill (%). The running ones in the band's order: the one
     // that will be done soonest first (the mod orders them by their estimated end).
@@ -109,6 +110,7 @@ const TEXTS = {
     fold: 'Fold',
     etaLeft: (minutes) => `done in ${minutes} min`,
     steps: { 'Main conversation': { done: 2, total: 5, step: 70 }, 'T45 · format migration': { done: 2, total: 5, step: 45 }, 'T46 · headless captures': { done: 4, total: 6, step: 20 }, 'T47 · translations': { done: 0, total: 3, step: 60 }, 'T42 · format review': { done: 4, total: 4 } },
+    listSteps: ['List the keys', 'Compare the languages', 'Sum up'],
     demoSteps: ['Read the old format', 'Write the migration', 'Convert the test files', 'Check the screenshots', 'Update the docs'],
     agents: [
       ['running', 'Main conversation', 'Opus', 'Edit src/export.mjs', 372, 34],
@@ -369,7 +371,9 @@ const SCENES = {
       // found by its task: its line moves up once the search above it is done.
       const row = rows.findIndex((line) => line[1] === x.agents[2][1])
       const hover = onBar ? { row, text: s >= 1.2 ? x.etaLeft(9) : null, stepName: x.demoSteps[2], cursor: true } : undefined
-      const list = onTask ? { row, steps: x.demoSteps, current: 2, open: s >= 4.8 } : undefined
+      // The card, on the translations agent's name: it opens right of the names, its foot level with the line's.
+      const listRow = rows.findIndex((line) => line[1] === x.agents[4][1])
+      const list = onTask ? { row: listRow, steps: x.listSteps, current: 0, open: s >= 4.8 } : undefined
       const unfolded = isMoving && s >= 9.4 && s < 13.4
       const cursor = isMoving && ((s >= 8.4 && s < 9.8) || (s >= 12.4 && s < 13.8))
       return `${panel(band(t, x, rows, hidden, { unfolded, cursor, hover, list }), gaugeRow(t, x, { s, recording: false, percents: [82, 41, 18], slide: null }))}${prompt(t, x)}`
@@ -419,10 +423,10 @@ html{zoom:${ZOOM}} body{margin:0;background:${t.page};color:${t.text};font:13px/
 .rule{grid-column:1/-1;height:1px;background:${t.fill}} .more{grid-column:1/-1;text-align:center;position:relative}
 .cursor{position:absolute;margin-left:6px;top:6px}
 .tcell{position:relative;overflow:visible} .tcell .cursor{left:70px;top:8px;margin-left:0;z-index:3}
-.scard{position:absolute;left:calc(100% + 4px);top:calc(100% + 4px);z-index:2;background:${t.input};border:1px solid ${t.fill};border-radius:8px;padding:6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12px;line-height:1.7}
+.scard{position:absolute;left:calc(100% + 4px);bottom:-4px;z-index:2;background:${t.input};border:1px solid ${t.fill};border-radius:8px;padding:6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12px;line-height:1.7}
 .sh{font-weight:600;color:${t.text}} .si{display:flex;gap:7px} .si span{width:10px;text-align:center} .si.done{color:${t.text2}} .si.now{font-weight:600} .si.todo{color:${t.faint}}
-.sbar{display:flex;gap:3px;height:5px} .sbar i{flex:1;border-radius:2px} .sbar i.none{background:transparent;border:1px dashed ${t.track}} .eta .sbar.thin{position:absolute;left:0;right:0;bottom:-2px;height:4px}
-.eta{position:relative;display:flex;align-items:center;justify-content:center;height:18px} .eta .bar{flex:1} .eta .txt{font-size:11.5px;position:relative;top:-5px} .eta .steps{position:absolute;left:0;right:0;bottom:-2px;height:4px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}
+.sbar{display:flex;gap:3px;height:5px} .sbar i{flex:1;border-radius:2px} .sbar i.none{background:transparent;border:1px dashed ${t.track}} .eta .sbar.thin{position:absolute;left:0;right:0;bottom:-3px;height:4px}
+.eta{position:relative;display:flex;align-items:center;justify-content:center;height:18px} .eta .bar{flex:1} .eta .txt{font-size:11.5px;position:relative;top:-7px} .eta .steps{position:absolute;left:0;right:0;bottom:-2px;height:4px;border-radius:2px;background:${t.track};overflow:hidden} .eta .steps i{display:block;height:100%} .eta .cursor{left:58px;top:13px;margin-left:0}
 .bar{height:4px;border-radius:2px;background:${t.track};overflow:hidden} .bar i{display:block;height:100%}
 .update{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;white-space:nowrap}
 .ubtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;height:22px;margin:4px 0;padding:0 9px;border-radius:6px;background:${t.btn};font-size:11.5px} .ubtn i{position:absolute;left:0;top:0;bottom:0;background:${t.text2};opacity:.45} .ubtn span{position:relative}

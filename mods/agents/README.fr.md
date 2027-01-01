@@ -45,7 +45,7 @@ l'estimation est dans le flux de la ligne, cachée jusqu'au survol, de la largeu
 révélée au survol est dessinée par l'application comme une carte au-dessus du bandeau, pas dans la rangée.
 
 **Les étapes, sur la tâche.** Souris sur le nom de la tâche d'un agent qui a nommé ses étapes, une carte s'ouvre à
-droite de la colonne des noms, au-dessus ou en dessous de sa ligne selon où l'application la place (sur les noms,
+droite de la colonne des noms, son bas au niveau du bas de sa ligne (son haut, quand il n'y a de la place qu'en dessous) (sur les noms,
 passer d'un nom à l'autre laissait deux cartes ouvertes) : le nom entier de la tâche, puis chaque étape, celles faites cochées et grisées, celle en cours marquée `›`
 en bleu et en gras, celles à venir grisées (noms coupés à 60 caractères, carte de 60 cellules au plus). Elle remplace
 l'info-bulle de la tâche qui défile, dont le nom entier est en tête. Les étapes de la conversation principale sont
@@ -173,8 +173,9 @@ claude plugin test mods/agents
   il s'ouvre quand le pointeur entre dans la Box clé qui le porte et se ferme 150 ms après sa sortie, le dernier ouvert
   devant. Il est dans cette Box : le pointeur sur la carte compte comme sur son ancre. L'application le place elle-même,
   au bord gauche de l'ancre, en dessous s'il y a la place, sinon au-dessus, quels que soient les décalages demandés.
-  L'ancre de la carte des étapes est donc une mince Box (`ANCHOR_CELLS`) au bout droit de la colonne des noms, la tâche
-  dessinée dedans, décalée vers la gauche : la carte s'ouvre à droite des noms, jamais sur le nom d'une autre ligne (sur
+  L'ancre de la carte des étapes est donc une mince Box (`ANCHOR_CELLS` sur `ANCHOR_ROWS`) au coin bas droit de la
+  colonne des noms, la tâche dessinée dedans, décalée : la carte s'ouvre à droite des noms, bord à bord avec le bas de
+  la ligne, jamais sur le nom d'une autre ligne (sur
   eux, passer d'un nom à l'autre laissait deux cartes ouvertes, vu). Une Box flottante révélée au survol est toujours
   une telle carte : une révélation sur place reste dans le flux.
 - Les couleurs sont des clés de thème que l'application traduit : `suggestion`, `permission`, `remember`, `ide` donnent

@@ -43,7 +43,7 @@ is drawn over anything, and no hook runs. The estimate's box is in the line's fl
 the bar's width: a floating box revealed on hover is drawn by the app as a card over the band, not in the row.
 
 **The steps, on the task.** With the pointer on the task's name of an agent that named its steps, a card opens right
-of the names' column, above or under its line as the app places it (over the names, going from one name to the next
+of the names' column, its foot level with its line's (its top, when there is room only under it) (over the names, going from one name to the next
 kept two cards open): the task's whole name, then each step, the done ones ticked and dimmed, the one at hand marked `›` in blue
 and bold, the ones to come dimmed (names cut at 60 characters, the card at most 60 cells wide). It takes the place of
 the sliding task's tooltip, whose whole name heads it. The main conversation's steps are its task list's.
@@ -159,8 +159,8 @@ claude plugin test mods/agents
   as the pointer enters the keyed Box that holds it and closes 150 ms after it leaves, the last opened in front. It
   sits in that Box: the pointer on the card counts as on its anchor. The app places it itself, at the anchor's left
   edge, under it when there is room, else above, whatever offsets the card asks for. So the steps card's anchor is a
-  sliver (`ANCHOR_CELLS`) at the right end of the names' column, with the task drawn inside it, shifted back: the card
-  opens right of the names, never over another line's name (over them, going from one name to the next kept two cards
+  sliver (`ANCHOR_CELLS` by `ANCHOR_ROWS`) at the bottom right corner of the names' column, with the task drawn inside
+  it, shifted back: the card opens right of the names, edge to edge with the line's foot, never over another line's name (over them, going from one name to the next kept two cards
   open, seen). A floating Box revealed on hover is always such a card: an in-place reveal stays in the flow.
 - Colours are theme keys the app maps to its own: `suggestion`, `permission`, `remember`, `ide` are all the accent's
   text colour; `permissionShimmer` is its hover fill (`STEPS_LIT`). A key it does not know is drawn in the text's colour.
