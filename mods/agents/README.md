@@ -81,7 +81,8 @@ Off, the mod sleeps: no band, no report tool, nothing asked of the agents, nothi
   prompt (only the one that offers `update_plan`) asks it for one call at the start, for its own estimate.
 - **The estimate** (`hooks/progress.ts`): the pace of the latest steps (each step back weighs 0.6 of the next) times
   the steps left, counted from the latest report, blended with the agent's own estimate; the pace weighs as much as
-  the share of the task done, a quarter at least once a step is done. Never sooner than 30 s from now while it runs.
+  the share of the task done, a quarter at least once a step is done. Never sooner than the steps after the one at hand, at the time a step
+  takes, plus 30 s from now while it runs: a step running long does not bring the end to now.
 - **The step at hand** (`hooks/progress.ts`, `stepShare`): the time since the last step done (`stepStart`) over the
   time a step takes (the pace, else its own estimate shared among its steps), at most 99 % (`MAX_STEP_SHARE`) until
   the agent reports the step done. It fills the step's segment and, on hover, takes the share's place.

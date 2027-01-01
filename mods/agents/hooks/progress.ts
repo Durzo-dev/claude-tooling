@@ -189,11 +189,17 @@ export function estimateEnd(input: {
     endAt = (byPace ?? byEstimate)!
   }
 
-  endAt = Math.max(endAt, now + FLOOR_MS)
-
-  // The step at hand: the time since the last step done, over the time a step takes (its pace, else its own estimate
-  // shared among its steps), kept under 100 until the agent says it is done.
+  // The time a step takes: its pace, else its own estimate shared among its steps.
   const stepMs = pace ?? (prior === null ? null : prior / last.total)
+
+  // Never sooner than the steps after the one at hand, which have not begun: a step at hand running longer than the
+  // pace put the end in the past, floored to half a minute from now, the steps after it forgotten (seen: 7 steps of 9
+  // done in 121 min, "done ≈" the time of day).
+  const after = Math.max(0, last.total - last.done - 1) * (stepMs ?? 0)
+  endAt = Math.max(endAt, now + after + FLOOR_MS)
+
+  // The step at hand: the time since the last step done, over the time a step takes, kept under 100 until the agent
+  // says it is done.
   const since = stepStart(startTime, reports)
   const stepShare = stepMs === null || stepMs <= 0 || last.done >= last.total ? null : clamp(Math.floor(((now - since) / stepMs) * 100), 0, MAX_STEP_SHARE)
 

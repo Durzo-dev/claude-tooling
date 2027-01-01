@@ -108,6 +108,21 @@ test('while an agent runs its end is never sooner than half a minute from now', 
   expect(eta.kind === 'running' && eta.endAt).toBe(at(30) + FLOOR_MS)
 })
 
+test('a step running longer than the pace leaves the steps after it to do: the end is never sooner than them', () => {
+  // 7 steps of 9 done in 121 min (about 17 min a step), the 8th running 30 min past: the 9th is still to do.
+  const reports = [{ at: at(0), done: 0, total: 9, estimateMinutes: 90 }, ...Array.from({ length: 7 }, (_, k) => ({ at: at(((k + 1) * 121) / 7), done: k + 1, total: 9 }))]
+  const eta = run(reports, at(151))
+  expect(eta.kind).toBe('running')
+  if (eta.kind === 'running') {
+    const pace = paceMs(START, reports)!
+    expect(eta.endAt).toBeGreaterThanOrEqual(at(151) + pace + FLOOR_MS - 1)
+    expect(eta.stepShare).toBe(MAX_STEP_SHARE)
+  }
+  // On the last step, nothing after it: half a minute, as before.
+  const last = run([{ at: at(0), done: 0, total: 2 }, { at: at(5), done: 1, total: 2 }], at(60))
+  expect(last.kind === 'running' && last.endAt).toBe(at(60) + FLOOR_MS)
+})
+
 test('the texts: the clock in each language, the time left rounded up, the steps', () => {
   const local = new Date(2026, 11, 29, 14, 5).getTime()
   expect(clockText(local, fr)).toBe('14\u00a0h\u00a005')

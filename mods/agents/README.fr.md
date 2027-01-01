@@ -87,8 +87,9 @@ un hook `AbovePromptList` qui met la rangée du bandeau en tête.
   appel au départ, pour sa propre estimation.
 - **L'estimation** (`hooks/progress.ts`) : le rythme des dernières étapes (chaque étape plus ancienne pèse 0,6 de la
   suivante) fois les étapes restantes, compté depuis le dernier compte rendu, mêlé à l'estimation de l'agent ; le
-  rythme pèse autant que la part de la tâche faite, un quart au moins dès qu'une étape est faite. Jamais moins de
-  30 s à partir de maintenant tant que ça tourne.
+  rythme pèse autant que la part de la tâche faite, un quart au moins dès qu'une étape est faite. Jamais moins que
+  les étapes après celle en cours, au temps que prend une étape, plus 30 s à partir de maintenant tant que ça tourne :
+  une étape qui dure ne ramène pas la fin à maintenant.
 - **L'étape en cours** (`hooks/progress.ts`, `stepShare`) : le temps depuis la dernière étape finie (`stepStart`) sur le
   temps que prend une étape (le rythme, sinon sa propre estimation partagée entre ses étapes), 99 % au plus
   (`MAX_STEP_SHARE`) tant que l'agent n'a pas dit l'étape finie. Elle remplit la case de l'étape et, au survol, prend la
