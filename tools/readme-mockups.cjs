@@ -64,7 +64,7 @@ const TEXTS = {
     fold: 'Réduire',
     // What the band shows in a bar's place with the pointer on it: the time left (agents/hooks/progress.ts etaChoices).
     etaLeft: (minutes) => `fin dans ${minutes}${NB}min`,
-    steps: { 'Conversation principale': { done: 2, total: 5, step: 70 }, 'T45 · migration du format': { done: 2, total: 5, step: 45 }, 'T46 · captures headless': { done: 4, total: 6, step: 20 }, 'T47 · traductions': { done: 0, total: 3, step: 60 }, 'T42 · relecture du format': { done: 4, total: 4 } },
+    steps: { 'Conversation principale': { done: 2, total: 5, step: 70, minutes: [1, 3, 2, 2, 2] }, 'T45 · migration du format': { done: 2, total: 5, step: 45, minutes: [2, 6, 4, 4, 4] }, 'T46 · captures headless': { done: 4, total: 6, step: 20, minutes: [1, 1, 4, 2, 2, 2] }, 'T47 · traductions': { done: 0, total: 3, step: 60 }, 'T42 · relecture du format': { done: 4, total: 4 } },
     listSteps: ['Lister les clés', 'Comparer les langues', 'Résumer'],
     demoSteps: ['Lire l\'ancien format', 'Écrire la migration', 'Convertir les fichiers de test', 'Vérifier les captures', 'Mettre à jour la doc'],
     // state, task, model, last action, seconds run, context fill (%). The running ones in the band's order: the one
@@ -109,7 +109,7 @@ const TEXTS = {
     agentsMore: (n) => (n > 1 ? `+ ${n} other agents` : `+ ${n} other agent`),
     fold: 'Fold',
     etaLeft: (minutes) => `done in ${minutes} min`,
-    steps: { 'Main conversation': { done: 2, total: 5, step: 70 }, 'T45 · format migration': { done: 2, total: 5, step: 45 }, 'T46 · headless captures': { done: 4, total: 6, step: 20 }, 'T47 · translations': { done: 0, total: 3, step: 60 }, 'T42 · format review': { done: 4, total: 4 } },
+    steps: { 'Main conversation': { done: 2, total: 5, step: 70, minutes: [1, 3, 2, 2, 2] }, 'T45 · format migration': { done: 2, total: 5, step: 45, minutes: [2, 6, 4, 4, 4] }, 'T46 · headless captures': { done: 4, total: 6, step: 20, minutes: [1, 1, 4, 2, 2, 2] }, 'T47 · translations': { done: 0, total: 3, step: 60 }, 'T42 · format review': { done: 4, total: 4 } },
     listSteps: ['List the keys', 'Compare the languages', 'Sum up'],
     demoSteps: ['Read the old format', 'Write the migration', 'Convert the test files', 'Check the screenshots', 'Update the docs'],
     agents: [
@@ -234,14 +234,22 @@ function band(t, x, rows, hidden, o = {}) {
   // ones green, the one at hand in the accent filled to its share (lit on hover), a dotted track without steps.
   const segBar = (steps, thin, lit) => steps == null
     ? `<span class="sbar${thin ? ' thin' : ''}"><i class="none"></i></span>`
-    : `<span class="sbar${thin ? ' thin' : ''}">${Array.from({ length: steps.total }, (_, k) => (k === steps.done ? `<i style="background:linear-gradient(90deg,${lit ? t.accentLit : t.accent} ${steps.step ?? 0}%,${t.track} ${steps.step ?? 0}%)"></i>` : `<i style="background:${k < steps.done ? t.success : t.track}"></i>`)).join('')}</span>`
+    : `<span class="sbar${thin ? ' thin' : ''}">${Array.from({ length: steps.total }, (_, k) => (k === steps.done ? `<i style="flex:${steps.minutes?.[k] ?? 1};background:linear-gradient(90deg,${lit ? t.accentLit : t.accent} ${steps.step ?? 0}%,${t.track} ${steps.step ?? 0}%)"></i>` : `<i style="flex:${steps.minutes?.[k] ?? 1};background:${k < steps.done ? t.success : t.track}"></i>`)).join('')}</span>`
+  // The task done, as the mod says it (agents/hooks/progress.ts taskPercent): the share of its time, else of its steps.
+  const taskShare = (steps) => {
+    if (steps.done >= steps.total) return 100
+    if (!steps.minutes) return Math.round((steps.done / steps.total) * 100)
+    const all = steps.minutes.reduce((sum, m) => sum + m, 0)
+    const past = steps.minutes.slice(0, steps.done).reduce((sum, m) => sum + m, 0) + (steps.minutes[steps.done] * (steps.step ?? 0)) / 100
+    return Math.min(99, Math.floor((past / all) * 100))
+  }
   const line = ([state, description, model, action, seconds, percent], index) => {
     const color = { running: t.claude, done: t.success, failed: t.error, stopped: t.warn }[state]
     const steps = x.steps[description] ?? null
     const isHovered = o.hover?.row === index && o.hover.text !== null
     const task = isHovered && o.hover.stepName ? `<span class="task" style="color:${t.accent}">${esc(o.hover.stepName)}</span>` : `<span class="task">${esc(description)}</span>`
     const cell = o.list?.row === index ? `<span class="tcell">${task}${o.list.open ? stepsCard(t, { ...o.list, title: description }) : ''}${pointer}</span>` : task
-    const share = steps === null ? '<span class="dim num">–</span>' : isHovered ? `<span class="num" style="color:${t.accent}">${steps.step}%</span>` : `<span class="dim num">${Math.round((steps.done / steps.total) * 100)}%</span>`
+    const share = steps === null ? '<span class="dim num">–</span>' : isHovered ? `<span class="num" style="color:${t.accent}">${steps.step}%</span>` : `<span class="dim num">${taskShare(steps)}%</span>`
     const ctx = percent >= 90 ? t.error : percent >= 70 ? t.warn : null
     const tok = `<span class="${ctx ? 'num' : 'dim num'}"${ctx ? ` style="color:${ctx}"` : ''}>${tokens(percent * 2000)}</span>`
     const barCell = isHovered ? `<span class="eta"><span class="txt">${esc(o.hover.text)}</span>${segBar(steps, true, true)}${pointer}</span>` : o.hover?.row === index ? `<span class="eta">${segBar(steps, false)}${pointer}</span>` : segBar(steps, false)

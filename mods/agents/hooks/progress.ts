@@ -164,7 +164,7 @@ export function estimateEnd(input: {
   const last = reports.at(-1)
 
   if (!isActive) {
-    return { kind: 'ended', endAt: endedAt ?? now, ...(last === undefined ? {} : { done: last.done, total: last.total }) }
+    return { kind: 'ended', endAt: endedAt ?? now, ...(last === undefined ? {} : { done: last.done, total: last.total, times: stepTimes(startTime, reports, endedAt ?? now, null) }) }
   }
 
   const own = ownEstimateMs(reports)
@@ -203,7 +203,49 @@ export function estimateEnd(input: {
   const since = stepStart(startTime, reports)
   const stepShare = stepMs === null || stepMs <= 0 || last.done >= last.total ? null : clamp(Math.floor(((now - since) / stepMs) * 100), 0, MAX_STEP_SHARE)
 
-  return { kind: 'running', endAt, remainingMs: endAt - now, done: last.done, total: last.total, stepShare }
+  return { kind: 'running', endAt, remainingMs: endAt - now, done: last.done, total: last.total, stepShare, times: stepTimes(startTime, reports, now, stepMs) }
+}
+
+/**
+ * Each step's time, in ms, for the bar's segments: the done ones as they took (the time between the reports that
+ * counted them, a report of several steps shared among them), the one at hand the time a step takes or, past it, the
+ * time it has run, those to come the time a step takes. Without a time a step takes (`stepMs` null: an ended agent,
+ * or none known), what is not done takes the done ones' mean. Null with nothing to go by.
+ */
+export function stepTimes(startTime: number, reports: readonly Report[], now: number, stepMs: number | null): number[] | null {
+  const last = reports.at(-1)
+
+  if (last === undefined || last.total <= 0) {
+    return null
+  }
+
+  const done: number[] = []
+  let at = startTime
+  let count = 0
+  for (const report of reports) {
+    if (report.done > count) {
+      const each = (report.at - at) / (report.done - count)
+      for (let k = count; k < report.done; k++) done.push(Math.max(0, each))
+      count = report.done
+      at = report.at
+    } else if (report.done < count) {
+      // A count revised down: its last steps are undone.
+      done.length = report.done
+      count = report.done
+    }
+  }
+
+  const doneTimes = done.slice(0, last.done)
+  const mean = doneTimes.length > 0 ? doneTimes.reduce((sum, time) => sum + time, 0) / doneTimes.length : null
+  const step = stepMs ?? mean
+
+  if (step === null || step <= 0) {
+    return null
+  }
+
+  const running = stepMs === null ? step : Math.max(step, now - stepStart(startTime, reports))
+
+  return Array.from({ length: last.total }, (_, k) => (k < last.done ? doneTimes[k]! : k === last.done ? running : step))
 }
 
 /** The share of the step at hand is at most this while it runs: 100 only once the agent reports it done. */
@@ -226,22 +268,63 @@ export function stepStart(startTime: number, reports: readonly Report[]): number
 }
 
 /** The task's bar: its steps done and in all, the share of the one at hand. An agent that ended well has them all done. */
-export type TaskBar = { done: number; total: number; stepShare: number | null }
+export type TaskBar = { done: number; total: number; stepShare: number | null; times: number[] | null }
 
 export function taskBar(eta: Eta, state: 'running' | 'done' | 'failed' | 'stopped'): TaskBar | null {
   if (eta.kind === 'running') {
-    return eta.done === null || eta.total === null || eta.total <= 0 ? null : { done: eta.done, total: eta.total, stepShare: eta.stepShare ?? null }
+    return eta.done === null || eta.total === null || eta.total <= 0 ? null : { done: eta.done, total: eta.total, stepShare: eta.stepShare ?? null, times: eta.times ?? null }
   }
 
   if (eta.kind === 'ended' && eta.total !== undefined && eta.total > 0 && eta.done !== undefined) {
-    return { done: state === 'done' ? eta.total : eta.done, total: eta.total, stepShare: null }
+    return { done: state === 'done' ? eta.total : eta.done, total: eta.total, stepShare: null, times: eta.times ?? null }
   }
 
   return null
 }
 
-/** The task done, in whole percent. */
-export const taskPercent = (bar: TaskBar): number => Math.round((bar.done / bar.total) * 100)
+/**
+ * The task done, in whole percent: the share of its time (the done steps' and the part of the one at hand done, over
+ * all its steps' times), else of its steps. Under 100 until every step is done.
+ */
+export function taskPercent(bar: TaskBar): number {
+  if (bar.done >= bar.total) {
+    return 100
+  }
+
+  if (bar.times === null || bar.times.length !== bar.total) {
+    return Math.round((bar.done / bar.total) * 100)
+  }
+
+  const all = bar.times.reduce((sum, time) => sum + time, 0)
+  const past = bar.times.slice(0, bar.done).reduce((sum, time) => sum + time, 0) + (bar.times[bar.done]! * (bar.stepShare ?? 0)) / 100
+
+  return all <= 0 ? Math.round((bar.done / bar.total) * 100) : Math.min(MAX_STEP_SHARE, Math.floor((past / all) * 100))
+}
+
+/**
+ * The widths of the bar's segments, in cells, as the steps' times share `room`: none under `min` (a short step
+ * stays in sight), the others sharing the rest as their times do.
+ */
+export function segmentWidths(times: readonly number[], room: number, min: number): number[] {
+  const widths = times.map(() => 0)
+  let free = times.map((_, k) => k)
+  let left = room
+
+  // Those that would fall under the least are set to it, and the rest shared again, until none does.
+  for (;;) {
+    const sum = free.reduce((total, k) => total + Math.max(0, times[k]!), 0)
+    const small = free.filter(k => (sum <= 0 ? left / free.length : (Math.max(0, times[k]!) / sum) * left) < min)
+
+    if (small.length === 0 || small.length === free.length) {
+      for (const k of free) widths[k] = small.length === free.length ? left / free.length : sum <= 0 ? left / free.length : (Math.max(0, times[k]!) / sum) * left
+      return widths
+    }
+
+    for (const k of small) widths[k] = min
+    left -= min * small.length
+    free = free.filter(k => !small.includes(k))
+  }
+}
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 

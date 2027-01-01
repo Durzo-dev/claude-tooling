@@ -7,7 +7,7 @@ import { ANSWER_LANGUAGE_KEY, asAnswerLanguage, newAnswerLanguage } from './shar
 import type { Language, Translate } from './i18n'
 import { buildBanner, describeAction, firstOf, formatDuration, formatTokens, hasLines, hasRunning, MAX_LINES, trackEnds } from './rows'
 import type { AgentLike } from './rows'
-import { estimateEnd, etaChoices, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, stepsOfReports, taskBar, taskPercent, withReport } from './progress'
+import { estimateEnd, etaChoices, learnRatio, ownEstimateMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, segmentWidths, stepsOfReports, taskBar, taskPercent, withReport } from './progress'
 import type { TaskBar } from './progress'
 import { MAIN_INSTRUCTION, MAIN_SECTION_ID, REPORT_ERRORS, reportNoted } from './model-texts'
 import { MAIN_ID, mainAgent, nextPlan, PLAN_TOOL, planSteps, reportsAfterPlan, withEstimateSection } from './main'
@@ -87,7 +87,8 @@ const WARN_PERCENT = 70
 const ALERT_PERCENT = 90
 
 /**
- * The bar is the task's: a segment per step, the done ones green, the one at hand in the accent filled to its share,
+ * The bar is the task's: a segment per step, as long as the step's time (done: as it took; the one at hand and those
+ * to come: as estimated), at least MIN_SEGMENT_CELLS; the done ones green, the one at hand in the accent filled to its share,
  * those to come the track's colour; past MAX_SEGMENTS steps, one bar. An agent that told no steps has a dotted track.
  * On hover the bar, thinner, goes under the end estimate, in the smaller size and centred over it, lifted by ETA_LIFT
  * rows (half of it, being centred), so that the two stand apart; the step at hand's fill lights up (STEPS_LIT).
@@ -95,6 +96,8 @@ const ALERT_PERCENT = 90
 export const BAR_TOP = 0.35
 export const BAR_ROWS = 0.3
 export const MAX_SEGMENTS = 20
+/** A segment is at least this wide, in cells, however short its step: it stays in sight. */
+export const MIN_SEGMENT_CELLS = 0.6
 export const SEGMENT_GAP = 0.35
 export const DOTS = 16
 export const DOT_ROWS = 0.1
@@ -529,21 +532,28 @@ export const register: Register = (on, options) => {
       const fill = lit ? STEPS_LIT : STEPS_COLOR
       const share = task.stepShare ?? 0
 
+      // Each step as long as its time (done: as it took; the one at hand and those to come: as estimated), else all alike.
+      const times = task.times !== null && task.times.length === task.total ? task.times : Array.from({ length: task.total }, () => 1)
+      const all = times.reduce((sum, time) => sum + time, 0)
+
       if (task.total > MAX_SEGMENTS) {
+        const done = times.slice(0, task.done).reduce((sum, time) => sum + time, 0)
+        const current = task.done < task.total ? (times[task.done]! * share) / 100 : 0
+
         return (
           <Box flexDirection="row" width={BAR_CELLS} height={rows} backgroundColor="promptBorder">
-            <Box width={`${(task.done / task.total) * 100}%`} height={rows} backgroundColor="success" />
-            {task.done < task.total ? <Box width={`${share / task.total}%`} height={rows} backgroundColor={fill} /> : null}
+            <Box width={`${(done / all) * 100}%`} height={rows} backgroundColor="success" />
+            {task.done < task.total ? <Box width={`${(current / all) * 100}%`} height={rows} backgroundColor={fill} /> : null}
           </Box>
         )
       }
 
-      const segment = (BAR_CELLS - SEGMENT_GAP * (task.total - 1)) / task.total
+      const widths = segmentWidths(times, BAR_CELLS - SEGMENT_GAP * (task.total - 1), MIN_SEGMENT_CELLS)
 
       return (
         <Box flexDirection="row" width={BAR_CELLS} height={rows} gap={SEGMENT_GAP}>
           {Array.from({ length: task.total }, (_, k) => (
-            <Box key={`step-${k}`} width={segment} height={rows} backgroundColor={k < task.done ? 'success' : 'promptBorder'} flexShrink={0}>
+            <Box key={`step-${k}`} width={widths[k]!} height={rows} backgroundColor={k < task.done ? 'success' : 'promptBorder'} flexShrink={0}>
               {k === task.done && share > 0 ? <Box width={`${share}%`} height={rows} backgroundColor={fill} /> : null}
             </Box>
           ))}

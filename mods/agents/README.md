@@ -15,7 +15,7 @@ one line each:
   on hover only (see below);
 - the model in short (Sonnet, Haiku, Opus);
 - the last action: the last tool and file called, else the agent's own progress summary when that says something new;
-- the elapsed time, a bar of the task's steps (16 cells, it never shrinks: the room goes to the task's name; sharing the room with the action, the task keeps at least two thirds of it, `TASK_SHARE`), the task's share done, the tokens, which turn to warning when the context is 70 % full and to error at 90 % (the context has no bar).
+- the elapsed time, a bar of the task's steps (16 cells, it never shrinks: the room goes to the task's name; sharing the room with the action, the task keeps at least two thirds of it, `TASK_SHARE`), the share of the task's time done, the tokens, which turn to warning when the context is 70 % full and to error at 90 % (the context has no bar).
 
 The band is laid out as a table: each column (icon, task, model, action, then time, bar, share, tokens) is as wide
 as its widest text among the lines, so that every column lines up from one line to the next; the room left over
@@ -26,11 +26,14 @@ line: when their columns cannot both hold their widest text, they share the room
 line longer than its column slides by, one way, round and round (cut by "…" when the system asks for less
 motion), as the gauges' long lines do.
 
-**The bar.** A segment per step (`MAX_SEGMENTS`, 20; past it, one bar): the done ones green, the one at hand in the
+**The bar.** A segment per step (`MAX_SEGMENTS`, 20; past it, one bar), as long as the step's time (`stepTimes`: the
+done ones as they took, the one at hand a step's time or, past it, the time it has run, those to come a step's time;
+`MIN_SEGMENT_CELLS` at least): the done ones green, the one at hand in the
 accent, filled to its share, those to come the track's colour. The share of the step at hand is the time since the
 last step done over the time a step takes (the agent's pace, else its own estimate shared among its steps), at most
 99 % until the agent says the step is done. An agent that ended well has every segment done; one that told no steps
-has a dotted track and "–" for its share.
+has a dotted track and "–" for its share. The share is the task's time done (`taskPercent`), under 100 % until
+every step is done; of its steps when no time is known.
 
 **The task, on hover.** With the pointer on the bar or the share (one hover group), the bar gives its place to the end
 estimate, which is for the agent's whole task, in the longest form its room holds ("done ≈ 2:32 PM · in 12 min", else

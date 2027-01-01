@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { createTranslator } from '../hooks/i18n'
-import { clockText, estimateEnd, etaChoices, etaText, MAX_STEP_SHARE, stepStart, taskBar, taskPercent, MAX_STEP_NAME, stepsOfReports, FLOOR_MS, KEPT_RATIOS, learnRatio, leftText, MAX_RATIO, MIN_RATIO, ownEstimateMs, paceMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from '../hooks/progress'
+import { clockText, estimateEnd, etaChoices, etaText, MAX_STEP_SHARE, segmentWidths, stepStart, stepTimes, taskBar, taskPercent, MAX_STEP_NAME, stepsOfReports, FLOOR_MS, KEPT_RATIOS, learnRatio, leftText, MAX_RATIO, MIN_RATIO, ownEstimateMs, paceMs, parseReport, ratioOf, REPORT_INSTRUCTION, REPORT_TOOL, withReport } from '../hooks/progress'
 import type { Report } from '../hooks/progress'
 
 const MIN = 60_000
@@ -173,15 +173,15 @@ test('the step at hand\'s share: its time over a step\'s, from the pace, else th
 })
 
 test('the task\'s bar: its steps while it runs; ended, its last ones, all of them done when it ended well', () => {
-  expect(taskBar({ kind: 'running', endAt: 0, remainingMs: 1, done: 3, total: 7, stepShare: 20 }, 'running')).toEqual({ done: 3, total: 7, stepShare: 20 })
+  expect(taskBar({ kind: 'running', endAt: 0, remainingMs: 1, done: 3, total: 7, stepShare: 20 }, 'running')).toEqual({ done: 3, total: 7, stepShare: 20, times: null })
   expect(taskBar({ kind: 'running', endAt: 0, remainingMs: 1, done: null, total: null }, 'running')).toBeNull()
-  expect(taskBar({ kind: 'ended', endAt: 0, done: 3, total: 7 }, 'done')).toEqual({ done: 7, total: 7, stepShare: null })
-  expect(taskBar({ kind: 'ended', endAt: 0, done: 3, total: 7 }, 'failed')).toEqual({ done: 3, total: 7, stepShare: null })
+  expect(taskBar({ kind: 'ended', endAt: 0, done: 3, total: 7 }, 'done')).toEqual({ done: 7, total: 7, stepShare: null, times: null })
+  expect(taskBar({ kind: 'ended', endAt: 0, done: 3, total: 7 }, 'failed')).toEqual({ done: 3, total: 7, stepShare: null, times: null })
   expect(taskBar({ kind: 'ended', endAt: 0 }, 'done')).toBeNull()
   expect(taskBar({ kind: 'none' }, 'running')).toBeNull()
-  expect(taskPercent({ done: 3, total: 7, stepShare: null })).toBe(43)
+  expect(taskPercent({ done: 3, total: 7, stepShare: null, times: null })).toBe(43)
   // An ended agent keeps its last report's steps.
-  expect(estimateEnd({ startTime: START, now: at(9), reports: [{ at: at(1), done: 2, total: 5 }], isActive: false, endedAt: at(8), ratio: 1 })).toEqual({ kind: 'ended', endAt: at(8), done: 2, total: 5 })
+  expect(estimateEnd({ startTime: START, now: at(9), reports: [{ at: at(1), done: 2, total: 5 }], isActive: false, endedAt: at(8), ratio: 1 })).toMatchObject({ kind: 'ended', endAt: at(8), done: 2, total: 5 })
 })
 
 test('the steps\' names: as many as total, each trimmed to one line, 1 to MAX_STEP_NAME characters; else refused', () => {
@@ -204,4 +204,37 @@ test('an agent\'s steps by name: the latest names while they count its steps, th
   expect(stepsOfReports([named, { at: 2, done: 1, total: 4 }])).toBeNull()
   // Revised with names: the new ones.
   expect(stepsOfReports([named, { at: 2, done: 1, total: 2, steps: ['a', 'd'] }])).toEqual({ names: ['a', 'd'], current: 1 })
+})
+
+test('each step\'s time: the done ones as they took, the one at hand at least a step\'s, those to come a step\'s', () => {
+  const reports = [{ at: at(0), done: 0, total: 5 }, { at: at(2), done: 1, total: 5 }, { at: at(8), done: 3, total: 5 }]
+  // Done: 2 min, then 6 min shared by two; a step takes 4 min; the one at hand has run 1 min, then 7.
+  expect(stepTimes(START, reports, at(9), 4 * MIN)).toEqual([2 * MIN, 3 * MIN, 3 * MIN, 4 * MIN, 4 * MIN])
+  expect(stepTimes(START, reports, at(15), 4 * MIN)).toEqual([2 * MIN, 3 * MIN, 3 * MIN, 7 * MIN, 4 * MIN])
+  // No time a step takes (an ended agent): what is not done takes the done ones' mean.
+  expect(stepTimes(START, reports, at(9), null)).toEqual([2 * MIN, 3 * MIN, 3 * MIN, (8 / 3) * MIN, (8 / 3) * MIN])
+  // A count revised down undoes its last steps; the one at hand starts again at that report.
+  expect(stepTimes(START, [...reports, { at: at(9), done: 2, total: 5 }], at(10), 4 * MIN)).toEqual([2 * MIN, 3 * MIN, 4 * MIN, 4 * MIN, 4 * MIN])
+  expect(stepTimes(START, [], at(1), MIN)).toBeNull()
+  expect(stepTimes(START, [{ at: at(0), done: 0, total: 3 }], at(1), null)).toBeNull()
+})
+
+test('the task done is the share of its time, under 100 until every step is done; of its steps without times', () => {
+  // 2 + 3 + 3 done, 4 at hand a quarter done, 4 to come: 9 of 16.
+  expect(taskPercent({ done: 3, total: 5, stepShare: 25, times: [2, 3, 3, 4, 4] })).toBe(56)
+  expect(taskPercent({ done: 5, total: 5, stepShare: null, times: [2, 3, 3, 4, 4] })).toBe(100)
+  expect(taskPercent({ done: 4, total: 5, stepShare: 99, times: [1, 1, 1, 1, 100] })).toBeLessThan(100)
+  expect(taskPercent({ done: 2, total: 5, stepShare: 0, times: null })).toBe(40)
+})
+
+test('the segments share the room as their steps\' times, none under the least', () => {
+  const near = (a: number[], b: number[]) => a.every((x, k) => Math.abs(x - b[k]!) < 1e-9)
+  expect(near(segmentWidths([1, 1, 2], 8, 0.5), [2, 2, 4])).toBe(true)
+  // A very short step keeps the least; the others share the rest.
+  const widths = segmentWidths([1, 100, 100], 10, 1)
+  expect(widths[0]).toBe(1)
+  expect(Math.abs(widths[1]! - 4.5) < 1e-9 && Math.abs(widths[2]! - 4.5) < 1e-9).toBe(true)
+  expect(Math.abs(widths.reduce((sum, width) => sum + width, 0) - 10) < 1e-9).toBe(true)
+  // Times of nothing: all alike.
+  expect(near(segmentWidths([0, 0], 4, 0.5), [2, 2])).toBe(true)
 })

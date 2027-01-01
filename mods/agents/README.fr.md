@@ -16,7 +16,7 @@ fin, le bandeau montre une ligne pour chacun :
 - le modèle en court (Sonnet, Haiku, Opus) ;
 - la dernière action : le dernier outil et fichier appelés, sinon le résumé d'avancement de l'agent quand il dit
   quelque chose de neuf ;
-- la durée, une barre des étapes de la tâche (16 cellules, elle ne rétrécit jamais : la place va au nom de la tâche ; quand elle partage la place avec l'action, la tâche en garde au moins les deux tiers, `TASK_SHARE`), la part faite de la tâche, les tokens, en couleur d'alerte quand le contexte est plein à 70 %, d'erreur à 90 % (le contexte n'a pas de barre).
+- la durée, une barre des étapes de la tâche (16 cellules, elle ne rétrécit jamais : la place va au nom de la tâche ; quand elle partage la place avec l'action, la tâche en garde au moins les deux tiers, `TASK_SHARE`), la part faite du temps de la tâche, les tokens, en couleur d'alerte quand le contexte est plein à 70 %, d'erreur à 90 % (le contexte n'a pas de barre).
 
 Le bandeau est disposé en tableau : chaque colonne (icône, tâche, modèle, action, puis durée, barre, pourcentage,
 tokens) a la largeur de son texte le plus long parmi les lignes, pour que toutes s'alignent d'une ligne à l'autre ;
@@ -27,11 +27,14 @@ ligne : quand leurs colonnes ne peuvent pas toutes deux tenir leur texte le plus
 (la tâche au moins la moitié), et une ligne plus longue que sa colonne défile, dans un seul sens, en boucle (coupée
 par « … » si le système demande moins d'animations), comme les lignes longues des jauges.
 
-**La barre.** Une case par étape (`MAX_SEGMENTS`, 20 ; au-delà, une seule barre) : celles faites en vert, celle en
+**La barre.** Une case par étape (`MAX_SEGMENTS`, 20 ; au-delà, une seule barre), aussi longue que le temps de l'étape
+(`stepTimes` : celles faites comme elles ont duré, celle en cours le temps d'une étape ou, au-delà, le temps qu'elle a
+pris, celles à venir le temps d'une étape ; `MIN_SEGMENT_CELLS` au moins) : celles faites en vert, celle en
 cours dans l'accent, remplie de sa part faite, celles à venir de la couleur de la piste. La part faite de l'étape en
 cours est le temps depuis la dernière étape finie sur le temps que prend une étape (le rythme de l'agent, sinon sa
 propre estimation partagée entre ses étapes), 99 % au plus tant que l'agent n'a pas dit l'étape finie. Un agent qui a
-bien fini a toutes ses cases faites ; un agent qui n'a pas donné d'étapes a une piste en pointillés et « – » comme part.
+bien fini a toutes ses cases faites ; un agent qui n'a pas donné d'étapes a une piste en pointillés et « – » comme part. La part est celle du temps de la tâche (`taskPercent`), sous 100 % tant
+que toutes les étapes ne sont pas faites ; celle des étapes quand aucun temps n'est connu.
 
 **La tâche, au survol.** Souris sur la barre ou la part (un même groupe de survol), la barre laisse sa place à la fin
 estimée, qui vaut pour toute la tâche de l'agent, dans la forme la plus longue qui y tient (« fin ≈ 14 h 32 · dans

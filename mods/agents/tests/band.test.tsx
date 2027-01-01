@@ -304,9 +304,31 @@ test('the bar is the task\'s: a segment per step, the done ones green, the one a
   const caption = ((await ui.findAll({ type: 'Text' } as never)) as { props?: Record<string, unknown> }[]).filter(text => text.props?.size === 'caption')
   expect(caption).toHaveLength(1)
   const shown = await texts(ui)
-  expect(shown).toContain('43%')
+  // Three steps of 20 s done, the fourth 6 s in: 66 s of 140, 47 %.
+  expect(shown).toContain('47%')
   expect(shown).toContain('30%')
   expect(shown.some(text => text.includes('3/7'))).toBe(false)
+  await ui.unmount()
+})
+
+test('each segment is as long as its step\'s time: a step twice as long, a segment about twice as wide', async ($, on) => {
+  const { clock, state } = world(on)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  state.agents = [agent('a')]
+  await spawn($)
+  await report($, { done: 0, total: 3, estimate_minutes: 10 })
+  await clock.advance(30_000)
+  await report($, { done: 1, total: 3 })
+  await clock.advance(60_000)
+  await report($, { done: 2, total: 3 })
+  await clock.advance(READ_EVERY_MS)
+  const ui = await $.ui.mount({ ...ROW, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' } as never)) as { props?: Record<string, unknown> }[]
+  const segments = boxes.filter(box => box.props?.key === 'step-0' || box.props?.key === 'step-1').slice(0, 2).map(box => box.props?.width as number)
+  // 30 s, then 60 s.
+  expect(segments[1]! / segments[0]!).toBeGreaterThan(1.8)
+  expect(segments[1]! / segments[0]!).toBeLessThan(2.2)
   await ui.unmount()
 })
 
@@ -372,7 +394,7 @@ test('with the steps named: on hover of the bar the step at hand takes the task\
   expect(anchor.props?.left as number).toBeGreaterThan(BAR_CELLS / 2)
   expect(boxes.some(box => box.props?.left === -(anchor.props?.left as number))).toBe(true)
   // The task's whole name first, then each step: the done one ticked, the one at hand marked, in the accent.
-  for (const text of ['T45 migration', 'Read the format', 'Write the migration', 'Check', '✓', '›', '33%']) expect(shown).toContain(text)
+  for (const text of ['T45 migration', 'Read the format', 'Write the migration', 'Check', '✓', '›', '34%']) expect(shown).toContain(text)
   expect(shown.filter(text => text === 'Write the migration')).toHaveLength(2)
   const accent = textNodes.filter(text => text.props?.color === STEPS_COLOR).length
   // The step in the task's place, its mark and its name in the card, the step's share.

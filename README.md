@@ -108,8 +108,9 @@ gone a minute after it ends.
 
 - **What it is doing**: the name of its task (the step at hand shows on hover), its model, its
   last action; each on one line, sliding by when longer than its room.
-- **How long and how far**: the time it has run, and its task as a bar of its steps: the done ones green, the one at
-  hand blue, filled to the share of it done (estimated from the time its steps take), with the task's share done. An
+- **How long and how far**: the time it has run, and its task as a bar of its steps, each as long as its time: the done
+  ones green, the one at hand blue, filled to the share of it done (estimated from the time its steps take), with the
+  share of the task's time done. An
   agent that tells no steps has a dotted bar. Its tokens turn orange when its context is 70 % full, red at 90 %.
 - **When it will be done**: with the pointer on the bar, the time left for the whole task, "done in 12 min", in small
   type over the bar, whose blue lights up; the share of the step at hand in place of the task's, and the step at hand

@@ -111,9 +111,9 @@ de la saisie lui donne une ligne, qui disparaît une minute après la fin.
 
 - **Ce qu'il fait** : le nom de sa tâche (l'étape en cours s'affiche au survol), son
   modèle, sa dernière action ; chacune sur une ligne, qui défile quand elle dépasse sa place.
-- **Depuis quand et où il en est** : sa durée, et sa tâche en barre de ses étapes : celles faites en vert, celle en
-  cours en bleu, remplie de la part faite (estimée d'après le temps que prennent ses étapes), avec la part faite de la
-  tâche. Un agent qui ne donne pas ses étapes a une barre en pointillés. Ses tokens passent à l'orange quand son
+- **Depuis quand et où il en est** : sa durée, et sa tâche en barre de ses étapes, chacune aussi longue que son temps :
+  celles faites en vert, celle en cours en bleu, remplie de la part faite (estimée d'après le temps que prennent ses
+  étapes), avec la part faite du temps de la tâche. Un agent qui ne donne pas ses étapes a une barre en pointillés. Ses tokens passent à l'orange quand son
   contexte est plein à 70 %, au rouge à 90 %.
 - **Quand il aura fini** : souris sur la barre, le temps restant pour toute la tâche, « fin dans 12 min », en petit
   au-dessus de la barre, dont le bleu s'éclaire ; la part faite de l'étape en cours à la place de celle de la tâche,
